@@ -31,8 +31,7 @@ if [ "$VARIANT" = net ]; then
   cp -a $N/. config/includes.chroot_after_packages/
   cp -a /work/config-net/hooks/. config/hooks/; cp -a /work/config-net/package-lists/. config/package-lists/
   # the kernel and initrd already sit next to the squashfs on the ISO: do not carry a second (incompressible) copy inside it
-  printf '%s\n' 'boot/vmlinuz*' 'boot/initrd.img*' > /work/squash-exclude.txt
-  export MKSQUASHFS_OPTIONS="-b 1048576 -Xdict-size 100% -Xbcj x86 -wildcards -ef /work/squash-exclude.txt"
+  export MKSQUASHFS_OPTIONS="-b 1048576 -Xdict-size 100% -Xbcj x86 -wildcards -e boot/vmlinuz* boot/initrd.img*"
 fi
 lb config
 if [ "$VARIANT" = net ]; then
