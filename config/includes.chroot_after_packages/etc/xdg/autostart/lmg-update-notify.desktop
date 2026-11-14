@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=LMG Update notice
+Exec=lmg-update-notify
+OnlyShowIn=XFCE;
+NoDisplay=true
+StartupNotify=false

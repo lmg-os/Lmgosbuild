@@ -1,0 +1,19 @@
+#!/bin/sh
+set -e
+lb config noauto \
+  --distribution trixie \
+  --architecture amd64 \
+  --archive-areas "main contrib non-free non-free-firmware" \
+  --debian-installer none \
+  --binary-image iso-hybrid \
+  --apt-recommends false \
+  --apt-indices false \
+  --firmware-chroot false \
+  --memtest none \
+  --chroot-squashfs-compression-type xz \
+  --iso-application "LMG OS" \
+  --iso-publisher "Minesword Team" \
+  --iso-volume "LMG_OS_1" \
+  --image-name "lmg-os" \
+  --bootappend-live "boot=live components persistence quiet splash hostname=lmgos locales=en_US.UTF-8 keyboard-layouts=us,ir keyboard-options=grp:alt_shift_toggle apparmor=1 security=apparmor" \
+  "${@}"

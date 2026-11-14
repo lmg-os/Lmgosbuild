@@ -1,0 +1,41 @@
+#!/bin/sh
+# Runs only in the live session (see lmg-live.service condition).
+U=$(getent passwd 1000 | cut -d: -f1)
+[ -z "$U" ] && exit 0
+H=$(getent passwd "$U" | cut -d: -f6)
+# make sure the live user can log in (password "live") and is signed in automatically
+echo "$U:live" | chpasswd 2>/dev/null || true
+usermod -c "LMG Live" "$U" 2>/dev/null || true
+mkdir -p /etc/lightdm/lightdm.conf.d
+printf '[Seat:*]\nautologin-user=%s\nautologin-user-timeout=0\n' "$U" > /etc/lightdm/lightdm.conf.d/60-lmg-autologin.conf
+mkdir -p "$H/Desktop"
+rm -f "$H"/Desktop/calamares-install-debian.desktop "$H"/Desktop/calamares*.desktop
+# the installer launcher exists ONLY in the live session (never in the installed system)
+cp /usr/share/lmg/live/lmg-install.desktop /usr/share/applications/lmg-install.desktop
+cp /usr/share/lmg/live/lmg-install.desktop "$H/Desktop/Install-LMG-OS.desktop"
+chmod +x "$H/Desktop/Install-LMG-OS.desktop"
+mkdir -p "$H/.config/autostart"
+if grep -qw lmg-installer /proc/cmdline || [ "$(cat /etc/lmg-variant 2>/dev/null)" = lite ]; then
+  # compact edition: there is NO live desktop. The session is the installer and nothing else; no way to switch to a console.
+  printf '[Seat:*]\nautologin-user=%s\nautologin-user-timeout=0\nautologin-session=lmg-installer\nuser-session=lmg-installer\n' "$U" > /etc/lightdm/lightdm.conf.d/60-lmg-autologin.conf
+  mkdir -p /etc/X11/xorg.conf.d
+  printf 'Section "ServerFlags"\n  Option "DontVTSwitch" "true"\n  Option "DontZap" "true"\nEndSection\n' > /etc/X11/xorg.conf.d/50-lmg-kiosk.conf
+  rm -f "$H"/Desktop/*.desktop
+  for n in 2 3 4 5 6; do systemctl mask "getty@tty$n.service" >/dev/null 2>&1; done
+  printf '%s ALL=(ALL) NOPASSWD: ALL\n' "$U" > /etc/sudoers.d/90-lmg-installer; chmod 440 /etc/sudoers.d/90-lmg-installer
+  chown -R "$U:$U" "$H" 2>/dev/null || true
+  exit 0
+else
+  printf '[Desktop Entry]\nType=Application\nName=LMG Welcome\nExec=lmg-control-panel welcome\nX-GNOME-Autostart-Delay=4\n' > "$H/.config/autostart/lmg-welcome.desktop"
+fi
+chown -R "$U:$U" "$H/Desktop" "$H/.config/autostart"
+# no password prompts for the live user's admin actions
+mkdir -p /etc/polkit-1/rules.d
+cat > /etc/polkit-1/rules.d/49-lmg-live.rules << 'RULE'
+polkit.addRule(function(action, subject) {
+  if (subject.isInGroup("sudo")) { return polkit.Result.YES; }
+});
+RULE
+exit 0
+# everything in the live home must belong to the live user (a root-owned folder breaks Firefox etc.)
+chown -R "$U:$U" "$H" 2>/dev/null || true

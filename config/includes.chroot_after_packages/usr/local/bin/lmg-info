@@ -1,0 +1,16 @@
+#!/bin/bash
+# Tiny system summary with the LMG logo (like neofetch, but ours).
+b=$'\e[38;5;39m'; c=$'\e[38;5;45m'; d=$'\e[38;5;245m'; r=$'\e[0m'
+mem=$(awk '/MemTotal/{t=$2}/MemAvailable/{a=$2}END{printf "%d / %d MB",(t-a)/1024,t/1024}' /proc/meminfo)
+up=$(uptime -p | sed 's/up //')
+osn=$(. /etc/os-release 2>/dev/null; echo "${PRETTY_NAME:-LMG OS 1.1 (Logic Mind Grid)}")
+cpu=$(awk -F: '/model name/{print $2; exit}' /proc/cpuinfo | sed 's/^ //')
+cat << ART
+${b}   _     __  __  ____       ${c}$(whoami)${d}@${c}$(hostname)${r}
+${b}  | |   |  \/  |/ ___|      ${d}OS      ${r}${osn}
+${b}  | |   | |\/| | |  _       ${d}Team    ${r}Minesword Team
+${b}  | |___| |  | | |_| |      ${d}Kernel  ${r}$(uname -r)
+${b}  |_____|_|  |_|\____|      ${d}Uptime  ${r}$up
+${b}                            ${d}CPU     ${r}$cpu
+${b}                            ${d}RAM     ${r}$mem
+ART

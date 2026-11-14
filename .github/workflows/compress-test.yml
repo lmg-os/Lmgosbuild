@@ -1,0 +1,50 @@
+name: Measure how small the system can get
+on:
+  workflow_dispatch:
+  push:
+    branches: [next]
+    paths: ['.github/workflows/compress-test.yml']
+permissions:
+  contents: write
+jobs:
+  m:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - name: Get the last ISO and unpack its system
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq squashfs-tools xorriso xz-utils zstd p7zip-full zpaq >/dev/null
+          sudo mkdir -p /mnt/w && sudo chown $USER /mnt/w && cd /mnt/w
+          gh release download build-50 --repo ${{ github.repository }} -p 'LMG-OS-amd64.iso' -D .
+          ls -l *.iso
+          xorriso -osirrox on -indev LMG-OS-amd64.iso -extract /live/filesystem.squashfs fs.squashfs 2>/dev/null
+          echo "squashfs on the ISO: $(stat -c %s fs.squashfs)" > report.txt
+          sudo unsquashfs -no-progress -d rootfs fs.squashfs >/dev/null
+          echo "unpacked size: $(sudo du -sb rootfs | cut -f1)" >> report.txt
+          echo "--- biggest top-level parts (bytes)" >> report.txt
+          sudo du -b --max-depth=2 rootfs | sort -rn | head -45 >> report.txt
+          echo "--- biggest packages (installed size, KB)" >> report.txt
+          sudo chroot rootfs dpkg-query -W -f='${Installed-Size}\t${Package}\n' 2>/dev/null | sort -rn | head -40 >> report.txt
+      - name: Compress it every way
+        run: |
+          cd /mnt/w
+          sudo tar -C rootfs -cf all.tar --sort=name . && sudo chown $USER all.tar
+          ls -l all.tar | awk '{print "tar size: "$5}' >> report.txt
+          head -c 1500000000 all.tar > sample.tar
+          t(){ s=$(date +%s); "$@"; echo $(( $(date +%s)-s )); }
+          ( echo "xz -9e dict 512M (whole system), seconds: $(t sh -c 'xz -9e --lzma2=preset=9e,dict=512MiB -T1 -k -c all.tar > all.tar.xz')"; ls -l all.tar.xz | awk '{print "  -> "$5}' ) >> r_xz.txt &
+          ( echo "7z ultra (whole), seconds: $(t sh -c '7z a -t7z -mx=9 -md=512m -mmt=1 -ms=on all.7z all.tar >/dev/null')"; ls -l all.7z | awk '{print "  -> "$5}' ) >> r_7z.txt &
+          ( echo "zstd -22 --long=31 (whole), seconds: $(t sh -c 'zstd -22 --ultra --long=31 -T1 -q -c all.tar > all.tar.zst')"; ls -l all.tar.zst | awk '{print "  -> "$5}' ) >> r_zstd.txt &
+          ( xz -9e --lzma2=preset=9e,dict=512MiB -T1 -c sample.tar | wc -c | awk '{print "SAMPLE 1.5GB xz: "$1}' > r_s1.txt;
+            echo "SAMPLE zpaq -m5 seconds: $(t sh -c 'zpaq a s.zpaq sample.tar -m5 >/dev/null')"  > r_s2.txt; ls -l s.zpaq | awk '{print "SAMPLE 1.5GB zpaq -m5: "$5}' >> r_s2.txt ) &
+          wait
+          cat r_*.txt >> report.txt
+          cat report.txt
+      - name: Publish
+        if: always()
+        run: |
+          mkdir -p /tmp/pub && cp /mnt/w/report.txt /tmp/pub/ 2>/dev/null || true
+          cd /tmp/pub && git init -q -b r && git config user.name lmg-ci && git config user.email ci@users.noreply.github.com
+          git add . && git commit -q -m "compress test ${{ github.run_number }}" || true
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" r:compress || true

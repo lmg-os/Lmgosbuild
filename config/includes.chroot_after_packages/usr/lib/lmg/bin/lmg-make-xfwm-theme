@@ -1,0 +1,111 @@
+#!/usr/bin/python3
+"""Build the LMG-Neon xfwm4 window theme from the stock 'Default' theme:
+ - recolour the greys to black / neon blue
+ - draw a crisp 2 px neon-blue border around every window (no blurry glow)."""
+import os, re, shutil, sys
+
+SRC = sys.argv[1] if len(sys.argv) > 1 else "/usr/share/themes/Default/xfwm4"
+DST = sys.argv[2] if len(sys.argv) > 2 else "/usr/share/themes/LMG-Neon/xfwm4"
+NEON = (30, 144, 255); NAVY = (7, 12, 26); CYAN = (0, 208, 255); DIM = (28, 66, 125)
+BW = 2  # border width in px
+
+def lerp(a, b, t): return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
+
+def recolor(r, g, b):
+    L = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
+    if L > 0.55: return lerp(NAVY, (14, 24, 48), (1 - L) / 0.45)
+    return lerp(CYAN, NEON, L / 0.55)
+
+def outward(base):
+    """which image edges are on the outside of the window frame"""
+    b = base.replace("-active", "").replace("-inactive", "")
+    e = set()
+    if b.startswith("title") or b.startswith("top"): e.add("t")
+    if "left" in b: e.add("l")
+    if "right" in b: e.add("r")
+    if b.startswith("bottom"): e.add("b")
+    if b == "left": e.add("l")
+    if b == "right": e.add("r")
+    return e
+
+FRAME = re.compile(r"^(title-\d|top-left|top-right|left|right|bottom|bottom-left|bottom-right)-(active|inactive)$")
+
+def parse_xpm(text):
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    strs = re.findall(r'"((?:[^"\\]|\\.)*)"', text)
+    w, h, n, cpp = [int(x) for x in strs[0].split()[:4]]
+    pal = {}
+    for line in strs[1:1 + n]:
+        key, rest = line[:cpp], line[cpp:].strip()
+        m = re.search(r"(?:^|\s)c\s+(\S+)", rest)
+        pal[key] = m.group(1) if m else "None"
+    rows = strs[1 + n:1 + n + h]
+    return w, h, cpp, pal, rows
+
+def process_xpm(src, dst, base):
+    w, h, cpp, pal, rows = parse_xpm(open(src, errors="ignore").read())
+    def col(v):
+        if v.startswith("#") and len(v) == 7: return "#%02x%02x%02x" % recolor(*[int(v[i:i + 2], 16) for i in (1, 3, 5)])
+        return v
+    newpal = {k: col(v) for k, v in pal.items()}
+    grid = [[r[x * cpp:(x + 1) * cpp] for x in range(w)] for r in rows]
+    opaque = lambda x, y: newpal.get(grid[y][x], "None") != "None"
+    m = FRAME.match(base)
+    if m:
+        edges = outward(base); active = m.group(2) == "active"
+        bc = "#%02x%02x%02x" % (NEON if active else DIM)
+        bk = None
+        for cand in ("@", "%", "&", "~", "^", "!"):
+            k = cand * cpp
+            if k not in newpal: bk = k; break
+        newpal[bk] = bc
+        orig = [row[:] for row in grid]
+        for y in range(h):
+            for x in range(w):
+                if newpal.get(orig[y][x], "None") == "None": continue
+                hit = ("l" in edges and x < BW) or ("r" in edges and x >= w - BW) or \
+                      ("t" in edges and y < BW) or ("b" in edges and y >= h - BW)
+                if not hit:
+                    for dy in range(-BW, BW + 1):
+                        for dx in range(-BW, BW + 1):
+                            xx, yy = x + dx, y + dy
+                            if abs(dx) + abs(dy) <= BW and 0 <= xx < w and 0 <= yy < h and newpal.get(orig[yy][xx], "None") == "None":
+                                hit = True; break
+                        if hit: break
+                if hit: grid[y][x] = bk
+    with open(dst, "w") as f:
+        f.write("/* XPM */\nstatic char * lmg_xpm[] = {\n")
+        f.write('"%d %d %d %d",\n' % (w, h, len(newpal), cpp))
+        for k, v in newpal.items(): f.write('"%s c %s",\n' % (k, v))
+        f.write(",\n".join('"%s"' % "".join(r) for r in grid) + "\n};\n")
+
+def main():
+    if not os.path.isdir(SRC): print("source theme missing:", SRC); return 1
+    os.makedirs(DST, exist_ok=True); n = 0
+    files = os.listdir(SRC)
+    for fn in files:
+        s, d = os.path.join(SRC, fn), os.path.join(DST, fn)
+        if fn == "themerc": continue
+        if fn.endswith(".xpm"):
+            try: process_xpm(s, d, fn[:-4]); n += 1
+            except Exception as e: print("xpm failed", fn, e); shutil.copy(s, d)
+        elif fn.endswith(".png") and os.path.exists(os.path.join(SRC, fn[:-4] + ".xpm")):
+            continue
+        elif os.path.isfile(s): shutil.copy(s, d)
+    rc = {}
+    if os.path.exists(os.path.join(SRC, "themerc")):
+        for line in open(os.path.join(SRC, "themerc")):
+            if "=" in line and not line.startswith("#"):
+                k, v = line.strip().split("=", 1); rc[k] = v
+    rc.update({"active_text_color": "#dbe9ff", "inactive_text_color": "#6f86ab",
+               "active_text_shadow_color": "#000000", "inactive_text_shadow_color": "#000000",
+               "active_border_color": "#1e90ff", "inactive_border_color": "#1c427d",
+               "active_color_1": "#0a1226", "active_color_2": "#050812",
+               "inactive_color_1": "#070b17", "inactive_color_2": "#050812",
+               "title_shadow_active": "frame", "title_shadow_inactive": "frame", "shadow_opacity": "0"})
+    with open(os.path.join(DST, "themerc"), "w") as f:
+        for k, v in rc.items(): f.write(f"{k}={v}\n")
+    print(f"LMG-Neon xfwm4 theme built ({n} images, {BW}px neon border)")
+    return 0
+
+sys.exit(main())

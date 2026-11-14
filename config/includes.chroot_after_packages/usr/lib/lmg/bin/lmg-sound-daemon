@@ -1,0 +1,94 @@
+#!/usr/bin/python3
+"""LMG OS event sounds (per user session): USB plugged / removed, USB read errors (reported by lmg-sound-watch),
+desktop notifications (critical ones sound like errors)."""
+import os, re, subprocess, threading, time
+
+SND = "/usr/lib/lmg/bin/lmg-sound"
+EVENTS = "/run/lmg/sound-events"
+
+
+def play(name):
+    subprocess.Popen([SND, name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def usb():
+    """udev: a USB device (or its disk) appears / disappears."""
+    while True:
+        try:
+            p = subprocess.Popen(["udevadm", "monitor", "--udev", "--property", "--subsystem-match=usb"],
+                                 stdout=subprocess.PIPE, text=True)
+            ev = {}
+            for line in p.stdout:
+                line = line.strip()
+                if not line:
+                    if ev.get("SUBSYSTEM") == "usb" and ev.get("DEVTYPE") == "usb_device":
+                        # hubs and root hubs are not interesting
+                        if ev.get("ID_USB_CLASS_FROM_DATABASE") != "Hub" and ev.get("BUSNUM") != "":
+                            if ev.get("ACTION") == "add":
+                                play("usb-connect")
+                            elif ev.get("ACTION") == "remove":
+                                play("usb-disconnect")
+                    ev = {}
+                elif "=" in line:
+                    k, v = line.split("=", 1)
+                    ev[k] = v
+        except Exception:
+            pass
+        time.sleep(3)
+
+
+def errors():
+    """lmg-sound-watch (root) writes one line per kernel USB / disk read error."""
+    pos = None
+    while True:
+        try:
+            size = os.path.getsize(EVENTS)
+            if pos is None or size < pos:
+                pos = size
+            if size > pos:
+                with open(EVENTS) as f:
+                    f.seek(pos)
+                    data = f.read()
+                    pos = f.tell()
+                if "usb-error" in data:
+                    play("usb-error")
+        except OSError:
+            pass
+        time.sleep(1)
+
+
+def notifications():
+    while True:
+        try:
+            p = subprocess.Popen(["dbus-monitor", "--session", "interface='org.freedesktop.Notifications',member='Notify'"],
+                                 stdout=subprocess.PIPE, text=True)
+            buf, first = [], True
+            for line in p.stdout:
+                if line.startswith("method call") and "member=Notify" in line:
+                    if buf:
+                        flush(buf)
+                    buf = [line]
+                elif buf:
+                    buf.append(line)
+                    if len(buf) > 80:
+                        flush(buf); buf = []
+                    elif line.strip() == "int32 -1" or line.strip().startswith("int32 "):
+                        pass
+        except Exception:
+            pass
+        time.sleep(3)
+
+
+def flush(buf):
+    text = "".join(buf)
+    if "LMG Update" in text and "ready" in text:
+        pass
+    crit = re.search(r'string "urgency"\s+variant\s+byte 2', text)
+    play("error" if crit else "notification")
+
+
+if __name__ == "__main__":
+    os.environ.setdefault("HOME", os.path.expanduser("~"))
+    for fn in (usb, errors):
+        threading.Thread(target=fn, daemon=True).start()
+    notifications()

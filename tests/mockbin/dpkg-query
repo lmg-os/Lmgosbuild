@@ -1,0 +1,6 @@
+#!/usr/bin/python3
+import json, os, sys
+T = os.environ["T"]; name = sys.argv[-1]
+vs = json.load(open(T + "/versions.json"))
+if name in vs: print(f"{vs[name]}|ii ", end="")
+sys.exit(0 if name in vs else 1)

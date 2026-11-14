@@ -1,0 +1,18 @@
+#!/bin/sh
+# lmg-sound NAME  - play one of the LMG OS event sounds (usb-connect, usb-disconnect, usb-error, error, permission, notification)
+case "$1" in
+  usb-connect) F=01_usb_connect ;; usb-disconnect) F=02_usb_disconnect ;; usb-error) F=03_usb_read_error ;;
+  error) F=06_error-1 ;; permission) F=07_permission_request ;; notification) F=08_notification ;; *) exit 0 ;;
+esac
+P=/usr/share/lmg/sounds/$F.wav
+[ -f "$P" ] || exit 0
+# switched off in Settings?
+grep -q '"sound_enabled": *false' "$HOME/.config/lmg/settings.json" 2>/dev/null && exit 0
+# never stack the same sound twice within a second
+L="${XDG_RUNTIME_DIR:-/tmp}/lmg-sound-$1"
+N=$(date +%s)
+[ "$(cat "$L" 2>/dev/null)" = "$N" ] && exit 0
+echo "$N" > "$L"
+if command -v pw-play >/dev/null 2>&1; then exec pw-play "$P"
+elif command -v paplay >/dev/null 2>&1; then exec paplay "$P"
+else exec aplay -q "$P"; fi

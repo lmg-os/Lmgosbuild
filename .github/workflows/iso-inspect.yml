@@ -1,0 +1,45 @@
+name: iso-inspect
+on:
+  push:
+    branches: [next]
+    paths: [".github/workflows/iso-inspect.yml"]
+permissions:
+  contents: write
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq squashfs-tools xorriso >/dev/null
+      - name: ISO
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          tag=$(gh release list -R "${{ github.repository }}" --limit 1 --json tagName -q '.[0].tagName'); echo $tag
+          gh release download "$tag" -R "${{ github.repository }}" -p 'LMG-OS-amd64.iso' -D .
+          xorriso -osirrox on -indev LMG-OS-amd64.iso -extract /live/filesystem.squashfs fs.squashfs 2>&1 | tail -1
+          ls -l fs.squashfs; sudo unsquashfs -d rootfs -f fs.squashfs >/dev/null; sudo du -sm rootfs
+      - name: analyse
+        run: |
+          mkdir -p out; R=rootfs
+          { echo "squashfs: $(stat -c %s fs.squashfs) bytes"; unsquashfs -s fs.squashfs | grep -iE "compress|block size|Filesystem size";
+            echo "== qcom present?"; sudo find $R -ipath '*firmware*qcom*' | head -5; echo "(none above = removed)"; 
+            echo "== top dirs (MB, uncompressed)"; sudo du -m --max-depth=1 $R/usr $R/var $R/opt $R/etc $R/boot 2>/dev/null | sort -rn | head -15;
+            echo "== usr/lib, usr/share (MB)"; sudo du -m --max-depth=1 $R/usr/lib $R/usr/share | sort -rn | head -40;
+            echo "== firmware (MB)"; sudo du -m --max-depth=1 $R/usr/lib/firmware | sort -rn | head -30;
+            echo "== biggest packages (installed size KB)"; sudo grep -A12 "^Package:" $R/var/lib/dpkg/status | awk '/^Package:/{p=$2} /^Installed-Size:/{print $2, p}' | sort -rn | head -60;
+            echo "== count packages"; sudo grep -c "^Package:" $R/var/lib/dpkg/status; } > out/inspect.txt 2>&1
+          cat out/inspect.txt | head -150
+      - name: compressed contribution of the big parts (xz, 1 MiB blocks, as in the lite build)
+        run: |
+          cd rootfs; : > ../out/compressed.txt
+          for d in usr/lib/firmware usr/lib/x86_64-linux-gnu usr/lib/modules usr/lib/wine usr/lib/i386-linux-gnu usr/share/locale usr/share/doc usr/share/icons usr/share/backgrounds usr/share/fonts usr/lib/libreoffice usr/lib/firefox-esr usr/lib/chromium usr/lib/python3 usr/lib/gcc usr/share/lmg opt var/lib usr/bin usr/lib/jvm usr/share/themes usr/lib/steam usr/libexec usr/share/wine usr/lib/calamares usr/share/calamares usr/lib/lmg; do
+            [ -e "$d" ] || continue
+            sudo mksquashfs "$d" /tmp/p.sq -comp xz -b 1048576 -Xdict-size 100% -noappend -quiet >/dev/null 2>&1
+            echo "$(sudo du -sm "$d" | cut -f1) MB raw -> $(( $(stat -c %s /tmp/p.sq) / 1048576 )) MB squashfs : $d" | tee -a ../out/compressed.txt
+          done
+      - name: publish
+        if: always()
+        run: |
+          cd out && git init -q -b r && git config user.name lmg-ci && git config user.email ci@users.noreply.github.com && git add -A . && git commit -q -m inspect --allow-empty
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" r:iso-inspect

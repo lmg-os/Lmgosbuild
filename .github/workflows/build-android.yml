@@ -1,0 +1,42 @@
+name: Build LMG Connector APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [next]
+    paths: ["android/**", ".github/workflows/build-android.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.10.2" }
+      - name: Build the APK
+        working-directory: android
+        run: gradle --no-daemon assembleRelease 2>&1 | tee /tmp/gradle.log
+      - name: Check the APK (package name, SDK levels)
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          ls -l "$APK"
+          AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt | tail -1)
+          $AAPT dump badging "$APK" | grep -E "^package:|sdkVersion|targetSdkVersion|application-label:" | tee /tmp/badging.txt
+          grep -q "name='com.mineswordteam.lmgconnector'" /tmp/badging.txt
+          grep -q "sdkVersion:'24'" /tmp/badging.txt
+          grep -q "targetSdkVersion:'35'" /tmp/badging.txt
+          cp "$APK" lmg-connector.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: lmg-connector-apk, path: lmg-connector.apk }
+      - name: Publish the APK on its own branch (so it can be fetched with git)
+        run: |
+          mkdir -p /tmp/apkpub && cp lmg-connector.apk /tmp/apkpub/ && cd /tmp/apkpub
+          git init -q -b build-apk && git config user.name "lmg-ci" && git config user.email "ci@users.noreply.github.com"
+          git add . && git commit -q -m "LMG Connector APK ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" build-apk:build-apk

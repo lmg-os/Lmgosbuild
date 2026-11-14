@@ -1,0 +1,136 @@
+#!/usr/bin/python3
+"""LMG OS Ultimate Security (root). Cuts every radio and network path, unloads drivers,
+blocks new drivers, hardens the kernel and keeps a guard running. Pressing Alt+F3 again (with the admin password) or restarting ends it."""
+import glob, os, subprocess, sys, time
+
+FLAG = "/run/lmg/ultimate-active"
+LOG = "/run/lmg/ultimate.log"
+
+def sh(*a):
+    try:
+        return subprocess.run(list(a), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20).returncode
+    except Exception:
+        return 1
+
+def log(m):
+    try:
+        with open(LOG, "a") as f: f.write(time.strftime("%H:%M:%S ") + m + "\n")
+    except Exception: pass
+
+def w(p, v):
+    try:
+        with open(p, "w") as f: f.write(str(v)); return True
+    except Exception: return False
+
+NFT = """flush ruleset
+table inet lmg_ultimate {
+  chain input   { type filter hook input   priority -300; policy drop; iif lo accept }
+  chain output  { type filter hook output  priority -300; policy drop; oif lo accept }
+  chain forward { type filter hook forward priority -300; policy drop; }
+}
+"""
+
+def cut_network():
+    sh("rfkill", "block", "all")
+    sh("nmcli", "radio", "all", "off"); sh("nmcli", "networking", "off")
+    try:
+        subprocess.run(["nft", "-f", "-"], input=NFT, text=True, timeout=20, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception: pass
+    for d in glob.glob("/sys/class/net/*"):
+        n = os.path.basename(d)
+        if n != "lo": sh("ip", "link", "set", n, "down")
+
+SERVICES = ["NetworkManager", "wpa_supplicant", "bluetooth", "geoclue", "avahi-daemon", "ssh", "sshd", "cups",
+            "cups-browsed", "ModemManager", "smbd", "nmbd", "systemd-resolved", "systemd-timesyncd", "tailscaled",
+            "openvpn", "teamviewerd", "anydesk", "x11vnc", "xrdp", "lmg-connector"]
+def stop_services():
+    for s in SERVICES:
+        sh("systemctl", "stop", s + ".service")
+        sh("systemctl", "mask", "--runtime", s + ".service")
+    sh("systemctl", "stop", "ssh.socket", "cups.socket", "avahi-daemon.socket")
+    sh("pkill", "-f", "lmg_connector"); sh("pkill", "-x", "blueman-applet"); sh("pkill", "-x", "nm-applet")
+
+def unload_modules():
+    mods = set()
+    for d in glob.glob("/sys/class/net/*/device/driver/module") + glob.glob("/sys/class/bluetooth/*/device/driver/module"):
+        if "/lo/" not in d: mods.add(os.path.basename(os.path.realpath(d)))
+    mods |= {"btusb", "bluetooth", "btrtl", "btintel", "btbcm", "btmtk", "rfcomm", "bnep", "uvcvideo", "videobuf2_v4l2",
+             "usb_storage", "uas", "thunderbolt", "firewire_ohci", "firewire_core", "snd_usb_audio", "cfg80211", "mac80211",
+             "iwlwifi", "iwlmvm", "ath9k", "ath10k_pci", "ath11k_pci", "rtw88_pci", "rtw89_pci", "brcmfmac", "r8169", "e1000e",
+             "igb", "igc", "tun", "wireguard", "ppp_generic", "sctp", "dccp", "tipc", "rds"}
+    lines = []
+    for _ in range(3):
+        for m in sorted(mods): sh("modprobe", "-r", m)
+    try:
+        import json; st = json.load(open(STATE)); st["modules"] = sorted(mods); json.dump(st, open(STATE, "w"))
+    except Exception: pass
+    for m in sorted(mods): lines.append("install %s /bin/false\n" % m)
+    try:
+        os.makedirs("/run/modprobe.d", exist_ok=True)
+        open("/run/modprobe.d/lmg-ultimate.conf", "w").writelines(lines)
+    except Exception: pass
+
+def usb_lock():
+    for f in glob.glob("/sys/bus/usb/devices/usb*/authorized_default"): w(f, 0)
+    for d in glob.glob("/sys/bus/usb/devices/*"):
+        try:
+            if os.path.exists(d + "/bDeviceClass") and open(d + "/bDeviceClass").read().strip() in ("08", "e0", "ff"):
+                w(d + "/authorized", 0)
+        except Exception: pass
+
+SYSCTL = {"kernel.kptr_restrict": 2, "kernel.dmesg_restrict": 1, "kernel.unprivileged_bpf_disabled": 1,
+          "net.core.bpf_jit_harden": 2, "kernel.yama.ptrace_scope": 3, "kernel.kexec_load_disabled": 1,
+          "kernel.sysrq": 0, "kernel.perf_event_paranoid": 3, "vm.unprivileged_userfaultfd": 0,
+          "fs.protected_symlinks": 1, "fs.protected_hardlinks": 1, "fs.protected_fifos": 2, "fs.protected_regular": 2,
+          "fs.suid_dumpable": 0, "net.ipv4.ip_forward": 0, "net.ipv4.icmp_echo_ignore_all": 1,
+          "net.ipv6.conf.all.disable_ipv6": 1, "kernel.core_pattern": "|/bin/false", "user.max_user_namespaces": 0}
+STATE = "/run/lmg/ultimate-state.json"
+def save_state():
+    import json
+    st = {"sysctl": {k: (open("/proc/sys/" + k.replace(".", "/")).read().strip() if os.path.exists("/proc/sys/" + k.replace(".", "/")) else None) for k in SYSCTL},
+          "active": [x for x in SERVICES if subprocess.run(["systemctl", "is-active", "--quiet", x + ".service"]).returncode == 0],
+          "modules": []}
+    json.dump(st, open(STATE, "w"))
+def harden():
+    for k, v in SYSCTL.items(): w("/proc/sys/" + k.replace(".", "/"), v)
+
+def kick_remote():
+    r = subprocess.run(["loginctl", "list-sessions", "--no-legend"], capture_output=True, text=True).stdout
+    for line in r.splitlines():
+        p = line.split()
+        if not p: continue
+        rem = subprocess.run(["loginctl", "show-session", p[0], "-p", "Remote", "--value"], capture_output=True, text=True).stdout.strip()
+        if rem == "yes": sh("loginctl", "terminate-session", p[0])
+
+def sweep():
+    cut_network(); stop_services(); usb_lock(); harden(); kick_remote()
+
+def guard():
+    while True:
+        time.sleep(2)
+        out = subprocess.run(["nft", "list", "table", "inet", "lmg_ultimate"], capture_output=True, text=True).stdout
+        if "policy drop" not in out: cut_network(); log("guard: firewall restored")
+        sh("rfkill", "block", "all")
+        for d in glob.glob("/sys/class/net/*"):
+            n = os.path.basename(d)
+            if n != "lo" and " UP " in subprocess.run(["ip", "-br", "link", "show", n], capture_output=True, text=True).stdout + " ":
+                sh("ip", "link", "set", n, "down"); log("guard: %s down again" % n)
+        harden()
+
+def main():
+    if os.geteuid() != 0: print("must run as root"); return 1
+    a = sys.argv[1] if len(sys.argv) > 1 else "on"
+    if a == "status":
+        print("active" if os.path.exists(FLAG) else "inactive"); return 0
+    if a == "guard": guard(); return 0
+    if a != "on": return 2
+    os.makedirs("/run/lmg", exist_ok=True)
+    if os.path.exists(FLAG): print("already active"); return 0
+    open(FLAG, "w").write(str(time.time()))
+    sh("sync"); save_state()
+    cut_network(); stop_services(); unload_modules(); cut_network(); usb_lock(); harden(); kick_remote()
+    sh("systemd-run", "--unit=lmg-ultimate-guard", "--collect", "/usr/lib/lmg/bin/lmg-ultimate", "guard")
+    log("ultimate security active"); print("ULTIMATE-SECURITY-ON")
+    return 0
+
+if __name__ == "__main__": sys.exit(main())

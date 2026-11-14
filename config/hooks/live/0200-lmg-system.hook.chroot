@@ -1,0 +1,216 @@
+#!/bin/sh
+# LMG OS system customisation (runs inside the chroot at build time).
+set -e
+
+# --- window theme (recolour stock xfwm4 theme) ---
+/usr/lib/lmg/bin/lmg-make-xfwm-theme /usr/share/themes/Default/xfwm4 /usr/share/themes/LMG-Neon/xfwm4
+
+# --- Calamares: use LMG branding, enable LUKS option ---
+if [ -f /etc/calamares/settings.conf ]; then
+  sed -i 's/^branding:.*/branding: lmgos/' /etc/calamares/settings.conf
+fi
+if [ -f /etc/calamares/modules/partition.conf ]; then
+  grep -q '^enableLuksAutomatedPartitioning' /etc/calamares/modules/partition.conf \
+    && sed -i 's/^enableLuksAutomatedPartitioning:.*/enableLuksAutomatedPartitioning: true/' /etc/calamares/modules/partition.conf \
+    || echo 'enableLuksAutomatedPartitioning: true' >> /etc/calamares/modules/partition.conf
+fi
+
+# --- Calamares: carry the setup-page choices into the new system, and offer a restart at the end ---
+mdir=$(dirname "$(find /usr/lib -type d -path '*calamares/modules/unpackfs' 2>/dev/null | head -1)" 2>/dev/null)
+if [ -n "$mdir" ] && [ -d /usr/lib/calamares/modules/lmgchoices ]; then
+  [ "$mdir" = /usr/lib/calamares/modules ] || { mkdir -p "$mdir"; cp -a /usr/lib/calamares/modules/lmgchoices "$mdir/"; }
+  if [ -f /etc/calamares/settings.conf ] && ! grep -q lmgchoices /etc/calamares/settings.conf; then
+    # right after the system is copied, before the user account is made (the account copies the skeleton)
+    sed -i 's/^\([[:space:]]*-[[:space:]]*\)unpackfs[[:space:]]*$/&\n\1lmgchoices/' /etc/calamares/settings.conf
+  fi
+fi
+if [ -f /etc/calamares/modules/finished.conf ]; then
+  sed -i -e 's/^restartNowEnabled:.*/restartNowEnabled: true/' -e 's/^restartNowChecked:.*/restartNowChecked: true/' /etc/calamares/modules/finished.conf
+fi
+
+# --- boot splash ---
+if command -v plymouth-set-default-theme >/dev/null 2>&1; then
+  plymouth-set-default-theme lmg || true
+fi
+
+# --- icon caches, desktop db ---
+gtk-update-icon-cache -f /usr/share/icons/hicolor 2>/dev/null || true
+update-desktop-database 2>/dev/null || true
+
+# --- services ---
+systemctl enable lightdm.service 2>/dev/null || true
+systemctl enable NetworkManager.service 2>/dev/null || true
+systemctl enable lmg-live.service 2>/dev/null || true
+systemctl enable ufw.service 2>/dev/null || true
+# fast boot: do not wait for the network, no background timers delaying start-up
+systemctl enable bluetooth.service 2>/dev/null || true
+systemctl disable ModemManager.service avahi-daemon.service cups.service cups-browsed.service smartmontools.service 2>/dev/null || true
+systemctl enable lmg-offline-update.service 2>/dev/null || true
+systemctl enable lmg-late.service 2>/dev/null || true
+# the shutdown helper of unattended-upgrades keeps a Python process (~20 MB); the timers still install updates
+systemctl mask unattended-upgrades.service 2>/dev/null || true
+systemctl mask NetworkManager-wait-online.service apt-daily.timer apt-daily-upgrade.timer man-db.timer e2scrub_all.timer 2>/dev/null || true
+systemctl enable apparmor.service 2>/dev/null || true
+systemctl enable unattended-upgrades.service 2>/dev/null || true
+
+# --- firewall: deny incoming by default, enabled at boot ---
+if [ -f /etc/ufw/ufw.conf ]; then sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf; fi
+if [ -f /etc/default/ufw ]; then sed -i 's/^DEFAULT_INPUT_POLICY=.*/DEFAULT_INPUT_POLICY="DROP"/' /etc/default/ufw; fi
+
+# --- calculator: a clean name in the menu (not "galculator") ---
+for f in /usr/share/applications/*alculator*.desktop; do
+  [ -f "$f" ] || continue
+  sed -i -E '/^Name(\[[^]]*\])?=/d' "$f"
+  sed -i '0,/^\[Desktop Entry\]/s//[Desktop Entry]\nName=Calculator\nName[fa]=ماشین حساب/' "$f"
+done
+
+# --- OS identity: LMG OS, no Debian/Ubuntu branding ---
+cat > /usr/lib/os-release << 'REL'
+PRETTY_NAME="LMG OS 1.2 (Logic Mind Grid)"
+NAME="LMG OS"
+VERSION_ID="1.2"
+VERSION="1.2"
+VERSION_CODENAME=trixie
+ID=lmgos
+ID_LIKE=debian
+HOME_URL="https://github.com/mineswordteam"
+SUPPORT_URL="https://github.com/mineswordteam"
+BUG_REPORT_URL="https://github.com/mineswordteam"
+VENDOR_NAME="Minesword Team"
+LOGO=lmgos
+REL
+ln -sf ../usr/lib/os-release /etc/os-release
+echo "LMG OS 1.2 (Logic Mind Grid) - Minesword Team" > /etc/lmg-release
+printf 'LMG OS 1.2 \\n \\l\n\n' > /etc/issue
+echo "LMG OS 1.2" > /etc/issue.net
+: > /etc/motd
+echo "lmgos" > /etc/hostname
+# drop Debian logos / artwork, point generic logo names to ours
+find /usr/share/pixmaps /usr/share/icons -iname '*debian*logo*' -delete 2>/dev/null || true
+cp /usr/share/lmg/branding/logo-main.png /usr/share/pixmaps/lmgos.png
+ln -sf /usr/share/pixmaps/lmgos.png /usr/share/pixmaps/distributor-logo.png
+for s in 48 64 128 256; do cp /usr/share/icons/hicolor/${s}x${s}/apps/lmgos.png /usr/share/icons/hicolor/${s}x${s}/apps/distributor-logo.png; done
+dpkg -s desktop-base >/dev/null 2>&1 && apt-get -y purge desktop-base || true
+# GRUB of the installed system
+mkdir -p /usr/share/lmg/boot && cp /usr/share/lmg/boot-splash.png /usr/share/lmg/boot/splash.png 2>/dev/null || true
+if [ -f /etc/default/grub ]; then
+  sed -i '/^GRUB_DISTRIBUTOR=/d' /etc/default/grub
+  echo 'GRUB_DISTRIBUTOR="LMG OS"' >> /etc/default/grub
+  grep -q '^GRUB_BACKGROUND' /etc/default/grub || echo 'GRUB_BACKGROUND="/usr/share/lmg/boot/splash.png"' >> /etc/default/grub
+fi
+
+# --- remove Debian's own installer launcher (we ship "Install LMG OS") ---
+rm -f /etc/xdg/autostart/calamares-desktop-icon.desktop /usr/bin/add-calamares-desktop-icon \
+      /usr/share/applications/calamares-install-debian.desktop
+
+# --- permissions ---
+chmod +x /usr/local/bin/lmg-* /usr/lib/lmg/bin/* /usr/lib/lmg/*.py 2>/dev/null || true
+chmod +x /etc/skel/Desktop/*.desktop 2>/dev/null || true
+
+# --- make initramfs aware of the splash ---
+update-initramfs -u 2>/dev/null || true
+
+# --- languages: generate the locales the installer offers most (prevents half-broken text) ---
+for l in en_US fa_IR ar_SA tr_TR ru_RU de_DE fr_FR es_ES it_IT pt_BR zh_CN ja_JP ko_KR hi_IN ur_PK; do
+  grep -q "^$l.UTF-8 UTF-8" /etc/locale.gen 2>/dev/null || echo "$l.UTF-8 UTF-8" >> /etc/locale.gen
+done
+locale-gen >/dev/null 2>&1 || true
+
+# Fast boot request file (any user may write the timestamp; only root acts on it)
+mkdir -p /var/lib/lmg && : > /var/lib/lmg/fast-request && chmod 666 /var/lib/lmg/fast-request
+
+# ===== LMG additions =====
+# --- sound: pipewire (+pulse, wireplumber) start for every user session (needs dbus-user-session, now in the image) ---
+systemctl --global enable pipewire.socket pipewire-pulse.socket wireplumber.service 2>/dev/null || true
+systemctl --global disable pulseaudio.service pulseaudio.socket 2>/dev/null || true
+
+# --- background services of the update system ---
+systemctl enable lmg-update-check.timer 2>/dev/null || true
+systemctl enable lmg-apt-clean.service 2>/dev/null || true
+systemctl enable systemd-binfmt.service 2>/dev/null || true
+systemctl enable lmg-sound-watch.service 2>/dev/null || true
+# USB scanner: started by udev only when a USB device is plugged in (and the scanner is switched on); results shown by a user path unit
+systemctl --global enable lmg-usb-ui.path 2>/dev/null || true
+
+# --- installer: the bootloader packages are already in the image (grub-pc, grub-*-bin). Never try to download
+#     anything while installing (there may be no internet); only remove the live-session packages afterwards. ---
+mkdir -p /etc/calamares/modules
+cat > /etc/calamares/modules/packages.conf << 'PKG'
+---
+backend: apt
+update_db: false
+update_system: false
+skip_if_no_internet: false
+operations:
+  - try_remove:
+      - calamares
+      - calamares-settings-debian
+      - live-boot
+      - live-boot-initramfs-tools
+      - live-config
+      - live-config-systemd
+      - live-tools
+PKG
+
+# --- installer: the password page. No strength rules at all (an empty password is still refused), and the installed system
+#     is never set to sign in without a password (the check is repeated at every boot by lmg-no-autologin.service) ---
+cat > /etc/calamares/modules/users.conf << 'USERS'
+---
+userGroup:       users
+defaultGroups:
+    - cdrom
+    - floppy
+    - sudo
+    - audio
+    - dip
+    - video
+    - plugdev
+    - netdev
+    - lpadmin
+    - scanner
+    - bluetooth
+autologinGroup:  autologin
+sudoersGroup:    sudo
+setRootPassword: false
+doAutologin:     false
+
+allowWeakPasswords:        true
+allowWeakPasswordsDefault: true
+passwordRequirements:
+    nonempty: true
+    minLength: -1
+    maxLength: -1
+    libpwquality:
+        - minlen=0
+        - minclass=0
+        - maxrepeat=0
+        - maxclassrepeat=0
+        - dictcheck=0
+        - usercheck=0
+        - usersubstrcheck=0
+        - gecoscheck=0
+USERS
+systemctl enable lmg-no-autologin.service 2>/dev/null || true
+systemctl enable lmg-autoinstall.service 2>/dev/null || true
+
+# --- no stale package sources (the install medium must never stay in apt's source list) ---
+rm -f /etc/apt/sources.list.d/*live* 2>/dev/null || true
+sed -i '\#/run/live/medium#d' /etc/apt/sources.list 2>/dev/null || true
+# no source-code indexes
+sed -i '/^deb-src/d' /etc/apt/sources.list 2>/dev/null || true
+for f in /etc/apt/sources.list.d/*.sources; do [ -f "$f" ] && sed -i -E 's/^(Types:.*)[[:space:]]+deb-src/\1/' "$f"; done
+
+# --- the sound files, resampled by the build to 48 kHz are already in /usr/share/lmg/sounds ---
+chmod 755 /usr/lib/lmg/bin/* /usr/local/bin/lmg-* 2>/dev/null || true
+update-mime-database /usr/share/mime 2>/dev/null || true
+
+# --- Persian + English in one sentence (every Persian catalogue of every program), and again after each apt run ---
+python3 /usr/lib/lmg/bin/lmg-fa-bidi || true
+cat > /etc/apt/apt.conf.d/99lmg-fa-bidi << 'APTC'
+DPkg::Post-Invoke { "[ -x /usr/lib/lmg/bin/lmg-fa-bidi ] && /usr/lib/lmg/bin/lmg-fa-bidi --quiet || true"; };
+APTC
+
+# --- v1.1: the list of packages that ship with LMG OS (the Package Manager never removes these) ---
+mkdir -p /usr/share/lmg
+dpkg-query -W -f='${Package}\n' | sort -u > /usr/share/lmg/base-packages.txt
+chmod 644 /usr/share/lmg/base-packages.txt

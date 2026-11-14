@@ -1,0 +1,9 @@
+[Unit]
+Description=LMG OS: remove stale package sources left by the installer
+ConditionPathExists=!/run/live/medium
+Before=network-online.target
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/lmg/bin/lmg-helper apt-clean
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=LMG Package Manager
+Name[fa]=مدیریت بسته‌های LMG
+Comment=Search, install and remove software
+Exec=lmg-packages
+Icon=lmg-packages
+Terminal=false
+Categories=System;Settings;PackageManager;

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Installer front door (live session only): finds an older LMG OS on this computer and offers to upgrade it, else starts Calamares.
+grep -q "boot=live" /proc/cmdline || { echo "LMG OS is already installed."; exit 0; }
+[ "$(cat /etc/lmg-variant 2>/dev/null)" = lite ] && exec sudo -E /usr/bin/python3 /usr/lib/lmg/lmg_setup.py "$@"
+exec sudo -E /usr/bin/python3 /usr/lib/lmg/lmg_installer.py "$@"

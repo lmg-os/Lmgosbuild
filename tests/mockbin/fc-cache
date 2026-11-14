@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "mock fc-cache $*" >> "$T/calls.log"
+exit 0

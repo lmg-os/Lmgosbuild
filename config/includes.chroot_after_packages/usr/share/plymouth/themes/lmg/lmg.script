@@ -1,0 +1,52 @@
+Window.SetBackgroundTopColor(0.02, 0.03, 0.08);
+Window.SetBackgroundBottomColor(0.0, 0.0, 0.02);
+W = Window.GetWidth();
+H = Window.GetHeight();
+logo = Image("logo.png");
+logo_s = Sprite(logo);
+logo_s.SetX(W / 2 - logo.GetWidth() / 2);
+logo_s.SetY(H / 2 - logo.GetHeight() / 2 - 20);
+ring = Image("ring.png");
+ring_s = Sprite();
+ring_s.SetX(W / 2 - ring.GetWidth() / 2);
+ring_s.SetY(H / 2 - ring.GetHeight() / 2 - 20);
+track = Image("track.png");
+track_s = Sprite(track);
+track_s.SetX(W / 2 - track.GetWidth() / 2);
+track_s.SetY(H / 2 + logo.GetHeight() / 2 + 50);
+bar = Image("bar.png");
+bar_s = Sprite();
+bar_s.SetX(track_s.GetX());
+bar_s.SetY(track_s.GetY());
+progress = 0;
+t = 0;
+pp = 0;
+fun refresh() {
+  t++;
+  fake = t / (t + 700);
+  f = pp;
+  if (fake > f) f = fake;
+  if (f > 0.98) f = 0.98;
+  if (t % 3 == 0) {
+    w = Math.Int(track.GetWidth() * f);
+    if (w < 4) w = 4;
+    bar_s.SetImage(bar.Scale(w, bar.GetHeight()));
+  }
+  logo_s.SetOpacity(0.80 + 0.20 * Math.Sin(t / 16));
+  if (t % 2 == 0) {
+    ring_s.SetImage(ring.Rotate(t / 22));
+  }
+}
+Plymouth.SetRefreshFunction(refresh);
+fun on_progress(duration, p) {
+  pp = p;
+}
+Plymouth.SetBootProgressFunction(on_progress);
+msg_s = Sprite();
+fun message_cb(text) {
+  img = Image.Text(text, 0.55, 0.85, 1.0);
+  msg_s.SetImage(img);
+  msg_s.SetX(W / 2 - img.GetWidth() / 2);
+  msg_s.SetY(H / 2 + logo.GetHeight() / 2 + 95);
+}
+Plymouth.SetDisplayMessageFunction(message_cb);

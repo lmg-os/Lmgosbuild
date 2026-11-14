@@ -1,0 +1,14 @@
+// LMG OS: the administrator account (group "sudo") does not get password prompts for everyday desktop actions:
+// opening drives, network, power, and LMG's own maintenance helper. Other users are still asked for a password.
+polkit.addRule(function(action, subject) {
+  if (!subject.local || !subject.active) return;
+  if (!subject.isInGroup("sudo")) return;
+  var id = action.id;
+  var open = ["org.freedesktop.udisks2.", "org.freedesktop.login1.", "org.freedesktop.NetworkManager.",
+              "org.freedesktop.upower.", "org.freedesktop.color-manager.", "org.freedesktop.RealtimeKit1.",
+              "org.freedesktop.timedate1.set-timezone"];
+  for (var i = 0; i < open.length; i++) {
+    if (id.indexOf(open[i]) === 0) return polkit.Result.YES;
+  }
+  if (id === "org.lmgos.helper") return polkit.Result.YES;
+});

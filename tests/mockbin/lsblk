@@ -1,0 +1,2 @@
+#!/bin/sh
+echo "${ROTA:-0} part"; echo "${ROTA:-0} disk"

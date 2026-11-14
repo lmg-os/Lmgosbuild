@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">کانکتور LMG</string>
+    <string name="tagline">کامپیوتر LMG OS خود را با این گوشی کنترل کن</string>
+    <string name="search">پیداکردن کامپیوترها</string>
+    <string name="searching">در حال جست‌وجو…</string>
+    <string name="none_found">کامپیوتری پیدا نشد. آدرس آن را پایین وارد کن.</string>
+    <string name="ip_hint">آدرس کامپیوتر (مثلاً 192.168.1.5)</string>
+    <string name="code_hint">کدی که روی کامپیوتر نشان داده می‌شود</string>
+    <string name="connect">اتصال</string>
+    <string name="need_both">آدرس و کد ۶ رقمی را وارد کن.</string>
+    <string name="connecting">در حال اتصال…</string>
+    <string name="err_code">کد اشتباه است.</string>
+    <string name="err_locked">کد اشتباه زیاد وارد شد. یک دقیقه صبر کن یا روی کامپیوتر کد جدید بساز.</string>
+    <string name="err_connect">اتصال برقرار نشد. مطمئن شو کانکتور LMG روی کامپیوتر روشن است و هر دو در یک شبکه هستند.</string>
+    <string name="err_lost">اتصال قطع شد.</string>
+    <string name="help">روی کامپیوتر کانکتور LMG را باز کن و «روشن‌کردن» را بزن. کدی که نشان می‌دهد را اینجا وارد کن.</string>
+    <string name="kb">کیبورد</string>
+    <string name="mode_pad">تاچ‌پد</string>
+    <string name="mode_direct">مستقیم</string>
+    <string name="right_click">کلیک راست</string>
+    <string name="sound">صدا</string>
+    <string name="quality">کیفیت</string>
+    <string name="q_low">کم</string>
+    <string name="q_mid">معمولی</string>
+    <string name="q_high">بالا</string>
+    <string name="q_max">حداکثر</string>
+    <string name="disconnect">بستن</string>
+</resources>

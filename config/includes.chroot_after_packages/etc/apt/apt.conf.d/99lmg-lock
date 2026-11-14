@@ -1,0 +1,4 @@
+// LMG OS: a second apt/dpkg waits for the first one instead of failing at once
+DPkg::Lock::Timeout "180";
+// no translation indexes (about 6 MB, and a common source of failed downloads on slow links)
+Acquire::Languages "none";

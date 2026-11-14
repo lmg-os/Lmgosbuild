@@ -1,0 +1,36 @@
+name: net-inspect
+on:
+  push:
+    branches: [next]
+    paths: [".github/workflows/net-inspect.yml"]
+permissions:
+  contents: write
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq squashfs-tools xorriso >/dev/null
+      - name: ISO
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          gh release download build-64 -R "${{ github.repository }}" -p 'LMG-OS-net-amd64.iso' -D .
+          mkdir -p out
+          { xorriso -indev LMG-OS-net-amd64.iso -find / -type f -size +1000k -exec lsdl 2>/dev/null | awk '{print $5, $NF}' ;} > out/iso-files.txt || true
+          xorriso -osirrox on -indev LMG-OS-net-amd64.iso -extract /live fs 2>&1 | tail -1
+          ls -l fs > out/live.txt
+          sudo unsquashfs -d rootfs -f fs/filesystem.squashfs >/dev/null
+          { echo "== usr/lib subdirs (MB)"; sudo du -m --max-depth=1 rootfs/usr/lib | sort -rn | head -25
+            echo "== firmware"; sudo du -m --max-depth=1 rootfs/usr/lib/firmware | sort -rn | head -15
+            echo "== biggest files in usr/lib/x86_64-linux-gnu (MB)"; sudo find rootfs/usr/lib/x86_64-linux-gnu -maxdepth 1 -type f -size +3M -printf '%s %f\n' | sort -rn | awk '{printf "%d %s\n",$1/1048576,$2}' | head -30
+            echo "== modules"; sudo du -m --max-depth=1 rootfs/usr/lib/modules/*/kernel | sort -rn | head -12
+            echo "== usr totals (MB raw)"; sudo du -m --max-depth=1 rootfs/usr rootfs/usr/lib rootfs/usr/share rootfs/var rootfs/boot rootfs/opt 2>/dev/null | sort -rn | head -40
+            echo "== biggest packages (KB)"; sudo awk '/^Package:/{p=$2} /^Installed-Size:/{print $2, p}' rootfs/var/lib/dpkg/status | sort -rn | head -50
+            echo "== packages"; sudo grep -c '^Package:' rootfs/var/lib/dpkg/status; } > out/inspect.txt
+          cat out/live.txt out/inspect.txt | head -120
+      - name: publish
+        if: always()
+        run: |
+          cd out && git init -q -b r && git config user.name lmg-ci && git config user.email ci@users.noreply.github.com && git add -A . && git commit -q -m inspect --allow-empty
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" r:net-inspect
+# run build-64

@@ -1,0 +1,43 @@
+#!/usr/bin/python3
+# Fake apt-get for tests. World = $T (a temp dir): $T/pk.json (packages to update), $T/downloaded, $T/files/*
+import json, os, sys, re
+T = os.environ["T"]
+a = sys.argv[1:]
+pk = json.load(open(T + "/pk.json"))
+def fdnum():
+    for i, x in enumerate(a):
+        if x == "-o" and i + 1 < len(a) and a[i + 1].startswith("APT::Status-Fd="):
+            return int(a[i + 1].split("=")[1])
+if a[:1] == ["update"]:
+    if os.path.exists(T + "/offline"):
+        print("Err:1 http://deb.debian.org/debian trixie InRelease\n  Could not resolve 'deb.debian.org'\nE: Failed to fetch"); sys.exit(100)
+    print("Hit:1 http://deb.debian.org/debian trixie InRelease\nReading package lists..."); sys.exit(0)
+if "-s" in a and "dist-upgrade" in a:
+    for p in pk:
+        old = f" [{p['old']}]" if p.get("old") else ""
+        print(f"Inst {p['name']}{old} ({p['new']} Debian:13/stable [amd64])")
+    sys.exit(0)
+if "--print-uris" in a:
+    if not os.path.exists(T + "/downloaded"):
+        for p in pk: print(f"'http://deb.debian.org/debian/pool/{p['name']}.deb' {p['name']}.deb {p.get('size',1000)} MD5Sum:abc")
+    sys.exit(0)
+if "dist-upgrade" in a and "-d" in a:
+    fd = fdnum()
+    for i in range(0, 101, 20):
+        os.write(fd, f"dlstatus:1:{i}.0:Downloading\n".encode())
+    if os.environ.get("FAIL_DOWNLOAD"): print("E: Failed to fetch"); sys.exit(100)
+    open(T + "/downloaded", "w").write("1"); sys.exit(0)
+if "dist-upgrade" in a and "--no-download" in a:
+    fd = fdnum(); n = len(pk)
+    for i, p in enumerate(pk):
+        os.write(fd, f"pmstatus:{p['name']}:{100*i/n:.1f}:Installing {p['name']} ({p['new']})\n".encode())
+        if os.environ.get("FAIL_INSTALL") and i == n - 1:
+            # leave things half done, like a real failure
+            print("E: Sub-process /usr/bin/dpkg returned an error code (1)"); sys.exit(100)
+        for f in p.get("files", []):
+            open(f, "a").write("UPDATED\n")
+        vs = json.load(open(T + "/versions.json")); vs[p["name"]] = p["new"]; json.dump(vs, open(T + "/versions.json", "w"))
+    os.write(fd, b"pmstatus:dpkg-exec:100.0:Running dpkg\n")
+    sys.exit(0)
+if a[:1] == ["check"]: sys.exit(1 if os.environ.get("FAIL_CHECK") else 0)
+sys.exit(0)   # clean, -f install ...

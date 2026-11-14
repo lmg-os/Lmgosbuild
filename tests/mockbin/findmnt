@@ -1,0 +1,2 @@
+#!/bin/sh
+case "$*" in *SOURCE*) echo /dev/sda1;; *FSTYPE*) echo ext4;; esac

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=LMG desktop folders
+Exec=lmg-desktop-layer
+OnlyShowIn=XFCE;
+NoDisplay=true
+X-GNOME-Autostart-Delay=2
+StartupNotify=false

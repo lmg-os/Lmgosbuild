@@ -1,0 +1,17 @@
+<!doctype html><html><head><meta charset="utf-8"><title>LMG OS</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#060a14 url(file:///usr/share/backgrounds/lmg/lmg-mountain.jpg) center/cover;color:#e6efff;font-family:'Vazirmatn','Exo 2','Noto Sans',sans-serif}
+.w{height:100%;background:radial-gradient(ellipse at 50% 40%,rgba(6,10,20,.35),rgba(6,10,20,.82));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:0 5vw}
+img{width:96px;filter:drop-shadow(0 6px 22px rgba(45,140,255,.7));margin-bottom:6px}
+#t{font-size:clamp(56px,9vw,112px);font-weight:800;letter-spacing:.02em;line-height:1;text-shadow:0 4px 40px rgba(45,140,255,.55)}
+#d{color:#9fb6da;font-size:clamp(16px,2vw,22px);margin-bottom:26px}
+form{width:min(620px,88vw)}
+input{width:100%;padding:16px 26px;border-radius:99px;border:1px solid rgba(255,255,255,.16);background:rgba(10,18,36,.55);backdrop-filter:blur(10px);color:#e6efff;font:inherit;font-size:17px;outline:none;box-shadow:0 12px 40px rgba(0,0,0,.4);transition:border-color .2s,box-shadow .2s,transform .2s}
+input::placeholder{color:#8a9dc0}
+input:focus{border-color:#2d8cff;box-shadow:0 0 0 4px rgba(45,140,255,.28),0 12px 40px rgba(0,0,0,.45);transform:translateY(-1px)}
+small{margin-top:26px;color:#7f93b5;letter-spacing:.08em}
+</style></head><body><div class="w"><img src="file:///usr/share/lmg/branding/logo-main.png" alt="">
+<div id="t"></div><div id="d"></div>
+<form action="https://duckduckgo.com/"><input name="q" placeholder="Search the web" autofocus></form><small>LMG OS · Minesword Team</small></div>
+<script>function tick(){var n=new Date();document.getElementById('t').textContent=n.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});document.getElementById('d').textContent=n.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'})}tick();setInterval(tick,20000)</script>
+</body></html>

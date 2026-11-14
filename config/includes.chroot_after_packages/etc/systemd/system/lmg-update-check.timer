@@ -1,0 +1,11 @@
+[Unit]
+Description=LMG OS: look for updates now and then
+
+[Timer]
+# a short look soon after start-up (the service is stopped after 60 s so it never holds the package lock for long)
+OnBootSec=45s
+OnUnitActiveSec=6h
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

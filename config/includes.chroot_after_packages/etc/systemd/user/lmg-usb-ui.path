@@ -1,0 +1,6 @@
+[Unit]
+Description=LMG OS: show USB drive check results when they arrive
+[Path]
+PathModified=/run/lmg/usb-events
+[Install]
+WantedBy=default.target

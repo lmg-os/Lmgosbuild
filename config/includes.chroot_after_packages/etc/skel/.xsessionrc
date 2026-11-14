@@ -1,0 +1,1 @@
+[ -f "$HOME/.config/lmg/locale.conf" ] && . "$HOME/.config/lmg/locale.conf"

@@ -1,0 +1,85 @@
+name: Build LMG OS ISO
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: build-iso
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate (package names, syntax) in Debian trixie
+        run: |
+          mkdir -p out
+          docker run --rm -v "$PWD":/work -w /work debian:trixie bash ci/validate.sh 2>&1 | tee out/validate.log
+          test "${PIPESTATUS[0]}" -eq 0
+      - name: Publish validation log
+        if: always()
+        run: |
+          mkdir -p /tmp/logs && cp out/validate.log /tmp/logs/validate-latest.txt 2>/dev/null || true; cp out/*.png /tmp/logs/ 2>/dev/null || true
+          cd /tmp/logs && git init -q -b build-logs && git config user.name "lmg-ci" && git config user.email "ci@users.noreply.github.com"
+          git add . && git commit -q -m "validate log run ${{ github.run_number }}" || true
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" build-logs:build-logs-validate || true
+
+  build:
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [full, net]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
+      - name: Build ISO (live-build in Debian trixie container)
+        run: |
+          mkdir -p out
+          docker run --rm --privileged -e VARIANT=${{ matrix.variant }} -v "$PWD":/work debian:trixie bash /work/ci/build-in-container.sh
+      - name: Publish build log
+        if: always()
+        run: |
+          mkdir -p /tmp/logs
+          if [ -f out/build.log ]; then
+            tail -n 800 out/build.log > /tmp/logs/build-tail.txt
+            grep -nE "^(E:|W:|P: .*(fail|error))|error|Error|ERROR|Unable|not found|cannot" out/build.log | tail -n 150 > /tmp/logs/build-errors.txt || true
+            grep -n -A60 "== boot menu files before" out/build.log | head -150 > /tmp/logs/boot-menu.txt || true
+            cp out/mksquashfs-wrapper.log /tmp/logs/ 2>/dev/null || true
+            grep -n 'block size\|lite boot hook\|boot menu files' -A40 out/build.log | grep -v 'Unpacking\|Preparing' | head -200 > /tmp/logs/squash-and-boot.txt || true
+          else
+            echo "no build.log produced" > /tmp/logs/build-tail.txt
+          fi
+          echo "run ${{ github.run_number }} variant ${{ matrix.variant }} status ${{ job.status }}" > /tmp/logs/status.txt
+          br=build-logs; [ "${{ matrix.variant }}" = lite ] && br=build-logs-lite
+          cd /tmp/logs && git init -q -b build-logs && git config user.name "lmg-ci" && git config user.email "ci@users.noreply.github.com"
+          git add . && git commit -q -m "build log run ${{ github.run_number }} ${{ matrix.variant }}" || true
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" build-logs:$br || true
+      - name: Publish the ISO to the build release (a file over GitHub's 2 GiB limit is split in parts)
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out; tag="build-${{ github.run_number }}"
+          notes="Automated build of LMG OS (Debian 13 Trixie, XFCE). Commit ${{ github.sha }}.
+          LMG-OS-amd64.iso = the full edition (live session + installer). LMG-OS-net-amd64.iso = the small online installer (downloads the system; files lmg-base-*, lmg-layer-*, manifest.json belong to it)."
+          gh release create "$tag" --repo "${{ github.repository }}" --title "LMG OS build ${{ github.run_number }}" --prerelease --notes "$notes" 2>/dev/null || true
+          files=""
+          for iso in *.iso; do
+            size=$(stat -c %s "$iso"); echo "$iso: $size"
+            if [ "$size" -gt 2147483648 ]; then split -b 1900M -d "$iso" "$iso.part"; files="$files $iso.part*"; else files="$files $iso"; fi
+          done
+          gh release upload "$tag" $files *.sha256 --repo "${{ github.repository }}" --clobber
+          if [ -d net ]; then ( cd net && gh release upload "$tag" * --repo "${{ github.repository }}" --clobber ); fi
+

@@ -1,0 +1,10 @@
+#!/usr/bin/python3
+import json, os, sys
+T = os.environ["T"]; a = sys.argv[1:]
+if a[:1] == ["-L"]:
+    for p in json.load(open(T + "/pk.json")):
+        if p["name"] == a[1]:
+            for f in p.get("files", []): print(f)
+    sys.exit(0)
+if a[:1] == ["--audit"]: print("broken thing" if os.environ.get("FAIL_AUDIT") else "", end=""); sys.exit(0)
+sys.exit(0)

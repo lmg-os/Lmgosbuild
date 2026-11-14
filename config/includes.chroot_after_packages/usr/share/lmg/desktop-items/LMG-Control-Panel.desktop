@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=LMG OS Control Panel
+Comment=Update, Upgrade, RAM, Hardware, Test, Disk and Gaming
+Exec=lmg-control-panel
+Icon=lmg-control-panel
+Terminal=false
+Categories=Settings;System;

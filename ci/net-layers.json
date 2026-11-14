@@ -1,0 +1,10 @@
+{
+  "wine": {
+    "label": "Wine and Windows apps", "label_fa": "Wine و برنامه‌های ویندوز",
+    "desc": "Run Windows programs and games (Wine, Bottles, 32-bit libraries).",
+    "desc_fa": "اجرای برنامه‌ها و بازی‌های ویندوز (Wine، Bottles و کتابخانه‌های ۳۲بیتی).",
+    "default": true,
+    "name_re": ["^wine", "^libwine", "^fonts-wine", "^winetricks", "^bottles", "^minesword-playbox"],
+    "foreign_arch": ["i386"]
+  }
+}

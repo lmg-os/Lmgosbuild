@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Ultimate Security
+Comment=Cut all connections and lock the system down (Alt+F3)
+Exec=lmg-ultimate
+Icon=security-high
+Terminal=false
+Categories=System;Security;

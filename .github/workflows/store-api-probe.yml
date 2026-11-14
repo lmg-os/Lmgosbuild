@@ -1,0 +1,31 @@
+name: Store API probe
+on:
+  push:
+    branches: [next]
+    paths: ['.github/workflows/store-api-probe.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Fetch Flathub API samples
+        run: |
+          mkdir -p out; cd out
+          B=https://flathub.org/api/v2
+          curl -sS -m 30 "$B/appstream/org.videolan.VLC?locale=en" -o appstream-vlc.json || true
+          curl -sS -m 30 "$B/summary/org.videolan.VLC" -o summary-vlc.json || true
+          curl -sS -m 30 "$B/collection/popular?page=1&per_page=3" -o popular.json || true
+          curl -sS -m 30 "$B/collection/trending?page=1&per_page=3" -o trending.json || true
+          curl -sS -m 30 "$B/collection/recently-updated?page=1&per_page=3" -o recent.json || true
+          curl -sS -m 30 "$B/collection/category/Game?page=1&per_page=3" -o cat-game.json || true
+          curl -sS -m 30 -X POST "$B/search" -H 'content-type: application/json' -d '{"query":"video","hits_per_page":3}' -o search.json || true
+          curl -sS -m 30 "$B/appstream" -o ids.json || true
+          ls -l; for f in *.json; do echo "== $f"; head -c 1500 $f; echo; done > probe.txt 2>&1
+          head -c 400 ids.json > ids-head.txt; rm ids.json
+      - name: Publish
+        run: |
+          mkdir -p /tmp/pub && cp out/* /tmp/pub/
+          cd /tmp/pub && git init -q -b r && git config user.name lmg-ci && git config user.email ci@users.noreply.github.com
+          git add . && git commit -q -m probe && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" r:store-api-probe

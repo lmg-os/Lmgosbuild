@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=LMG desktop shortcuts
+Exec=lmg-desktop-sync
+OnlyShowIn=XFCE;
+NoDisplay=true
+StartupNotify=false

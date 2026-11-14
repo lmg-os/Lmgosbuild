@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=LMG Sounds
+Exec=/usr/lib/lmg/bin/lmg-sound-daemon
+OnlyShowIn=XFCE;
+NoDisplay=true
+X-GNOME-Autostart-Delay=3
+StartupNotify=false

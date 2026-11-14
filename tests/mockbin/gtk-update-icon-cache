@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "mock gtk-update-icon-cache $*" >> "$T/calls.log"
+exit 0

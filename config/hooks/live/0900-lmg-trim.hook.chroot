@@ -1,0 +1,21 @@
+#!/bin/sh
+# Remove what can never be used on this system, so the image is smaller (no visible change).
+set -e
+# Firmware of Qualcomm Snapdragon (ARM) chips. This system is amd64 only; the Atheros wifi
+# firmware (ath10k/ath11k/ath12k) is a different folder and stays.
+rm -rf /usr/lib/firmware/qcom /lib/firmware/qcom 2>/dev/null || true
+
+# The compact edition also drops documentation and unused languages (English and Persian stay).
+if [ -f /etc/lmg-variant ] && grep -qx lite /etc/lmg-variant; then
+  rm -rf /usr/share/man/* /usr/share/info/* /usr/share/help/* /usr/share/groff/* 2>/dev/null || true
+  # keep the copyright files, drop the rest of the package documentation
+  find /usr/share/doc -type f ! -name copyright -delete 2>/dev/null || true
+  find /usr/share/doc -xtype l -delete 2>/dev/null || true
+  find /usr/share/doc -type d -empty -delete 2>/dev/null || true
+  for d in /usr/share/locale/*; do
+    n=$(basename "$d")
+    case "$n" in en|en_US|en_GB|fa|fa_IR|locale.alias) ;; *) rm -rf "$d" ;; esac
+  done
+  # translations of Qt / Firefox / LibreOffice-like data that apt put elsewhere
+  rm -rf /usr/share/i18n/charmaps/*.gz.bak 2>/dev/null || true
+fi

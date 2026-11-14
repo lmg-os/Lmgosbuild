@@ -1,0 +1,7 @@
+#!/bin/sh
+# Firefox with a profile folder that always exists and is writable (fixes "Profile Missing")
+P="$HOME/.config/lmg/firefox-profile"
+if mkdir -p "$P" 2>/dev/null && [ -w "$P" ]; then
+  exec firefox-esr --no-remote --profile "$P" "$@"
+fi
+exec firefox-esr --no-remote --profile "$(mktemp -d /tmp/lmg-ff.XXXXXX)" "$@"

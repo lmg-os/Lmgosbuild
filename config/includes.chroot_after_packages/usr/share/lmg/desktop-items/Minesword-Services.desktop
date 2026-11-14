@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Minesword Services
+Name[fa]=سرویس‌های ماینسورد
+Comment=System tools: live persistence, USB maker, drivers, repair, backup
+Comment[fa]=ابزارهای سیستم: ماندگاری لایو، ساخت فلش، درایور، تعمیر، پشتیبان
+Exec=lmg-services
+Icon=minesword-services
+Terminal=false
+Categories=System;Settings;

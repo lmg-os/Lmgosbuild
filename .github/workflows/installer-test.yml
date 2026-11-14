@@ -1,0 +1,19 @@
+name: installer-disk-test
+on:
+  workflow_dispatch:
+  push:
+    branches: [next]
+    paths: ["config/includes.chroot_after_packages/usr/lib/lmg/setup_*.py", "tests/test_disk_ops.py", ".github/workflows/installer-test.yml"]
+jobs:
+  disk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: next}
+      - name: tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq parted gdisk ntfs-3g e2fsprogs dosfstools cryptsetup rsync xfsprogs btrfs-progs
+      - name: test
+        run: sudo -E python3 tests/test_disk_ops.py 2>&1 | tee test.log; exit ${PIPESTATUS[0]}
+      - name: logs
+        if: always()
+        run: sudo cat /tmp/lmg-test-setup.log | tail -150 || true

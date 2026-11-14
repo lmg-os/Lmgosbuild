@@ -1,0 +1,9 @@
+#!/bin/sh
+# started by LightDM right after login (as root); never blocks the session.
+# It must not touch the user's home: a root-owned ~/.cache broke Firefox and other programs.
+[ -n "$DISPLAY" ] || exit 0
+UH=$(getent passwd "${USER:-}" | cut -d: -f6)
+mkdir -p /run/lmg/splash/cache 2>/dev/null
+HOME=/run/lmg/splash XDG_CACHE_HOME=/run/lmg/splash/cache XDG_CONFIG_HOME=/run/lmg/splash/config LMG_USER_HOME="$UH" \
+  setsid nohup python3 /usr/lib/lmg/welcome_splash.py "${USER:-}" >/dev/null 2>&1 < /dev/null &
+exit 0

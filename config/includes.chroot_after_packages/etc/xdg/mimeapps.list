@@ -1,0 +1,7 @@
+[Default Applications]
+application/x-ms-dos-executable=lmg-wine.desktop;
+application/x-msdownload=lmg-wine.desktop;
+application/vnd.microsoft.portable-executable=lmg-wine.desktop;
+application/x-msi=lmg-wine.desktop;
+application/x-ms-shortcut=lmg-wine.desktop;
+application/x-bat=lmg-wine.desktop;

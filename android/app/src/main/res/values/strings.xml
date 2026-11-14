@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LMG Connector</string>
+    <string name="tagline">Control your LMG OS computer from this phone</string>
+    <string name="search">Find computers</string>
+    <string name="searching">Searching…</string>
+    <string name="none_found">No computer found. Type its address below.</string>
+    <string name="ip_hint">Computer address (for example 192.168.1.5)</string>
+    <string name="code_hint">Code shown on the computer</string>
+    <string name="connect">Connect</string>
+    <string name="need_both">Enter the address and the 6-digit code.</string>
+    <string name="connecting">Connecting…</string>
+    <string name="err_code">Wrong code.</string>
+    <string name="err_locked">Too many wrong codes. Wait a minute or make a new code on the computer.</string>
+    <string name="err_connect">Could not connect. Check that LMG Connector is running on the computer and both are on the same network.</string>
+    <string name="err_lost">The connection was lost.</string>
+    <string name="help">On the computer open LMG Connector and press Start. Type the code it shows here.</string>
+    <string name="kb">Keyboard</string>
+    <string name="mode_pad">Touchpad</string>
+    <string name="mode_direct">Direct</string>
+    <string name="right_click">Right click</string>
+    <string name="sound">Sound</string>
+    <string name="quality">Quality</string>
+    <string name="q_low">Low</string>
+    <string name="q_mid">Normal</string>
+    <string name="q_high">High</string>
+    <string name="q_max">Max</string>
+    <string name="disconnect">Close</string>
+</resources>

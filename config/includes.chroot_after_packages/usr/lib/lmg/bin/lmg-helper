@@ -1,0 +1,746 @@
+#!/usr/bin/python3
+"""LMG OS privileged helper. Only whitelisted sub-commands; run through pkexec."""
+import glob, json, os, re, shutil, subprocess, sys, time
+
+STATE = "/run/lmg/gaming-state.json"
+
+def sh(cmd, **kw):
+    return subprocess.run(cmd, **kw)
+
+def write(path, val):
+    try:
+        with open(path, "w") as f:
+            f.write(str(val))
+        return True
+    except Exception:
+        return False
+
+def read(path):
+    try:
+        return open(path).read().strip()
+    except Exception:
+        return None
+
+def cmd_update():
+    env = dict(os.environ, DEBIAN_FRONTEND="noninteractive")
+    for c in (["apt-get", "update"],
+              ["apt-get", "-y", "-o", "Dpkg::Options::=--force-confold", "upgrade"]):
+        print("$", " ".join(c), flush=True)
+        if sh(c, env=env).returncode != 0:
+            return 1
+    return 0
+
+def cmd_clean_apt():
+    return sh(["apt-get", "clean"]).returncode
+
+def cmd_clean_journal():
+    return sh(["journalctl", "--vacuum-size=50M"]).returncode
+
+def cmd_autoremove():
+    return sh(["apt-get", "-y", "autoremove"], env=dict(os.environ, DEBIAN_FRONTEND="noninteractive")).returncode
+
+def cmd_drop_caches():
+    sh(["sync"])
+    return 0 if write("/proc/sys/vm/drop_caches", 3) else 1
+
+def cmd_smart():
+    out = []
+    for dev in sorted(glob.glob("/sys/block/*")):
+        name = os.path.basename(dev)
+        if name.startswith(("loop", "ram", "zram", "sr", "dm-")):
+            continue
+        r = sh(["smartctl", "-H", f"/dev/{name}"], capture_output=True, text=True)
+        status = "UNKNOWN"
+        for line in r.stdout.splitlines():
+            if "overall-health" in line or "SMART Health Status" in line:
+                status = line.split(":")[-1].strip()
+        out.append(f"{name}: {status}")
+    print("\n".join(out))
+    return 0
+
+def cmd_gaming_on():
+    os.makedirs("/run/lmg", exist_ok=True)
+    state = {"governors": {}, "swappiness": read("/proc/sys/vm/swappiness"), "amd": {}, "sched": {}, "sysctl": {}}
+    for g in glob.glob("/sys/devices/system/cpu/cpu[0-9]*/cpufreq/scaling_governor"):
+        state["governors"][g] = read(g)
+        write(g, "performance")
+    for p in glob.glob("/sys/class/drm/card[0-9]/device/power_dpm_force_performance_level"):
+        state["amd"][p] = read(p)
+        write(p, "high")
+    write("/proc/sys/vm/swappiness", 10)
+    # v1.1: less latency - I/O scheduler "none"/"mq-deadline", no watchdog, keep dirty pages from stalling the game, free page cache
+    for q in glob.glob("/sys/block/*/queue/scheduler"):
+        cur = read(q) or ""
+        if "[" not in cur: continue
+        old = cur[cur.index("[") + 1:cur.index("]")]
+        rot = read(q.replace("scheduler", "rotational"))
+        want = "mq-deadline" if rot == "1" else "none"
+        if want in cur and old != want:
+            state["sched"][q] = old; write(q, want)
+    for k, v in (("kernel/nmi_watchdog", "0"), ("vm/dirty_ratio", "10"), ("vm/dirty_background_ratio", "5"), ("vm/vfs_cache_pressure", "50")):
+        path = "/proc/sys/" + k; old = read(path)
+        if old is not None:
+            state["sysctl"][path] = old; write(path, v)
+    write("/proc/sys/vm/drop_caches", 1)
+    with open(STATE, "w") as f:
+        json.dump(state, f)
+    print("gaming mode on")
+    return 0
+
+def cmd_gaming_off():
+    try:
+        state = json.load(open(STATE))
+    except Exception:
+        state = {"governors": {}, "swappiness": "60", "amd": {}}
+    for p, v in state.get("governors", {}).items():
+        if v:
+            write(p, v)
+    for p, v in state.get("amd", {}).items():
+        if v:
+            write(p, v)
+    if state.get("swappiness"):
+        write("/proc/sys/vm/swappiness", state["swappiness"])
+    for p, v in state.get("sched", {}).items():
+        write(p, v)
+    for p, v in state.get("sysctl", {}).items():
+        write(p, v)
+    try:
+        os.remove(STATE)
+    except Exception:
+        pass
+    print("gaming mode off")
+    return 0
+
+def cmd_gaming_state():
+    print("on" if os.path.exists(STATE) else "off")
+    return 0
+
+LMGVAR = "/var/lib/lmg"
+sys.path.insert(0, "/usr/lib/lmg")
+
+
+def _live():
+    try: return "boot=live" in open("/proc/cmdline").read()
+    except Exception: return False
+
+def _eng():
+    import lmgupdate
+    return lmgupdate
+
+def cmd_update_check():
+    """Look for updates now. Prints one JSON line."""
+    srv = sys.argv[2] if len(sys.argv) > 2 else None      # one-time server chosen in the Update window (never saved)
+    e = _eng(); info = e.check(srv)
+    print(json.dumps(info), flush=True)
+    return 1 if info.get("error") else 0
+
+def _auto_on():
+    return read(LMGVAR + "/auto-download") == "1"
+
+def cmd_update_auto():
+    """Run by the timer / when the network comes up: check, and download when automatic download is on."""
+    if _live(): return 0
+    e = _eng(); info = e.check()
+    if info.get("count") and not info.get("downloaded") and _auto_on():
+        return e.download()
+    return 0
+
+def cmd_update_download():
+    """Step 1: download every update in the background (keeps going when the Control Panel is closed)."""
+    if _live(): print("Updates can only be installed on an installed system."); return 3
+    st = _eng().read_json("/run/lmg/update-state.json", {}) or {}
+    if st.get("phase") == "downloading" and sh(["systemctl", "is-active", "--quiet", "lmg-update-download"]).returncode == 0:
+        return 0
+    _eng().set_state(phase="downloading", percent=0, error=None)
+    r = sh(["systemd-run", "--unit=lmg-update-download", "--collect", "--no-block", "--description=LMG OS update download",
+            "/usr/lib/lmg/bin/lmg-helper", "update-download-run"], capture_output=True, text=True)
+    if r.returncode != 0:
+        return _eng().download()          # no systemd-run: do it right here
+    return 0
+
+def cmd_update_download_run():
+    return _eng().download()
+
+def cmd_auto_download():
+    on = len(sys.argv) > 2 and sys.argv[2] == "on"
+    os.makedirs(LMGVAR, exist_ok=True)
+    write(LMGVAR + "/auto-download", "1" if on else "0")
+    os.chmod(LMGVAR + "/auto-download", 0o644)
+    return 0
+
+def cmd_apt_clean():
+    _eng().clean_sources(); return 0
+
+def _arm(mode):
+    os.makedirs(LMGVAR, exist_ok=True)
+    write(LMGVAR + "/offline-mode", mode)
+    write(LMGVAR + "/offline-attempts", "0")
+    write(LMGVAR + "/offline-update", "")
+    for p in ("/system-update",):
+        try: os.remove(p)
+        except OSError: pass
+    os.symlink(LMGVAR + "/offline-update", "/system-update")
+    sh(["sync"])
+    return sh(["systemctl", "reboot"]).returncode
+
+def cmd_update_apply():
+    """Step 2: keep a copy of what will change (for the rollback), then restart into the update screen."""
+    rc, msg = _eng().prepare()
+    if rc != 0:
+        print(msg); return rc
+    print("Restarting to install updates...", flush=True)
+    return _arm("update")
+
+def cmd_rollback_apply():
+    if _live() or not os.path.exists(LMGVAR + "/rollback/ready"):
+        print("No previous version to restore."); return 3
+    print("Restarting to restore the previous version...", flush=True)
+    return _arm("rollback")
+
+def cmd_fix_home():
+    """Give files in the user's own folders back to the user (earlier versions left a root-owned ~/.cache)."""
+    uid = int(os.environ.get("PKEXEC_UID", "0") or 0)
+    if uid < 1000:
+        return 0
+    import pwd
+    try: home = pwd.getpwuid(uid).pw_dir
+    except KeyError: return 0
+    for sub in (".cache", ".config", ".local", ".mozilla", ".wine"):
+        d = os.path.join(home, sub)
+        if not os.path.isdir(d): continue
+        for root, dirs, files in os.walk(d):
+            for n in dirs + files:
+                p = os.path.join(root, n)
+                try:
+                    if os.lstat(p).st_uid != uid: os.lchown(p, uid, -1)
+                except OSError: pass
+        try: os.lchown(d, uid, -1)
+        except OSError: pass
+    return 0
+
+def _usbg():
+    import usbguard
+    return usbguard
+
+def cmd_usb_repair():
+    """Repair the file system of one USB partition (like Windows' "scan and fix"), then check it again."""
+    g = _usbg(); dev = sys.argv[2] if len(sys.argv) > 2 else ""
+    if not g.valid_usb_dev(dev): print("not a USB drive"); return 2
+    p = g.props(dev); ft = p.get("ID_FS_TYPE", "")
+    g.emit({"ts": int(__import__("time").time()), "type": "checking", "dev": dev, "id": os.path.basename(dev),
+            "label": p.get("ID_FS_LABEL", ""), "fstype": ft, "repairing": True})
+    ok, msg = g.repair_fs(dev, ft)
+    print(msg)
+    ev = g.check_partition(dev, after_repair=True)
+    ev["repair_msg"] = msg[-300:]
+    g.emit(ev)
+    return 0 if ok else 1
+
+def cmd_usb_rescan():
+    g = _usbg(); dev = sys.argv[2] if len(sys.argv) > 2 else ""
+    if not g.valid_usb_dev(dev): print("not a USB drive"); return 2
+    g.emit(g.check_partition(dev)); return 0
+
+def _busid_of(dev):
+    """USB port id ('1-2') of a drive, from sysfs."""
+    import re
+    name = os.path.basename(dev)
+    base = re.sub(r"\d+$", "", name)
+    try: path = os.path.realpath("/sys/block/" + base)
+    except Exception: return None
+    for part in reversed(path.split("/")):
+        if re.fullmatch(r"\d+-\d+(\.\d+)*", part): return part
+    return None
+
+def cmd_usb_trust():
+    """The user chose to use a drive / device although the guard warned: remember it (the watchdog protects the next minutes)."""
+    g = _usbg(); arg = sys.argv[2] if len(sys.argv) > 2 else ""
+    busid = arg if arg and not arg.startswith("/dev/") else (_busid_of(arg) if g.valid_usb_dev(arg) else None)
+    if not busid: print("unknown device"); return 2
+    g.trust_add(busid)
+    if arg and not arg.startswith("/dev/"): g.set_authorized(busid, True)
+    return 0
+
+def cmd_usb_config():
+    """usb-config guard on|off   /   usb-config panic on|off"""
+    g = _usbg()
+    if len(sys.argv) < 4 or sys.argv[2] not in ("guard", "panic") or sys.argv[3] not in ("on", "off"): return 2
+    c = g.config(); c["guard" if sys.argv[2] == "guard" else "panic_reboot"] = (sys.argv[3] == "on")
+    os.makedirs(LMGVAR, exist_ok=True)
+    with open(g.CONF, "w") as f: json.dump(c, f)
+    os.chmod(g.CONF, 0o644)
+    if sys.argv[2] == "guard":
+        # on: USB drives are no longer mounted automatically (the scanner checks them first); off: normal behaviour
+        rule = "/etc/udev/rules.d/85-lmg-usb-guard.rules"
+        if sys.argv[3] == "on":
+            import shutil; shutil.copy("/usr/lib/lmg/usb-guard.rules", rule)
+        else:
+            try: os.remove(rule)
+            except OSError: pass
+            sh(["systemctl", "stop", "lmg-usb-guard.service"])
+        sh(["udevadm", "control", "--reload-rules"])
+    return 0
+
+def cmd_autologin():
+    """autologin on <user> / autologin off: sign in without the password at start (installed system only).
+    The flag file tells lmg-no-autologin.service to leave the setting alone at boot."""
+    import pwd
+    if _live(): print("Automatic login is only available on an installed system."); return 3
+    if len(sys.argv) < 3 or sys.argv[2] not in ("on", "off"): return 2
+    flag, conf = "/var/lib/lmg/allow-autologin", "/etc/lightdm/lightdm.conf.d/60-lmg-autologin.conf"
+    if sys.argv[2] == "off":
+        for f in (flag, conf):
+            try: os.remove(f)
+            except OSError: pass
+        return 0
+    user = sys.argv[3] if len(sys.argv) > 3 else ""
+    try: pw = pwd.getpwnam(user)
+    except KeyError: print("unknown user"); return 2
+    if pw.pw_uid < 1000 or pw.pw_shell.endswith(("nologin", "false")): print("not a normal user"); return 2
+    os.makedirs(os.path.dirname(conf), exist_ok=True); os.makedirs("/var/lib/lmg", exist_ok=True)
+    open(conf, "w").write(f"[Seat:*]\nautologin-user={user}\nautologin-user-timeout=0\n")
+    open(flag, "w").write(user + "\n")
+    return 0
+
+def cmd_wine32():
+    """Windows 32-bit programs need the i386 Wine runtime (already in the image; this repairs a missing one)."""
+    env = dict(os.environ, DEBIAN_FRONTEND="noninteractive")
+    e = _eng(); e.clean_sources()
+    sh(["dpkg", "--add-architecture", "i386"])
+    if not e.apt_update():
+        print("Could not reach the package servers (is the internet connected?)"); return 1
+    c = ["apt-get", "-y", "install", "wine32:i386"]
+    print("$", " ".join(c), flush=True)
+    return 0 if sh(c, env=env).returncode == 0 else 1
+
+def _mem_bytes():
+    import re
+    return int(re.search(r"MemTotal:\s+(\d+)", open("/proc/meminfo").read()).group(1)) * 1024
+
+def _grub_set_resume(resume):
+    import re
+    p = "/etc/default/grub"; g = open(p).read()
+    g = re.sub(r"\s+resume(_offset)?=\S+", "", g)
+    if resume:
+        g = re.sub(r'^(GRUB_CMDLINE_LINUX_DEFAULT=")(.*?)(")', lambda m: m.group(1) + m.group(2) + " " + resume + m.group(3), g, flags=re.M)
+    open(p, "w").write(g)
+
+def cmd_fastboot_on():
+    """Fast boot (like Windows Fast Startup): programs are closed on shut down, then the empty system is saved to disk. Needs swap >= RAM."""
+    import re, shutil
+    if _live(): print("Fast boot is only available on an installed system."); return 3
+    need = _mem_bytes()
+    out = sh(["swapon", "--noheadings", "--bytes", "--show=NAME,TYPE,SIZE"], capture_output=True, text=True).stdout
+    parts = [l.split() for l in out.splitlines() if len(l.split()) == 3 and l.split()[1] == "partition" and "zram" not in l and int(l.split()[2]) >= need * 0.95]
+    if parts:
+        uuid = sh(["blkid", "-s", "UUID", "-o", "value", parts[0][0]], capture_output=True, text=True).stdout.strip()
+        resume = f"resume=UUID={uuid}"; rconf = f"RESUME=UUID={uuid}"
+    else:
+        fst = sh(["findmnt", "-no", "FSTYPE", "/"], capture_output=True, text=True).stdout.strip()
+        if fst != "ext4": print("Fast boot needs an ext4 system or a swap partition as big as the RAM."); return 4
+        sf = "/swapfile-lmg"; size = int(need * 1.1)
+        if not os.path.exists(sf):
+            if shutil.disk_usage("/").free < size + 2 * 10**9: print("Not enough free disk space for the hibernation file."); return 5
+            if sh(["fallocate", "-l", str(size), sf]).returncode != 0: return 6
+            os.chmod(sf, 0o600); sh(["mkswap", sf]); sh(["swapon", "--priority", "-2", sf])
+        fs = open("/etc/fstab").read()
+        if sf not in fs: open("/etc/fstab", "a").write(f"{sf} none swap sw,pri=-2 0 0\n")
+        fil = sh(["filefrag", "-v", sf], capture_output=True, text=True).stdout
+        m = re.search(r"^\s*0:\s+\d+\.\.\s*\d+:\s+(\d+)\.\.", fil, re.M)
+        if not m: print("Could not read the swap file position."); return 7
+        uuid = sh(["findmnt", "-no", "UUID", "/"], capture_output=True, text=True).stdout.strip()
+        resume = f"resume=UUID={uuid} resume_offset={m.group(1)}"; rconf = f"RESUME=UUID={uuid}"
+    _grub_set_resume(resume)
+    os.makedirs("/etc/initramfs-tools/conf.d", exist_ok=True)
+    write("/etc/initramfs-tools/conf.d/resume", rconf + "\n")
+    sh(["update-initramfs", "-u", "-k", "all"]); sh(["update-grub"])
+    os.makedirs(LMGVAR, exist_ok=True); write(LMGVAR + "/fastboot", "1"); os.chmod(LMGVAR + "/fastboot", 0o644)
+    write(LMGVAR + "/fast-request", ""); os.chmod(LMGVAR + "/fast-request", 0o666)
+    print("Fast boot is ready. Restart once; after that 'Shut down' will be fast.")
+    return 0
+
+def cmd_fastboot_off():
+    _grub_set_resume("")
+    for f in (LMGVAR + "/fastboot", "/etc/systemd/logind.conf.d/50-lmg-fastboot.conf", "/etc/initramfs-tools/conf.d/resume"):
+        try: os.remove(f)
+        except OSError: pass
+    sh(["update-initramfs", "-u", "-k", "all"]); sh(["update-grub"])
+    print("Fast boot is off.")
+    return 0
+
+# ---------------- v1.1: system language, package manager ----------------
+LOCALES = {"en": "en_US.UTF-8", "fa": "fa_IR.UTF-8", "ar": "ar_SA.UTF-8", "tr": "tr_TR.UTF-8", "ru": "ru_RU.UTF-8", "de": "de_DE.UTF-8",
+           "fr": "fr_FR.UTF-8", "es": "es_ES.UTF-8", "it": "it_IT.UTF-8", "pt": "pt_BR.UTF-8", "zh": "zh_CN.UTF-8", "ja": "ja_JP.UTF-8",
+           "ko": "ko_KR.UTF-8", "hi": "hi_IN.UTF-8", "ur": "ur_PK.UTF-8"}
+
+def cmd_locale_set():
+    """Make the language system-wide: /etc/default/locale (login screen, new users) + the caller's AccountsService entry."""
+    code = sys.argv[2] if len(sys.argv) > 2 else ""
+    loc = LOCALES.get(code)
+    if not loc:
+        return 2
+    have = sh(["sh", "-c", "locale -a | grep -qix %s" % loc.replace("UTF-8", "utf8")]).returncode == 0
+    if not have:      # normally already built into the image; only build it when missing (once, niced, never in parallel)
+        sh(["flock", "-n", "/run/lmg-locale.lock", "timeout", "600", "nice", "-n", "19", "locale-gen", loc],
+           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    lang = "en_US:en" if code == "en" else code + ":en"
+    write("/etc/default/locale", "LANG=%s\nLANGUAGE=%s\n" % (loc, lang))
+    uid = int(os.environ.get("PKEXEC_UID", "0") or 0)
+    if uid >= 1000:
+        import pwd
+        try:
+            user = pwd.getpwuid(uid).pw_name
+            f = "/var/lib/AccountsService/users/" + user
+            lines = []
+            if os.path.exists(f):
+                lines = [l for l in open(f).read().splitlines() if not l.startswith(("Language=", "XSession="))
+                         or l.startswith("XSession=")]
+            if not any(l.strip() == "[User]" for l in lines):
+                lines.insert(0, "[User]")
+            i = max(k for k, l in enumerate(lines) if l.strip() == "[User]")
+            lines.insert(i + 1, "Language=" + loc)
+            os.makedirs("/var/lib/AccountsService/users", exist_ok=True)
+            write(f, "\n".join(lines) + "\n")
+        except Exception:
+            pass
+    return 0
+
+BASE_LIST = "/usr/share/lmg/base-packages.txt"
+
+def base_packages():
+    try:
+        return set(l.strip() for l in open(BASE_LIST) if l.strip())
+    except Exception:
+        return set()
+
+def _pkgname(a):
+    import re
+    return a if re.fullmatch(r"[a-z0-9][a-z0-9+.\-]*(:[a-z0-9]+)?", a) else None
+
+def _apt_env():
+    return dict(os.environ, DEBIAN_FRONTEND="noninteractive", LC_ALL="C")
+
+def _wait_apt(maxs=240):
+    """Another apt/dpkg (the background update check, another window) may hold the lock: wait for it instead of failing."""
+    import fcntl
+    files = ["/var/lib/dpkg/lock-frontend", "/var/lib/apt/lists/lock"]
+    end = time.time() + maxs; told = False
+    while True:
+        busy = False
+        for f in files:
+            try:
+                fd = os.open(f, os.O_RDWR | os.O_CREAT, 0o640)
+            except OSError:
+                continue
+            try:
+                fcntl.lockf(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError:
+                busy = True
+            finally:
+                os.close(fd)
+        if not busy or time.time() > end:
+            return not busy
+        if not told:
+            print("Another package job is running - waiting for it to finish...", flush=True); told = True
+        time.sleep(2)
+
+def cmd_pkg_update():
+    _wait_apt()
+    return sh(["apt-get", "-o", "DPkg::Lock::Timeout=120", "update"], env=_apt_env()).returncode
+
+def cmd_pkg_install():
+    names = [_pkgname(a) for a in sys.argv[2:]]
+    if not names or None in names:
+        print("bad package name", file=sys.stderr); return 2
+    _wait_apt()
+    return sh(["apt-get", "-y", "-o", "DPkg::Lock::Timeout=120", "-o", "Dpkg::Options::=--force-confold", "install"] + names, env=_apt_env()).returncode
+
+def removal_plan(names):
+    """Packages apt would remove (simulation). Returns (set, error)."""
+    r = subprocess.run(["apt-get", "-s", "remove"] + names, env=_apt_env(), capture_output=True, text=True)
+    if r.returncode != 0:
+        return set(), r.stderr.strip() or r.stdout.strip()
+    out = set()
+    for l in r.stdout.splitlines():
+        if l.startswith("Remv "):
+            out.add(l.split()[1].split(":")[0])
+    return out, ""
+
+def cmd_pkg_remove():
+    names = [_pkgname(a) for a in sys.argv[2:]]
+    if not names or None in names:
+        print("bad package name", file=sys.stderr); return 2
+    base = base_packages()
+    if not base:
+        print("LMG: base package list is missing - refusing to remove anything", file=sys.stderr); return 3
+    plan, err = removal_plan(names)
+    if err:
+        print(err, file=sys.stderr); return 4
+    blocked = sorted(p for p in plan | set(n.split(":")[0] for n in names) if p in base)
+    if blocked:
+        print("LMG: these packages belong to the system and cannot be removed: " + ", ".join(blocked), file=sys.stderr)
+        return 5
+    _wait_apt()
+    return sh(["apt-get", "-y", "-o", "DPkg::Lock::Timeout=120", "remove"] + names, env=_apt_env()).returncode
+
+def cmd_pkg_plan():
+    """Print what removing the given packages would take with it, one name per line (no changes made)."""
+    names = [_pkgname(a) for a in sys.argv[2:]]
+    if not names or None in names: return 2
+    plan, err = removal_plan(names)
+    if err:
+        print(err, file=sys.stderr); return 4
+    for p in sorted(plan): print(p)
+    return 0
+
+# ---------------- v1.1: LMG Upgrade (new LMG OS version from the public release repo) ----------------
+def _up():
+    sys.path.insert(0, "/usr/lib/lmg")
+    import lmgupgrade
+    return lmgupgrade
+
+def cmd_upgrade_check():
+    """Prints one JSON line: what the newest release is and whether it is newer than this system."""
+    info = _up().check()
+    print(json.dumps(info, ensure_ascii=False), flush=True)
+    return 0 if not info.get("error") else 1
+
+def cmd_upgrade_download():
+    """Downloads the new version (resumable). Prints 'PCT <n> <text>' lines, ends with 'OK' or 'FAIL <why>'."""
+    G = _up()
+    def prog(pct, text):
+        print("PCT %d %s" % (int(pct), text), flush=True)
+    ok, msg = G.download(None, prog)
+    print("OK" if ok else "FAIL " + msg, flush=True)
+    return 0 if ok else 1
+
+def cmd_upgrade_apply():
+    """Restart into the upgrade screen. The downloaded image must be complete and newer."""
+    G = _up()
+    info = G.read_json(G.INFO, {}) or {}
+    ready = G.read_json(G.UP + "/ready.json", {}) or {}
+    if _live() or not info.get("available") or ready.get("version") != info.get("version") or not os.path.exists(G.ISO_PATH):
+        print("The new version has not been downloaded yet."); return 3
+    G.write_json(G.UP + "/job.json", {"from": info.get("current"), "to": info["version"], "ts": int(__import__("time").time())})
+    print("Restarting to upgrade LMG OS...", flush=True)
+    return _arm("upgrade")
+
+
+# ---------------- v1.1: Minesword Services (live persistence, USB maker, repair and system tools) ----------------
+def _out(cmd):
+    return subprocess.run(cmd, capture_output=True, text=True).stdout.strip()
+
+def _medium_disk():
+    """The disk the live system was started from (e.g. /dev/sdb), or None."""
+    if not os.path.isdir("/run/live/medium"):
+        return None
+    src = _out(["findmnt", "-no", "SOURCE", "/run/live/medium"])
+    if not src.startswith("/dev/"):
+        return None
+    pk = _out(["lsblk", "-no", "PKNAME", src]).splitlines()
+    return "/dev/" + pk[0].strip() if pk and pk[0].strip() else src
+
+def _is_removable(dev):
+    r = _out(["lsblk", "-dno", "TRAN,RM,TYPE", dev]).split()
+    return bool(r) and r[-1] == "disk" and ("usb" in r or "1" in r)
+
+def parse_free_sectors(text):
+    """Largest unpartitioned run from `sfdisk -F` output: (start, sectors) or None."""
+    best = None
+    for line in text.splitlines():
+        f = line.split()
+        if len(f) >= 3 and f[0].isdigit() and f[1].isdigit() and f[2].isdigit():
+            if best is None or int(f[2]) > best[1]:
+                best = (int(f[0]), int(f[2]))
+    return best
+
+def cmd_persist_create():
+    """Live USB only: use the free space after the system on the USB stick as the 'persistence' partition (keeps files, settings, programs)."""
+    disk = _medium_disk()
+    if not disk:
+        print("This only works in a live session started from a USB drive."); return 2
+    if not _is_removable(disk):
+        print("The live system is not on a USB drive; refusing to change this disk."); return 2
+    if _out(["blkid", "-L", "persistence"]):
+        print("A persistence partition already exists."); return 0
+    mb = sys.argv[2] if len(sys.argv) > 2 else "all"
+    free = parse_free_sectors(_out(["sfdisk", "-F", disk]))
+    if not free or free[1] * 512 < 512 * 2**20:
+        print("There is no free space (at least 512 MB) after the system on this USB drive. Write the ISO again with the Live USB Maker on a bigger stick."); return 3
+    before = set(_out(["lsblk", "-lno", "NAME", disk]).split())
+    size = ",{}M".format(int(mb)) if mb.isdigit() and int(mb) * 2**20 < free[1] * 512 else ","
+    print("Creating the partition...", flush=True)
+    r = subprocess.run(["sfdisk", "--append", "--no-reread", disk], input=size + ",L\n", text=True, capture_output=True)
+    if r.returncode != 0:
+        print(r.stderr.strip() or "Could not create the partition."); return 1
+    sh(["partprobe", disk]); sh(["udevadm", "settle"])
+    new = sorted(set(_out(["lsblk", "-lno", "NAME", disk]).split()) - before)
+    if not new:
+        print("The new partition did not appear."); return 1
+    part = "/dev/" + new[-1]
+    print("Formatting", part, flush=True)
+    if sh(["mkfs.ext4", "-F", "-L", "persistence", part], stdout=subprocess.DEVNULL).returncode != 0:
+        return 1
+    mnt = "/run/lmg/persist-new"; os.makedirs(mnt, exist_ok=True)
+    if sh(["mount", part, mnt]).returncode != 0:
+        return 1
+    write(mnt + "/persistence.conf", "/home union\n")   # only your files and settings; never the system (a persisted root breaks after a few boots)
+    sh(["sync"]); sh(["umount", mnt])
+    print("Done. Restart from this USB drive and choose the normal LMG OS entry: your files and settings will stay.")
+    return 0
+
+def cmd_persist_remove():
+    part = _out(["blkid", "-L", "persistence"])
+    disk = _medium_disk()
+    if not part or not disk or not part.startswith(disk) or not _is_removable(disk):
+        print("No persistence partition on the live USB drive."); return 2
+    num = part[len(disk):].lstrip("p")
+    sh(["umount", part], stderr=subprocess.DEVNULL)
+    sh(["wipefs", "-a", part], stdout=subprocess.DEVNULL)
+    r = sh(["sfdisk", "--delete", "--no-reread", disk, num])
+    sh(["partprobe", disk])
+    print("The persistence partition was removed." if r.returncode == 0 else "Could not remove it.")
+    return r.returncode
+
+def cmd_usb_write():
+    """Write an ISO image to a USB drive (the Live USB Maker)."""
+    iso = sys.argv[2] if len(sys.argv) > 2 else ""
+    dev = sys.argv[3] if len(sys.argv) > 3 else ""
+    if not (os.path.isfile(iso) and iso.lower().endswith(".iso")):
+        print("Choose an .iso file."); return 2
+    if not re.fullmatch(r"/dev/(sd[a-z]+|vd[a-z]+|mmcblk\d+)", dev) or not _is_removable(dev):
+        print("Choose a USB drive."); return 2
+    rootdisk = _out(["findmnt", "-no", "SOURCE", "/"])
+    if dev == _medium_disk() or (rootdisk and _out(["lsblk", "-no", "PKNAME", rootdisk]).strip() == dev[5:]):
+        print("That drive is the one this system is running from."); return 2
+    for p in _out(["lsblk", "-lno", "PATH", dev]).split():
+        sh(["umount", p], stderr=subprocess.DEVNULL)
+    total = os.path.getsize(iso); done = 0; last = -1
+    with open(iso, "rb") as src, open(dev, "wb", buffering=0) as dst:
+        while True:
+            b = src.read(4 * 2**20)
+            if not b:
+                break
+            dst.write(b); done += len(b)
+            p = done * 100 // total
+            if p != last:
+                last = p; print("%d%%" % p, flush=True)
+        os.fsync(dst.fileno())
+    sh(["sync"]); sh(["partprobe", dev])
+    print("Done. The USB drive is ready.")
+    return 0
+
+def cmd_boot_repair():
+    if os.path.isdir("/run/live/medium"):
+        print("Boot repair is for an installed system, not the live session."); return 2
+    env = dict(os.environ, DEBIAN_FRONTEND="noninteractive")
+    if os.path.isdir("/sys/firmware/efi"):
+        c = ["grub-install", "--target=x86_64-efi", "--efi-directory=/boot/efi", "--bootloader-id=LMG", "--recheck"]
+    else:
+        src = _out(["findmnt", "-no", "SOURCE", "/boot"]) or _out(["findmnt", "-no", "SOURCE", "/"])
+        pk = _out(["lsblk", "-no", "PKNAME", src]).splitlines()
+        if not pk:
+            print("Could not find the boot disk."); return 1
+        c = ["grub-install", "--recheck", "/dev/" + pk[0].strip()]
+    for cmd in (c, ["update-initramfs", "-u", "-k", "all"], ["update-grub"]):
+        print("$", " ".join(cmd), flush=True)
+        if sh(cmd, env=env).returncode != 0:
+            return 1
+    print("The boot loader was repaired.")
+    return 0
+
+DRIVER_SETS = {
+    "nvidia": ["nvidia-driver", "firmware-misc-nonfree"],
+    "amd": ["firmware-amd-graphics", "mesa-vulkan-drivers"],
+    "intel": ["intel-media-va-driver", "mesa-vulkan-drivers"],
+    "wifi": ["firmware-iwlwifi", "firmware-realtek", "firmware-atheros", "firmware-brcm80211"],
+    "printer": ["cups", "system-config-printer", "printer-driver-all", "hplip"],
+}
+
+def cmd_driver_install():
+    pk = DRIVER_SETS.get(sys.argv[2] if len(sys.argv) > 2 else "")
+    if not pk:
+        return 2
+    env = dict(os.environ, DEBIAN_FRONTEND="noninteractive")
+    sh(["apt-get", "update"], env=env)
+    c = ["apt-get", "install", "-y", "-o", "Dpkg::Options::=--force-confold"] + pk
+    print("$", " ".join(c), flush=True)
+    r = sh(c, env=env).returncode
+    print("Done. Restart the computer to use the new driver." if r == 0 else "Install failed. If it says a package was not found, turn on the extra repositories first.")
+    return r
+
+def cmd_repos_enable():
+    """Turn on contrib, non-free and non-free-firmware in the apt sources (backup kept)."""
+    files = ["/etc/apt/sources.list"] + sorted(glob.glob("/etc/apt/sources.list.d/*.sources")) + sorted(glob.glob("/etc/apt/sources.list.d/*.list"))
+    bk = "/var/lib/lmg/sources-backup"; os.makedirs(bk, exist_ok=True)
+    changed = 0
+    for f in files:
+        if not os.path.isfile(f):
+            continue
+        old = open(f).read(); new = []
+        for line in old.splitlines():
+            if f.endswith(".sources") and line.startswith("Components:"):
+                comps = line.split()[1:]
+                for c in ("main", "contrib", "non-free", "non-free-firmware"):
+                    if c not in comps and "main" in comps:
+                        comps.append(c)
+                line = "Components: " + " ".join(comps)
+            elif not f.endswith(".sources") and re.match(r"^deb(-src)?\s+\S+.*debian", line) and " main" in line:
+                for c in ("contrib", "non-free", "non-free-firmware"):
+                    if (" " + c) not in line:
+                        line += " " + c
+            new.append(line)
+        text = "\n".join(new) + "\n"
+        if text != old:
+            shutil.copy(f, os.path.join(bk, os.path.basename(f) + "." + str(int(time.time()))))
+            open(f, "w").write(text); changed += 1
+    print("Changed %d file(s)." % changed, flush=True)
+    return sh(["apt-get", "update"], env=dict(os.environ, DEBIAN_FRONTEND="noninteractive")).returncode
+
+def cmd_firewall():
+    on = (sys.argv[2] if len(sys.argv) > 2 else "") == "on"
+    if on:
+        sh(["ufw", "default", "deny", "incoming"]); sh(["ufw", "default", "allow", "outgoing"])
+    r = sh(["ufw", "--force", "enable" if on else "disable"]).returncode
+    sh(["ufw", "status"])
+    return r
+
+def cmd_connector_fw():
+    """Let phones on private networks (home Wi-Fi, phone hotspot, LAN) reach LMG Connector. Nothing is opened to other networks."""
+    if _out(["systemctl", "is-active", "ufw"]) != "active":
+        return 0
+    for net in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"):
+        sh(["ufw", "allow", "from", net, "to", "any", "port", "47111", "proto", "tcp", "comment", "LMG Connector"], stdout=subprocess.DEVNULL)
+        sh(["ufw", "allow", "from", net, "to", "any", "port", "47112", "proto", "tcp", "comment", "LMG Connector"], stdout=subprocess.DEVNULL)
+        sh(["ufw", "allow", "from", net, "to", "any", "port", "47110", "proto", "udp", "comment", "LMG Connector"], stdout=subprocess.DEVNULL)
+    return 0
+
+SVC_LOCKED = ("systemd", "dbus", "lightdm", "networkmanager", "polkit", "udisks2", "accounts-daemon", "getty", "user@", "plymouth", "lmg-", "apparmor", "wpa_supplicant")
+def cmd_service_set():
+    act = sys.argv[2] if len(sys.argv) > 2 else ""
+    unit = sys.argv[3] if len(sys.argv) > 3 else ""
+    if act not in ("enable", "disable", "start", "stop", "restart") or not re.fullmatch(r"[A-Za-z0-9@_.\-]+\.service", unit):
+        return 2
+    if act in ("disable", "stop") and any(unit.lower().startswith(p) for p in SVC_LOCKED):
+        print("This service is part of the system and is protected."); return 5
+    args = ["systemctl", act] + (["--now"] if act in ("enable", "disable") else []) + [unit]
+    r = sh(args)
+    return r.returncode
+
+CMDS = {
+    "update": cmd_update, "clean-apt": cmd_clean_apt, "clean-journal": cmd_clean_journal,
+    "autoremove": cmd_autoremove, "drop-caches": cmd_drop_caches, "smart": cmd_smart,
+    "update-check": cmd_update_check, "update-auto": cmd_update_auto, "update-download": cmd_update_download,
+    "update-download-run": cmd_update_download_run, "auto-download": cmd_auto_download, "apt-clean": cmd_apt_clean,
+    "update-apply": cmd_update_apply,
+    "rollback-apply": cmd_rollback_apply, "wine32": cmd_wine32, "usb-repair": cmd_usb_repair, "usb-rescan": cmd_usb_rescan, "usb-trust": cmd_usb_trust, "usb-config": cmd_usb_config, "autologin": cmd_autologin, "fix-home": cmd_fix_home, "fastboot-on": cmd_fastboot_on, "fastboot-off": cmd_fastboot_off,
+    "upgrade-check": cmd_upgrade_check, "upgrade-download": cmd_upgrade_download, "upgrade-apply": cmd_upgrade_apply, "locale-set": cmd_locale_set, "pkg-update": cmd_pkg_update, "pkg-install": cmd_pkg_install, "pkg-remove": cmd_pkg_remove, "pkg-plan": cmd_pkg_plan,
+    "persist-create": cmd_persist_create, "persist-remove": cmd_persist_remove, "usb-write": cmd_usb_write, "boot-repair": cmd_boot_repair, "driver-install": cmd_driver_install, "repos-enable": cmd_repos_enable, "firewall": cmd_firewall, "service-set": cmd_service_set, "connector-fw": cmd_connector_fw,
+    "gaming-on": cmd_gaming_on, "gaming-off": cmd_gaming_off, "gaming-state": cmd_gaming_state,
+}
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2 or sys.argv[1] not in CMDS:
+        print("usage: lmg-helper {" + "|".join(CMDS) + "}", file=sys.stderr)
+        sys.exit(2)
+    sys.exit(CMDS[sys.argv[1]]())

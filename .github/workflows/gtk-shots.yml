@@ -1,0 +1,27 @@
+name: gtk-shots
+on:
+  push:
+    branches: [next]
+    paths: ["config/includes.chroot_after_packages/usr/lib/lmg/setup_gtk.py", "tests/shot_gtk.py", ".github/workflows/gtk-shots.yml", "config/includes.chroot_after_packages/usr/share/lmg/setup-ui/strings.json"]
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb python3-gi python3-gi-cairo gir1.2-gtk-3.0 fonts-dejavu-core >/dev/null
+      - name: shots
+        run: |
+          mkdir -p ~/.fonts out && cp config/includes.chroot_after_packages/usr/share/lmg/oobe/fonts/*.ttf ~/.fonts/ && fc-cache -f
+          for l in en fa; do
+            xvfb-run -a -s "-screen 0 1280x800x24" python3 tests/shot_gtk.py "$PWD" out $l 2>&1 | tail -20
+          done
+          ls -la out
+      - name: publish
+        if: always()
+        run: |
+          cd out && git init -q -b r && git config user.name lmg-ci && git config user.email ci@users.noreply.github.com && git add -A . && git commit -q -m shots --allow-empty
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" r:gtk-shots

@@ -1,0 +1,39 @@
+#!/bin/bash
+# First-login setup: wallpaper on every monitor, keyboard layouts, compositor.
+sleep 2
+# user services (USB check results) need to know the screen
+systemctl --user import-environment DISPLAY XAUTHORITY 2>/dev/null
+# the login splash of older versions left a root-owned ~/.cache: repair it, and make sure the auth agent runs
+[ -n "$(find "$HOME/.cache" -maxdepth 1 ! -user "$(id -un)" 2>/dev/null | head -1)" ] && pkexec /usr/lib/lmg/bin/lmg-helper fix-home 2>/dev/null
+pgrep -u "$(id -u)" -x lxpolkit >/dev/null || (command -v lxpolkit >/dev/null && setsid lxpolkit >/dev/null 2>&1 &)
+WALL=/usr/share/backgrounds/lmg/lmg-mountain.jpg
+# wait (up to 20 s) for the desktop process: on slow or live-USB boots it starts later than this script
+for i in $(seq 1 20); do pgrep -u "$(id -u)" -x xfdesktop >/dev/null && break; sleep 1; done
+mkdir -p "$HOME/.config/lmg"
+ensure_wall() {                       # $1 = xfconf property of one monitor/workspace: set the default only if it is missing or points to a file that is gone
+  local cur; cur=$(xfconf-query -c xfce4-desktop -p "$1/last-image" 2>/dev/null)
+  if [ -z "$cur" ] || [ ! -f "$cur" ]; then
+    xfconf-query -c xfce4-desktop -p "$1/last-image" -n -t string -s "$WALL" 2>/dev/null
+    xfconf-query -c xfce4-desktop -p "$1/image-style" -n -t int -s 5 2>/dev/null
+    xfconf-query -c xfce4-desktop -p "$1/color-style" -n -t int -s 0 2>/dev/null
+    return 0
+  fi
+  return 1
+}
+changed=0
+if [ ! -f "$HOME/.config/lmg/wallpaper-set" ]; then
+  for p in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep last-image); do
+    xfconf-query -c xfce4-desktop -p "$p" -s "$WALL" 2>/dev/null
+  done
+  for p in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep image-style); do
+    xfconf-query -c xfce4-desktop -p "$p" -s 5 2>/dev/null
+  done
+  touch "$HOME/.config/lmg/wallpaper-set"; changed=1
+fi
+# every login, every monitor (real names such as eDP-1 / HDMI-1 / Virtual-1, and the numbered ones): never a plain desktop
+for m in $(xrandr --query 2>/dev/null | awk '/ connected/{print $1}') 0; do
+  for ws in 0 1 2 3; do ensure_wall "/backdrop/screen0/monitor$m/workspace$ws" && changed=1; done
+done
+[ "$changed" = 1 ] && xfdesktop --reload >/dev/null 2>&1
+[ -x "$HOME/.config/lmg/keyboard.sh" ] && "$HOME/.config/lmg/keyboard.sh"
+exec /usr/local/bin/lmg-session-apply

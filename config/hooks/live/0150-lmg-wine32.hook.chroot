@@ -1,0 +1,15 @@
+#!/bin/sh
+# 32-bit Windows programs and games: add the i386 architecture and the 32-bit Wine + graphics/audio libraries
+# directly into the image, so nothing has to be downloaded later. A missing optional library never breaks the build.
+export DEBIAN_FRONTEND=noninteractive
+dpkg --add-architecture i386
+apt-get update -qq || true
+# required
+apt-get install -y --no-install-recommends wine32:i386 libwine:i386 || { echo 'lmg: wine32 could not be installed'; exit 1; }
+# optional (games): 32-bit OpenGL / audio / fonts / network libraries
+for p in libgl1-mesa-dri:i386 libgl1:i386 libglx-mesa0:i386 libegl1:i386 libpulse0:i386 libasound2-plugins:i386 \
+         libopenal1:i386 libfreetype6:i386 libgnutls30t64:i386 libsdl2-2.0-0:i386 libvulkan1:i386 mesa-vulkan-drivers:i386 \
+         libglu1-mesa:i386 libxcomposite1:i386 libxrandr2:i386 libxi6:i386 libxcursor1:i386 libxinerama1:i386 libusb-1.0-0:i386; do
+  apt-get install -y --no-install-recommends "$p" || echo "lmg: optional package $p skipped"
+done
+exit 0

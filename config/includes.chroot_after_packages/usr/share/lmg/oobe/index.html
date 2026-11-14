@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>LMG OS</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#050912;--fg:#e8f1ff;--dim:#8fa6c8;--card:rgba(14,24,48,.62);--line:rgba(80,150,255,.28);--accent:#1f8fff;--accent2:#00d1ff;--ease:cubic-bezier(.34,1.56,.64,1);--dur:.7s;--shade:rgba(3,6,14,.58)}
+html.light{--bg:#eaf1fb;--fg:#10213d;--dim:#4a6285;--card:rgba(255,255,255,.72);--line:rgba(20,90,200,.25);--shade:rgba(235,243,255,.55)}
+html.plain{--ease:ease;--dur:.25s}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;cursor:default}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:"Noto Sans","Vazirmatn","Noto Sans Arabic","Noto Sans Hebrew","Noto Sans Devanagari","Noto Sans Bengali","Noto Sans Thai","Noto Sans CJK SC","Noto Sans CJK JP","Noto Sans CJK KR","DejaVu Sans",sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+#bgA,#bgB{position:fixed;inset:-3%;background-size:cover;background-position:center;transition:opacity 1.2s ease,transform 18s linear;transform:scale(1.04);filter:saturate(1.1)}
+#bgB{opacity:0}
+#shade{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 40%,transparent 0%,var(--shade) 70%),var(--shade);backdrop-filter:blur(2px)}
+#orbs i{position:fixed;border-radius:50%;filter:blur(60px);opacity:.28;animation:float 14s ease-in-out infinite}
+#orbs i:nth-child(1){width:42vmin;height:42vmin;background:#1f6bff;left:-8vmin;top:-6vmin}
+#orbs i:nth-child(2){width:36vmin;height:36vmin;background:#00d1ff;right:-6vmin;bottom:-8vmin;animation-delay:-5s}
+#orbs i:nth-child(3){width:26vmin;height:26vmin;background:#8a4bff;right:20vmin;top:-10vmin;animation-delay:-9s}
+@keyframes float{50%{transform:translate(4vmin,3vmin) scale(1.12)}}
+#logo{position:fixed;top:2.6vh;left:3vw;display:flex;gap:12px;align-items:center;font-weight:700;letter-spacing:.04em;z-index:5;opacity:.95}
+#logo img{width:38px;height:38px;filter:drop-shadow(0 0 10px #1f8fff)}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:9vh 5vw 13vh}
+.step{position:absolute;width:min(1100px,92vw);max-height:76vh;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;pointer-events:none;transform:translateX(60px) scale(.96);transition:opacity var(--dur) ease,transform var(--dur) var(--ease)}
+.step.on{opacity:1;pointer-events:auto;transform:none}
+.step.out{transform:translateX(-60px) scale(.96)}
+h1{font-size:clamp(28px,5.2vw,64px);font-weight:800;text-align:center;line-height:1.2;text-shadow:0 0 30px rgba(31,143,255,.55)}
+h2{font-size:clamp(22px,3.4vw,40px);font-weight:800;text-align:center;margin-bottom:2vh;text-shadow:0 0 24px rgba(31,143,255,.45)}
+.sub{color:var(--dim);font-size:clamp(14px,1.7vw,20px);text-align:center;margin-top:1.4vh;line-height:1.7}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;backdrop-filter:blur(16px);box-shadow:0 20px 60px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.04)}
+.btn{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--accent),var(--accent2));border:0;border-radius:16px;padding:14px 34px;font-weight:700;font-size:clamp(15px,1.6vw,19px);color:#fff;box-shadow:0 8px 30px rgba(0,150,255,.45);transition:transform .25s var(--ease),box-shadow .25s,opacity .3s,filter .3s}
+.btn:hover{transform:translateY(-2px) scale(1.04)}.btn:active{transform:scale(.96)}
+.btn.ghost{background:var(--card);border:1px solid var(--line);box-shadow:none;color:var(--fg)}
+.btn[disabled]{opacity:.35;filter:grayscale(1);pointer-events:none}
+#nav{position:fixed;left:0;right:0;bottom:3.4vh;display:flex;align-items:center;justify-content:center;gap:22px;z-index:6;transition:opacity .5s,transform .6s var(--ease)}
+#nav.hide{opacity:0;transform:translateY(30px);pointer-events:none}
+#dots{display:flex;gap:7px;align-items:center}
+#dots b{width:8px;height:8px;border-radius:8px;background:var(--line);transition:all .5s var(--ease)}
+#dots b.on{width:30px;background:linear-gradient(90deg,var(--accent),var(--accent2));box-shadow:0 0 12px var(--accent2)}
+#dots b.past{background:var(--accent)}
+/* greeting */
+#gt{min-height:calc(clamp(34px,7vw,92px)*1.45 + clamp(20px,3.6vw,46px)*3.2);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1.2vh;text-align:center}
+#gl{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2vh}
+#gl .l1{font-size:clamp(34px,7vw,92px);font-weight:800;background:linear-gradient(90deg,#fff,#7fd6ff,#4aa3ff);-webkit-background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 24px rgba(31,143,255,.7))}
+#gl .l2{font-size:clamp(20px,3.6vw,46px);font-weight:600}
+#gl span{display:inline-block;opacity:0;transform:translateY(24px) scale(.9);filter:blur(8px);animation:wi .8s var(--ease) forwards}
+@keyframes wi{to{opacity:1;transform:none;filter:none}}
+#gl.bye span{animation:wo .5s ease forwards}
+@keyframes wo{to{opacity:0;transform:translateY(-22px);filter:blur(8px)}}
+#gl img{width:clamp(80px,12vw,150px);margin-bottom:2vh;filter:drop-shadow(0 0 28px #1f8fff);animation:pulse 3s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.07)}}
+/* language grid */
+#langq{min-height:1.4em;transition:opacity .35s}
+#lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px;width:100%;overflow:auto;padding:8px;max-height:56vh}
+.lb{padding:14px 12px;text-align:center;border-radius:16px;background:var(--card);border:1px solid var(--line);transition:transform .35s var(--ease),border-color .3s,box-shadow .3s,background .3s;opacity:0;animation:wi .6s var(--ease) forwards}
+.lb:hover{transform:translateY(-3px) scale(1.04)}
+.lb b{display:block;font-size:19px}.lb small{color:var(--dim)}
+.lb.sel{border-color:var(--accent2);box-shadow:0 0 0 2px var(--accent2),0 0 28px rgba(0,209,255,.55);background:rgba(31,143,255,.22)}
+/* rules */
+#rules{width:min(820px,92vw);padding:26px 30px;overflow:auto;max-height:46vh;line-height:1.85;font-size:clamp(14px,1.5vw,17px)}
+#rules h3{color:var(--accent2);margin:12px 0 4px;font-size:1.05em}
+#acc{display:flex;gap:12px;align-items:center;margin-top:2vh;font-size:clamp(14px,1.5vw,17px)}
+.sw{position:relative;width:54px;height:30px;border-radius:30px;background:rgba(128,150,190,.4);flex:none;transition:background .35s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4);transition:transform .45s var(--ease)}
+.sw.on{background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 0 16px rgba(0,190,255,.55)}
+.sw.on::after{transform:translateX(24px)}
+[dir=rtl] .sw::after{left:auto;right:3px}[dir=rtl] .sw.on::after{transform:translateX(-24px)}
+/* customize */
+#cust{display:grid;grid-template-columns:1.1fr 1fr;gap:22px;width:100%;align-items:start}
+.rows{padding:10px 18px}
+.row{display:flex;align-items:center;gap:14px;padding:11px 4px;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.row .ic{font-size:24px;width:34px;text-align:center}.row div.t{flex:1}.row div.t small{display:block;color:var(--dim);font-size:.82em;line-height:1.4}
+#walls{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;padding:14px}
+#walls img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:11px;border:2px solid transparent;transition:transform .35s var(--ease),border-color .3s,box-shadow .3s;opacity:0;animation:wi .6s var(--ease) forwards}
+#walls img:hover{transform:scale(1.06)}
+#walls img.sel{border-color:var(--accent2);box-shadow:0 0 18px rgba(0,209,255,.7)}
+#demo{height:130px;margin:12px 14px 4px;border-radius:14px;position:relative;overflow:hidden;background:rgba(0,0,0,.25)}
+#demo .w{position:absolute;left:22%;top:14%;width:56%;height:62%;background:#101c3a;border:1px solid var(--accent);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:dw 5s infinite}
+#demo .w::before{content:"● ● ●";position:absolute;left:8px;top:4px;font-size:8px;color:var(--accent2)}
+#demo.plain .w{animation:dp 5s infinite}
+#demo .bar{position:absolute;left:0;right:0;bottom:0;height:16px;background:rgba(0,0,0,.45)}
+@keyframes dw{0%{transform:scale(.6);opacity:0}12%,52%{transform:none;opacity:1}62%{transform:translateY(90px) scale(.5);opacity:0}72%{transform:translateY(90px) scale(.5);opacity:0}85%,100%{transform:none;opacity:1}}
+@keyframes dp{0%,10%{opacity:0}11%,60%{opacity:1}61%,72%{opacity:0}73%,100%{opacity:1}}
+/* tour */
+#tside ul{list-style:none;margin-top:1.6vh}#tside li{padding:9px 0 9px 26px;position:relative;font-size:clamp(14px,1.55vw,19px);line-height:1.6;opacity:0;animation:wi .6s var(--ease) forwards}
+[dir=rtl] #tside li{padding:9px 26px 9px 0}
+#tside li::before{content:"";position:absolute;left:0;top:19px;width:10px;height:10px;border-radius:50%;background:var(--accent2);box-shadow:0 0 12px var(--accent2)}
+[dir=rtl] #tside li::before{left:auto;right:0}
+.screen{position:relative;width:100%;aspect-ratio:16/10;border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:0 24px 70px rgba(0,0,0,.55),0 0 0 6px rgba(255,255,255,.05);background-size:cover;background-position:center;direction:ltr;font-size:clamp(7px,.95vw,12px);color:#e8f1ff}
+.screen *{cursor:default}
+.tb{position:absolute;left:0;right:0;bottom:0;height:8%;background:rgba(6,12,28,.82);display:flex;align-items:center;gap:1.4%;padding:0 2%;backdrop-filter:blur(8px)}
+.tb .st{width:5.5%;aspect-ratio:1;border-radius:30%;background:center/cover url(/logo.png);filter:drop-shadow(0 0 5px #1f8fff)}
+.tb .ap{width:4.4%;aspect-ratio:1;border-radius:26%;background:linear-gradient(135deg,#1f6bff,#00d1ff);opacity:.9}.tb .ap:nth-child(3){background:linear-gradient(135deg,#ff8a1f,#ffd21f)}.tb .ap:nth-child(4){background:linear-gradient(135deg,#34d27a,#1fb0a0)}.tb .ap:nth-child(5){background:linear-gradient(135deg,#a24bff,#ff4bd0)}
+.tb .clk{margin-left:auto;font-weight:700}
+.sbar{position:absolute;top:0;bottom:8%;right:0;width:15%;background:rgba(8,16,36,.88);border-left:1px solid var(--accent);padding:2.5%;display:flex;flex-direction:column;gap:5%;transform:translateX(105%);transition:transform .9s var(--ease);justify-content:space-between}
+.sbar.show{transform:none}
+.sbar .g{height:16%;border-radius:8px;background:linear-gradient(180deg,rgba(0,209,255,.5),rgba(31,143,255,.1));border:1px solid var(--line)}
+.sbar .q{display:grid;grid-template-columns:1fr 1fr;gap:6%;}.sbar .q i{aspect-ratio:1;border-radius:22%;background:rgba(80,150,255,.45)}
+.sbar .pw{display:flex;gap:6%}.sbar .pw i{flex:1;height:14px;border-radius:5px;background:rgba(255,90,90,.6)}
+.win{position:absolute;background:rgba(10,18,40,.95);border:1px solid var(--accent);border-radius:9px;box-shadow:0 14px 40px rgba(0,0,0,.6);overflow:hidden;animation:pop .8s var(--ease) both}
+@keyframes pop{from{opacity:0;transform:scale(.7)}}
+.win .h{height:11%;min-height:14px;background:rgba(31,143,255,.25);padding:.4em .8em;font-weight:700;display:flex;align-items:center;gap:.5em}
+.win .h::before{content:"";width:.7em;height:.7em;border-radius:50%;background:#ff5f56;box-shadow:1.1em 0 #ffbd2e,2.2em 0 #27c93f;margin-right:2.6em}
+.win .b{padding:2%;display:grid;gap:.6em}
+.chip{display:inline-block;padding:.35em .8em;border-radius:99px;background:rgba(31,143,255,.3);border:1px solid var(--line);margin:.15em}
+.chip.hot{background:rgba(0,209,255,.4);border-color:var(--accent2);animation:glow 1.4s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 14px var(--accent2)}}
+.hl{position:absolute;border:2px solid var(--accent2);border-radius:10px;box-shadow:0 0 18px var(--accent2),inset 0 0 14px rgba(0,209,255,.3);animation:hlp 1.3s ease-in-out infinite;pointer-events:none}
+@keyframes hlp{50%{transform:scale(1.04);opacity:.65}}
+.menu{position:absolute;left:1.5%;bottom:9%;width:30%;background:rgba(8,16,36,.95);border:1px solid var(--accent);border-radius:10px;padding:2%;animation:pop .7s var(--ease) both}
+.menu p{padding:.35em .6em;border-radius:6px}.menu p:nth-child(odd){background:rgba(31,143,255,.14)}
+.togg{display:flex;justify-content:space-between;padding:.4em 0;border-bottom:1px solid var(--line)}
+.togg i{width:2.6em;height:1.3em;border-radius:1.3em;background:var(--accent);position:relative}.togg i::after{content:"";position:absolute;right:.15em;top:.15em;width:1em;height:1em;border-radius:50%;background:#fff}
+.phone{position:absolute;right:6%;bottom:14%;width:17%;aspect-ratio:9/18;border-radius:1.2em;border:3px solid #cfe3ff;background:#0a1630;display:flex;align-items:center;justify-content:center;font-size:1.6em;animation:pop .9s .3s var(--ease) both}
+.wave{position:absolute;left:52%;top:46%;width:18%;height:2px;background:repeating-linear-gradient(90deg,var(--accent2) 0 6px,transparent 6px 12px);animation:mv 1s linear infinite}
+@keyframes mv{to{background-position:24px 0}}
+#end{text-align:center}
+#end .ck{width:clamp(90px,14vw,160px);height:clamp(90px,14vw,160px);margin:0 auto 3vh}
+#end circle{fill:none;stroke:var(--accent2);stroke-width:5;stroke-dasharray:300;stroke-dashoffset:300;filter:drop-shadow(0 0 10px var(--accent2))}
+#end path{fill:none;stroke:#fff;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:80;stroke-dashoffset:80}
+.step.on #end circle{animation:dr 1s .2s ease forwards}.step.on #end path{animation:dr 0.6s 1s ease forwards}
+@keyframes dr{to{stroke-dashoffset:0}}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 1.6s ease;z-index:20}
+#fade.on{opacity:1}
+#toast{position:fixed;top:3vh;right:3vw;padding:10px 18px;z-index:9;opacity:0;transition:opacity .4s}
+@media (max-width:900px){#cust,#tour{grid-template-columns:1fr}}
+@font-face{font-family:"LMG Display";src:url(/f/Exo2.ttf);font-weight:100 900;font-display:swap}
+@font-face{font-family:"LMG Persian";src:url(/f/Vazirmatn.ttf);font-weight:100 900;font-display:swap}
+:root{--disp:"LMG Display","LMG Persian","Noto Sans","Noto Sans Arabic","Noto Sans Hebrew","Noto Sans Devanagari","Noto Sans Bengali","Noto Sans Thai","Noto Sans CJK SC","Noto Sans CJK JP","Noto Sans CJK KR","DejaVu Sans",sans-serif}
+body{font-family:var(--disp)}
+h1,h2,#gl .l1,#gl .l2{font-family:var(--disp)}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+#topbar{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2),#8a4bff);box-shadow:0 0 14px var(--accent2);z-index:30;transition:width .9s var(--ease)}
+#gl .l1 b,#gl .l2 b{display:inline-block;font-weight:inherit;opacity:0;transform:translateY(46px) rotate(8deg) scale(.4);filter:blur(10px);animation:li .9s var(--ease) forwards}
+@keyframes li{60%{filter:blur(0)}to{opacity:1;transform:none;filter:none}}
+#gl .l1{background:linear-gradient(100deg,#fff 0%,#7fd6ff 30%,#4aa3ff 50%,#fff 70%,#7fd6ff 100%);background-size:250% 100%;-webkit-background-clip:text;color:transparent;animation:shim 4s linear infinite;letter-spacing:.02em;font-weight:800}
+@keyframes shim{to{background-position:-250% 0}}
+#gl .l1 b{-webkit-text-fill-color:transparent}
+#gt.bye .l1 b,#gt.bye .l2 b{animation:lo .5s ease forwards}
+@keyframes lo{to{opacity:0;transform:translateY(-30px) scale(.8);filter:blur(10px)}}
+#gl .halo{position:relative;width:clamp(90px,13vw,170px);margin-bottom:2.4vh}
+#gl .halo i{position:absolute;inset:-14%;border-radius:50%;border:2px solid rgba(0,209,255,.55);animation:ring 3.2s ease-out infinite}
+#gl .halo i:nth-child(2){animation-delay:1.05s}#gl .halo i:nth-child(3){animation-delay:2.1s}
+@keyframes ring{from{transform:scale(.7);opacity:.9}to{transform:scale(2.1);opacity:0}}
+#gl .halo img{position:relative;width:100%;margin:0;animation:pulse 3s ease-in-out infinite}
+.step.on>*{animation:rise .8s var(--ease) both}
+.step.on>*:nth-child(2){animation-delay:.12s}.step.on>*:nth-child(3){animation-delay:.24s}.step.on>*:nth-child(4){animation-delay:.36s}
+@keyframes rise{from{opacity:0;transform:translateY(34px) scale(.97)}}
+.step.on .row{animation:rowin .7s var(--ease) both}
+.step.on .row:nth-child(1){animation-delay:.2s}.step.on .row:nth-child(2){animation-delay:.32s}.step.on .row:nth-child(3){animation-delay:.44s}.step.on .row:nth-child(4){animation-delay:.56s}.step.on .row:nth-child(5){animation-delay:.68s}
+@keyframes rowin{from{opacity:0;transform:translateX(-40px)}}
+[dir=rtl] .step.on .row{animation-name:rowinr}@keyframes rowinr{from{opacity:0;transform:translateX(40px)}}
+.row{transition:background .3s,transform .3s var(--ease)}.row:hover{background:rgba(31,143,255,.1);transform:scale(1.015)}
+.lb{position:relative;overflow:hidden}.lb::after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.25) 50%,transparent 70%);transform:translateX(-120%);transition:transform .7s}.lb:hover::after{transform:translateX(120%)}
+.btn:not([disabled]){animation:bp 2.4s ease-in-out infinite}
+@keyframes bp{50%{box-shadow:0 8px 42px rgba(0,190,255,.85)}}
+.btn.ghost:not([disabled]){animation:none}
+.rip{position:absolute;border-radius:50%;background:rgba(255,255,255,.35);transform:scale(0);animation:rp .7s ease-out forwards;pointer-events:none}
+@keyframes rp{to{transform:scale(4);opacity:0}}
+.sw.on{animation:swg 2s ease-in-out infinite}@keyframes swg{50%{box-shadow:0 0 26px rgba(0,220,255,.9)}}
+#tour{display:grid;grid-template-columns:2fr 1fr;gap:26px;width:100%;align-items:center}
+#tc{width:100%;aspect-ratio:760/540;border-radius:18px;background:#060a14;border:1px solid var(--line);box-shadow:0 24px 70px rgba(0,0,0,.55),0 0 40px rgba(31,143,255,.18);direction:ltr}
+#tside{padding:22px 24px;min-height:0}
+#tn{direction:ltr;text-align:start;color:var(--dim);letter-spacing:.14em;font-size:.85em}
+#tside h2{text-align:start;margin:6px 0 4px;font-size:clamp(22px,2.7vw,36px)}
+#tside ul{margin-top:1vh}
+
+.lite #orbs,.lite #fx{display:none}
+.lite *,.lite *::before,.lite *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;text-shadow:none!important;box-shadow:none!important}
+.lite #bgA,.lite #bgB{transform:none;transition:opacity .5s ease}
+.lite .btn:not([disabled]),.lite .sw.on,.lite #gl .l1{animation:none!important}
+.lite #gl .l1{background:none;-webkit-text-fill-color:#fff;color:#fff}
+.lite #gl .l1 b{-webkit-text-fill-color:#fff}
+.lite .step{transition:opacity .35s ease,transform .35s ease}
+.lite .step.on>*,.lite .step.on .row{animation-duration:.4s!important}
+</style></head>
+<body>
+<div id="bgA"></div><div id="bgB"></div><div id="shade"></div><div id="orbs"><i></i><i></i><i></i></div>
+<canvas id="fx"></canvas><div id="topbar"></div>
+<div id="logo"><img src="/logo.png" alt=""><span>LMG OS 1.2</span></div>
+<div id="stage">
+ <section class="step" id="s-greet"><div id="gl"></div></section>
+ <section class="step" id="s-lang"><h2 id="langq"></h2><div id="lgrid"></div></section>
+ <section class="step" id="s-rules"><h2 data-k="rules_t"></h2><div id="rules" class="card"></div>
+  <label id="acc"><span class="sw" id="accsw"></span><span data-k="rules_acc"></span></label></section>
+ <section class="step" id="s-cust"><h2 data-k="cust_t"></h2>
+  <div id="cust"><div class="card rows" id="crows"></div>
+   <div class="card"><div id="demo"><div class="w"></div><div class="bar"></div></div><div class="sub" style="margin:4px 14px 0;font-size:13px" data-k="demo_note"></div><div id="walls"></div></div></div></section>
+ <section class="step" id="s-safe"><h2 data-k="safe_t"></h2>
+  <div class="card rows" style="width:min(760px,92vw)" id="srows"></div></section>
+ <section class="step" id="s-tour"><div id="tour"><canvas id="tc" width="1520" height="1080"></canvas><div id="tside" class="card"><div id="tn"></div><h2 id="tt"></h2><ul id="tl"></ul></div></div></section>
+ <section class="step" id="s-end"><div id="end"><svg class="ck" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><path d="M28 52l16 16 30-34"/></svg><h1 data-k="end_t"></h1><p class="sub" data-k="end_s"></p><br><button class="btn" id="go" data-k="end_b"></button></div></section>
+</div>
+<div id="nav"><button class="btn ghost" id="back"></button><div id="dots"></div><button class="btn" id="next"></button></div>
+<div id="toast" class="card"></div><div id="fade"></div>
+<script>
+const TOKEN="__TOKEN__";
+const LANGS=[
+["en","English","English","Hello","Welcome to LMG OS 1.2","Choose your language","Next"],
+["fa","فارسی","Persian","سلام","به LMG OS 1.2 خوش آمدید","زبان خود را انتخاب کنید","ادامه"],
+["ar","العربية","Arabic","مرحبًا","أهلاً بك في LMG OS 1.2","اختر لغتك","التالي"],
+["tr","Türkçe","Turkish","Merhaba","LMG OS 1.2'e hoş geldiniz","Dilinizi seçin","İleri"],
+["ru","Русский","Russian","Здравствуйте","Добро пожаловать в LMG OS 1.2","Выберите язык","Далее"],
+["de","Deutsch","German","Hallo","Willkommen bei LMG OS 1.2","Sprache auswählen","Weiter"],
+["fr","Français","French","Bonjour","Bienvenue dans LMG OS 1.2","Choisissez votre langue","Suivant"],
+["es","Español","Spanish","Hola","Bienvenido a LMG OS 1.2","Elige tu idioma","Siguiente"],
+["it","Italiano","Italian","Ciao","Benvenuto in LMG OS 1.2","Scegli la lingua","Avanti"],
+["pt","Português","Portuguese","Olá","Bem-vindo ao LMG OS 1.2","Escolha seu idioma","Avançar"],
+["zh","中文","Chinese","你好","欢迎使用 LMG OS 1.2","选择您的语言","下一步"],
+["ja","日本語","Japanese","こんにちは","LMG OS 1.2 へようこそ","言語を選択してください","次へ"],
+["ko","한국어","Korean","안녕하세요","LMG OS 1.2에 오신 것을 환영합니다","언어를 선택하세요","다음"],
+["hi","हिन्दी","Hindi","नमस्ते","LMG OS 1.2 में आपका स्वागत है","अपनी भाषा चुनें","आगे"],
+["ur","اردو","Urdu","السلام علیکم","LMG OS 1.2 میں خوش آمدید","اپنی زبان منتخب کریں","آگے"],
+["nl","Nederlands","Dutch","Hallo","Welkom bij LMG OS 1.2","Kies uw taal","Volgende"],
+["pl","Polski","Polish","Cześć","Witamy w LMG OS 1.2","Wybierz język","Dalej"],
+["uk","Українська","Ukrainian","Вітаю","Ласкаво просимо до LMG OS 1.2","Виберіть мову","Далі"],
+["he","עברית","Hebrew","שלום","ברוכים הבאים ל-LMG OS 1.2","בחרו שפה","הבא"],
+["id","Indonesia","Indonesian","Halo","Selamat datang di LMG OS 1.2","Pilih bahasa Anda","Berikutnya"],
+["vi","Tiếng Việt","Vietnamese","Xin chào","Chào mừng đến với LMG OS 1.2","Chọn ngôn ngữ của bạn","Tiếp theo"],
+["th","ไทย","Thai","สวัสดี","ยินดีต้อนรับสู่ LMG OS 1.2","เลือกภาษาของคุณ","ถัดไป"],
+["bn","বাংলা","Bengali","হ্যালো","LMG OS 1.2-এ স্বাগতম","আপনার ভাষা নির্বাচন করুন","পরবর্তী"],
+["sv","Svenska","Swedish","Hej","Välkommen till LMG OS 1.2","Välj språk","Nästa"]];
+const RTL=new Set(["fa","ar","ur","he"]);
+const T={en:{back:"Back",next:"Next",start:"Get started",
+rules_t:"Terms and privacy",rules_acc:"I have read and accept these terms",
+rules:`<h3>1. Free software</h3>LMG OS is free software by Minesword Team: code under GPL-3.0-or-later, artwork under CC BY-SA 4.0. Other packages keep their own licenses (see Start menu → LMG Settings, and /usr/share/lmg/LEGAL.txt).
+<h3>2. No warranty</h3>LMG OS is provided “as is”, without warranty of any kind. Back up your important files. Tools that change disks, USB drives, drivers or boot files can erase data if used carelessly — read their messages first.
+<h3>3. Your privacy</h3>LMG OS does not send your personal data anywhere by itself. It only contacts the project’s public release server when you check for updates or an upgrade.
+<h3>4. Security</h3>LMG Connector lets a phone control this computer on your local network. Anyone who knows its code can use it while it is running — use it only on networks you trust.
+<h3>5. Your system, your choice</h3>You can change everything you choose in this welcome later in LMG Settings.`,
+cust_t:"Make it yours",demo_note:"Live preview of window animations",
+c_fancy:"Fancy animations",c_fancy_s:"Android-style motion for every window, menu and the sign-in",
+c_light:"Light mode",c_light_s:"No effects or animations — for older computers",
+c_fast:"Fast boot",c_fast_s:"Starts the system quicker (can be changed in Settings)",
+c_sound:"System sounds",c_sound_s:"Short sounds for USB, errors and notifications",
+c_side:"Sidebar",c_side_s:"Slide-in panel on the right edge of the screen",
+safe_t:"Safety and updates",
+s_usb:"USB Guard",s_usb_s:"Asks before an unknown USB device is allowed to work",
+s_upd:"Updates are safe",s_upd_s:"Control Panel → Update checks and installs; if anything fails the previous version comes back",
+s_con:"Phone control stays local",s_con_s:"LMG Connector works only on your own network and needs a one-time code",
+s_man:"Everything is reversible",s_man_s:"Every switch here lives in LMG Settings",
+end_t:"You are all set",end_s:"Enjoy LMG OS 1.2. The tutorial is always in the Start menu.",end_b:"Start using LMG OS",
+tour:[["Welcome tour", "This short tour shows you around.", "Use Next and Back, or the arrow keys.", "Open it again any time: Start menu → LMG OS Tutorial."], ["The taskbar", "The Start button (our logo) opens apps and search.", "Pinned apps: Firefox, Files, Settings and Terminal.", "Open apps show only their logo, with a neon border."], ["The sidebar: hot edge", "Move the mouse to the right edge of the screen.", "The sidebar slides in. Move away and it slides out.", "It stays out of your way until you need it."], ["Inside the sidebar", "Top: Settings and the Pin button.", "Middle: five quick apps and live CPU and RAM graphs.", "Bottom: Sign out, Restart and Shut down."], ["Pin the sidebar", "Press the pin to keep the sidebar open.", "In Dock mode your windows make room for it.", "Switch between Dock and Overlay in LMG Settings."], ["LMG Control Panel", "Update, Upgrade, RAM, Task Manager, Hardware, Test, Disk and Gaming.", "Open it from the desktop icon, the taskbar gear or the sidebar.", "Everything you need is in one place."], ["Hover for details", "Hold the mouse on an app or shortcut to see its name.", "On files you also see size and date.", "Tooltips use the same neon look."], ["Gaming, Light and Fancy", "Gaming mode frees CPU and graphics, and is fully reversible.", "Light mode turns effects off for older computers.", "Fancy animations adds Android-style motion everywhere."], ["Install and run apps", "Linux apps: Package Manager or Flatpak.", "Windows apps: Wine, Bottles and PlayBox.", "Phones and USB drives appear in Files."], ["Minesword Services", "Live persistence, USB maker, drivers, boot repair, backup, firewall and services.", "Everything an advanced toolbox does — with clear buttons.", "Warnings appear before anything risky."], ["More LMG apps", "Package Manager: search, install and remove with one click.", "Task Manager shows what uses CPU and RAM, and can stop it.", "LMG Upgrade: a new LMG OS version from a USB flash, keeping your files."], ["LMG Connector", "Control this computer from your phone: screen, mouse, keyboard and sound.", "Scan the QR code to get the Android app, then enter the code.", "Only on your local network, and only while it is running."], ["You are ready", "Alt+Tab switches windows, Print takes a screenshot.", "The right edge opens the sidebar.", "The Start menu has everything else — and this tutorial."]]},
+fa:{back:"قبلی",next:"ادامه",start:"شروع",
+rules_t:"قوانین و حریم خصوصی",rules_acc:"این قوانین را خوانده‌ام و می‌پذیرم",
+rules:`<h3>۱. نرم‌افزار آزاد</h3>LMG OS نرم‌افزار آزادِ تیم ماینسورد است: کد تحت GPL-3.0-or-later و آثار هنری تحت CC BY-SA 4.0. بسته‌های دیگر مجوز خودشان را دارند (فایل /usr/share/lmg/LEGAL.txt).
+<h3>۲. بدون ضمانت</h3>LMG OS «همان‌طور که هست» و بدون هیچ ضمانتی ارائه می‌شود. از فایل‌های مهم خود پشتیبان بگیرید. ابزارهایی که دیسک، فلش، درایور یا فایل‌های بوت را تغییر می‌دهند، اگر بی‌دقت استفاده شوند ممکن است اطلاعات را پاک کنند؛ پیام‌هایشان را بخوانید.
+<h3>۳. حریم خصوصی</h3>LMG OS خودش هیچ اطلاعات شخصی‌ای به جایی نمی‌فرستد. فقط وقتی «بررسی به‌روزرسانی» یا «ارتقا» را بزنید به سرور عمومی انتشار پروژه وصل می‌شود.
+<h3>۴. امنیت</h3>LMG Connector اجازه می‌دهد گوشی این رایانه را در شبکهٔ محلی کنترل کند. هر کس کد آن را بداند تا وقتی برنامه باز است می‌تواند استفاده کند؛ فقط در شبکه‌های مطمئن از آن استفاده کنید.
+<h3>۵. سیستم شما، انتخاب شما</h3>هر چه در این خوش‌آمدگویی انتخاب می‌کنید را بعداً در LMG Settings می‌توانید تغییر دهید.`,
+cust_t:"سیستم را مال خودتان کنید",demo_note:"پیش‌نمایش زندهٔ انیمیشن پنجره‌ها",
+c_fancy:"انیمیشن‌های فانتزی",c_fancy_s:"حرکت روان به سبک اندروید برای همهٔ پنجره‌ها، منوها و ورود به سیستم",
+c_light:"حالت سبک",c_light_s:"بدون جلوه و انیمیشن — برای رایانه‌های قدیمی",
+c_fast:"بوت سریع",c_fast_s:"راه‌اندازی سریع‌تر سیستم (بعداً در تنظیمات قابل تغییر)",
+c_sound:"صداهای سیستم",c_sound_s:"صدای کوتاه برای فلش، خطا و اعلان‌ها",
+c_side:"نوار کناری",c_side_s:"پنل کشویی در لبهٔ راست صفحه",
+safe_t:"امنیت و به‌روزرسانی",
+s_usb:"محافظ USB",s_usb_s:"پیش از فعال‌شدن دستگاه USB ناشناس از شما می‌پرسد",
+s_upd:"به‌روزرسانی امن است",s_upd_s:"Control Panel ← Update بررسی و نصب می‌کند؛ اگر چیزی خراب شد نسخهٔ قبلی برمی‌گردد",
+s_con:"کنترل گوشی فقط محلی است",s_con_s:"LMG Connector فقط در شبکهٔ خودتان کار می‌کند و کد یک‌بارمصرف می‌خواهد",
+s_man:"همه‌چیز برگشت‌پذیر است",s_man_s:"هر کلیدی که اینجا می‌زنید در LMG Settings هم هست",
+end_t:"همه‌چیز آماده است",end_s:"از LMG OS 1.2 لذت ببرید. آموزش همیشه در منوی استارت است.",end_b:"شروع استفاده از LMG OS",
+tour:[["تور آموزشی", "این تور کوتاه شما را با سیستم آشنا می‌کند.", "با «ادامه» و «قبلی» یا کلیدهای جهت‌دار جلو و عقب بروید.", "هر وقت خواستید دوباره: منوی استارت ← LMG OS Tutorial."], ["نوار وظیفه", "دکمهٔ استارت (لوگوی ما) برنامه‌ها و جست‌وجو را باز می‌کند.", "برنامه‌های سنجاق‌شده: Firefox، Files، Settings و Terminal.", "برنامه‌های باز فقط لوگو دارند، با حاشیهٔ نئونی."], ["نوار کناری: لبهٔ داغ", "ماوس را به لبهٔ راست صفحه ببرید.", "نوار کناری باز می‌شود؛ ماوس را دور کنید، بسته می‌شود.", "تا وقتی لازم نیست سر راه شما نیست."], ["داخل نوار کناری", "بالا: تنظیمات و دکمهٔ سنجاق.", "وسط: پنج برنامهٔ سریع و نمودار زندهٔ CPU و RAM.", "پایین: خروج، راه‌اندازی مجدد و خاموش‌کردن."], ["سنجاق‌کردن نوار کناری", "سنجاق را بزنید تا نوار کناری باز بماند.", "در حالت Dock پنجره‌ها برایش جا باز می‌کنند.", "Dock یا Overlay را در LMG Settings عوض کنید."], ["LMG Control Panel", "Update، Upgrade، RAM، Task Manager، Hardware، Test، Disk و Gaming.", "از آیکن دسکتاپ، چرخ‌دندهٔ نوار وظیفه یا نوار کناری باز می‌شود.", "همه‌چیز در یک‌جا."], ["نگه‌داشتن ماوس", "ماوس را روی برنامه یا میان‌بر نگه دارید تا نامش را ببینید.", "روی فایل‌ها حجم و تاریخ هم می‌بینید.", "راهنماهای کوچک هم همین ظاهر نئونی را دارند."], ["Gaming، Light و Fancy", "حالت Gaming پردازنده و گرافیک را آزاد می‌کند و برگشت‌پذیر است.", "حالت Light جلوه‌ها را برای رایانه‌های قدیمی خاموش می‌کند.", "انیمیشن فانتزی حرکت به سبک اندروید را به همه‌جا می‌آورد."], ["نصب و اجرای برنامه‌ها", "برنامه‌های لینوکس: Package Manager یا Flatpak.", "برنامه‌های ویندوز: Wine، Bottles و PlayBox.", "گوشی و فلش در Files ظاهر می‌شوند."], ["Minesword Services", "ماندگاری لایو، ساخت فلش، درایور، تعمیر بوت، پشتیبان، فایروال و سرویس‌ها.", "هر کاری که یک جعبه‌ابزار حرفه‌ای می‌کند — با دکمه‌های روشن.", "پیش از هر کار پرخطر هشدار می‌دهد."], ["برنامه‌های دیگر LMG", "Package Manager: جست‌وجو، نصب و حذف با یک کلیک.", "Task Manager نشان می‌دهد چه چیزی CPU و RAM می‌خورد و می‌تواند آن را ببندد.", "LMG Upgrade: نسخهٔ جدید LMG OS از فلش، بدون از دست رفتن فایل‌ها."], ["LMG Connector", "رایانه را از گوشی کنترل کنید: صفحه، ماوس، کیبورد و صدا.", "کد QR را اسکن کنید تا برنامهٔ اندروید دانلود شود، بعد کد را وارد کنید.", "فقط در شبکهٔ محلی و فقط تا وقتی برنامه باز است."], ["آماده‌اید", "Alt+Tab پنجره‌ها را عوض می‌کند، Print اسکرین‌شات می‌گیرد.", "لبهٔ راست نوار کناری را باز می‌کند.", "بقیهٔ همه‌چیز — و همین آموزش — در منوی استارت است."]]}};
+const NT=T.en.tour.length;const STEPS=["greet","lang","rules","cust","safe",...Array.from({length:NT},(_,i)=>"tour"+i),"end"];
+let LITE=false;
+const S={lang:null,fancy:true,light:false,fastboot:false,sound:true,sidebar:true,usb:false,wall:"lmg-mountain",acc:false,idx:0};
+const $=s=>document.querySelector(s);
+const tx=k=>{const l=S.lang||"en";return (T[l]&&T[l][k])??T.en[k]};
+let walls=["lmg-mountain"],info={};
+function setWall(n){S.wall=n;const a=$("#bgA"),b=$("#bgB");const top=a.style.opacity==="0"?a:b,bot=top===a?b:a;
+ top.style.backgroundImage=`url(/walls/${n}.jpg)`;top.style.opacity=1;bot.style.opacity=0;a.style.opacity=a===top?1:0;
+ document.querySelectorAll("#walls img").forEach(i=>i.classList.toggle("sel",i.dataset.n===n));
+ document.querySelectorAll(".screen").forEach(s=>s.style.backgroundImage=`url(/walls/${n}.jpg)`)}
+function post(p,d){return fetch(p,{method:"POST",headers:{"X-Token":TOKEN,"Content-Type":"application/json"},body:JSON.stringify(d||{})}).then(r=>r.json()).catch(()=>({}))}
+function applyLang(){const l=S.lang||"en",rtl=RTL.has(l);
+ document.documentElement.lang=l;document.documentElement.dir=(l==="fa"||l==="ar"||l==="ur"||l==="he")?"rtl":"ltr";
+ document.querySelectorAll("[data-k]").forEach(e=>e.textContent=tx(e.dataset.k));
+ $("#rules").innerHTML=tx("rules");$("#back").textContent=tx("back");renderCust();renderSafe();renderTour();setNext()}
+function setNext(){const L=LANGS.find(x=>x[0]===S.lang);$("#next").textContent=S.lang?(L&&L[6]&&!T[S.lang]?L[6]:tx("next")):"Next"}
+/* greeting */
+let gTimer;
+const COMPLEX=/[\u0590-\u08FF\u0900-\u0DFF\u0E00-\u0E7F]/,LATIN=/^[A-Za-z0-9.\-']+$/;
+function words(t,cls,rtl){const cx=COMPLEX.test(t);let d=0;let units;
+ if(cx){units=[];t.split(" ").forEach(w=>{const last=units[units.length-1];if(rtl&&LATIN.test(w)&&last&&last.latin){last.t+=" "+w}else units.push({t:w,latin:rtl&&LATIN.test(w)})})}
+ else units=t.split(" ").map(w=>({t:w}));
+ const inner=units.map(u=>`<span style="display:inline-block;white-space:nowrap${u.latin?";direction:ltr;unicode-bidi:isolate":""}">`+(cx?`<b style="animation-delay:${(d+=.13).toFixed(2)}s">${u.t}</b>`:[...u.t].map(c=>`<b style="animation-delay:${(d+=.045).toFixed(2)}s">${c}</b>`).join(""))+`</span>`).join(" ");
+ return `<div class="${cls}" dir="${rtl?"rtl":"ltr"}">${inner}</div>`}
+function showGreet(L){const g=$("#gt");g.classList.remove("bye");g.innerHTML=words(L[3],"l1",RTL.has(L[0]))+words(L[4],"l2",RTL.has(L[0]))}
+function startGreet(){const fa=LANGS[1],en=LANGS[0],order=[en,fa,...LANGS.slice(2)];
+ $("#gl").innerHTML=`<div class="halo"><i></i><i></i><i></i><img src="/logo.png" alt=""></div><div id="gt"></div>`;showGreet(fa);let k=0;
+ const cycle=()=>{const g=$("#gt");if(S.idx!==0)return;g.classList.add("bye");setTimeout(()=>{if(S.idx!==0)return;const L=order[k%order.length];k++;showGreet(L);gTimer=setTimeout(cycle,2600)},560)};
+ gTimer=setTimeout(cycle,4200)}
+/* language step */
+let lq;function startLangQ(){let k=0;clearInterval(lq);const q=$("#langq");const f=()=>{if(STEPS[S.idx]!=="lang")return;q.style.opacity=0;setTimeout(()=>{const L=LANGS[k++%LANGS.length];q.textContent=L[5];q.dir=RTL.has(L[0])?"rtl":"ltr";q.style.opacity=1},300)};f();lq=setInterval(f,1800)}
+function buildLangs(){$("#lgrid").innerHTML=LANGS.map((L,i)=>`<button class="lb" data-c="${L[0]}" style="animation-delay:${i*.04}s"><b>${L[1]}</b><small>${L[2]}</small></button>`).join("");
+ document.querySelectorAll(".lb").forEach(b=>b.onclick=()=>{S.lang=b.dataset.c;document.querySelectorAll(".lb").forEach(x=>x.classList.toggle("sel",x===b));
+  clearInterval(lq);const L=LANGS.find(x=>x[0]===S.lang);$("#langq").textContent=L[5];applyLang();$("#next").disabled=false})}
+/* customize */
+function sw(on){return `<span class="sw ${on?"on":""}"></span>`}
+function row(ic,k,on,id){return `<div class="row" data-id="${id}"><span class="ic">${ic}</span><div class="t">${tx(k)}<small>${tx(k+"_s")}</small></div>${sw(on)}</div>`}
+function renderCust(){$("#crows").innerHTML=row("✨","c_fancy",S.fancy,"fancy")+row("☀️","c_light",S.light,"light")+row("⚡","c_fast",S.fastboot,"fastboot")+row("🔔","c_sound",S.sound,"sound")+row("▤","c_side",S.sidebar,"sidebar");
+ $("#crows").querySelectorAll(".row").forEach(r=>r.onclick=()=>toggle(r.dataset.id))}
+function toggle(id){S[id]=!S[id];if(id==="light"&&S.light)S.fancy=false;if(id==="fancy"&&S.fancy)S.light=false;applyTheme();renderCust()}
+function applyTheme(){document.documentElement.classList.toggle("light",S.light);document.documentElement.classList.toggle("lite",LITE||S.light);document.documentElement.classList.toggle("plain",!S.fancy);$("#demo").classList.toggle("plain",!S.fancy)}
+function renderSafe(){$("#srows").innerHTML=row("🛡️","s_usb",S.usb,"usb")+`<div class="row"><span class="ic">🔄</span><div class="t">${tx("s_upd")}<small>${tx("s_upd_s")}</small></div></div><div class="row"><span class="ic">📱</span><div class="t">${tx("s_con")}<small>${tx("s_con_s")}</small></div></div><div class="row"><span class="ic">↩️</span><div class="t">${tx("s_man")}<small>${tx("s_man_s")}</small></div></div>`;
+ $("#srows").querySelectorAll(".row[data-id]").forEach(r=>r.onclick=()=>{S.usb=!S.usb;renderSafe()})}
+/* tour: canvas scenes in the style of LMG OS Tutorial */
+const NEON=[.12,.56,1],CYAN=[0,.82,1],FONT='"LMG Display","LMG Persian","Noto Sans","Noto Sans Arabic","DejaVu Sans",sans-serif';
+const rgba=(c,a=1)=>`rgba(${c[0]*255|0},${c[1]*255|0},${c[2]*255|0},${a})`;
+const IMG={};function im(s){if(!IMG[s]){const i=new Image();i.src=s;IMG[s]=i}return IMG[s]}
+let X,TW=760,TH=540;
+function rr(x,y,w,h,r){X.beginPath();if(X.roundRect)X.roundRect(x,y,w,h,r);else{X.moveTo(x+r,y);X.arcTo(x+w,y,x+w,y+h,r);X.arcTo(x+w,y+h,x,y+h,r);X.arcTo(x,y+h,x,y,r);X.arcTo(x,y,x+w,y,r);X.closePath()}}
+function fillR(x,y,w,h,r,c,a=1){rr(x,y,w,h,r);X.fillStyle=rgba(c,a);X.fill()}
+function strokeR(x,y,w,h,r,c,a,lw){rr(x,y,w,h,r);X.strokeStyle=rgba(c,a);X.lineWidth=lw;X.stroke()}
+function glow(x,y,w,h,t,r=10,strong=1){const a=(.55+.45*Math.sin(t*5))*strong;for(const[lw,al]of[[10,.10],[6,.18],[3,.5]])strokeR(x,y,w,h,r,CYAN,al*a,lw);strokeR(x,y,w,h,r,CYAN,.95,1.6)}
+function text(s,x,y,size=13,col=[.86,.91,1],bold=false,center=false,a=1){X.font=`${bold?700:400} ${size}px ${FONT}`;X.fillStyle=rgba(col,a);X.textAlign=center?"center":"left";X.textBaseline="alphabetic";X.fillText(s,x,y);return X.measureText(s).width}
+function label(s,x,y,size=14){X.font=`700 ${size}px ${FONT}`;const w=X.measureText(s).width,h=size*.8;fillR(x-8,y-h-7,w+16,h+14,8,[.03,.06,.13],.94);strokeR(x-8,y-h-7,w+16,h+14,8,NEON,1,1);text(s,x,y,size,undefined,true)}
+function textR(s,x,y,size,col,a=1){X.font=`400 ${size}px ${FONT}`;X.fillStyle=rgba(col,a);X.textAlign="right";X.fillText(s,x,y)}
+function arrow(x1,y1,x2,y2,t){const ang=Math.atan2(y2-y1,x2-x1),bob=Math.sin(t*6)*4;x2-=Math.cos(ang)*bob;y2-=Math.sin(ang)*bob;X.strokeStyle=rgba(CYAN,.95);X.lineWidth=3;X.lineCap="round";X.beginPath();X.moveTo(x1,y1);X.lineTo(x2,y2);X.stroke();for(const s of[-1,1]){X.beginPath();X.moveTo(x2,y2);X.lineTo(x2-12*Math.cos(ang+s*.5),y2-12*Math.sin(ang+s*.5));X.stroke()}}
+function pointer(x,y){X.beginPath();X.moveTo(x,y);X.lineTo(x,y+20);X.lineTo(x+5,y+15);X.lineTo(x+9,y+24);X.lineTo(x+12,y+22.5);X.lineTo(x+8,y+14);X.lineTo(x+15,y+14);X.closePath();X.fillStyle="#fff";X.fill();X.strokeStyle="#000";X.lineWidth=1.2;X.stroke()}
+function cover(i,x,y,w,h){if(!i.complete||!i.naturalWidth){X.fillStyle="#050a18";X.fillRect(x,y,w,h);return}const s=Math.max(w/i.naturalWidth,h/i.naturalHeight),sw=w/s,sh=h/s;X.drawImage(i,(i.naturalWidth-sw)/2,(i.naturalHeight-sh)/2,sw,sh,x,y,w,h)}
+class Scene{
+ constructor(){const h=Math.min(TH-20,(TW-20)*.62),w=h/.62;this.x=(TW-w)/2;this.y=(TH-h)/2;this.w=w;this.h=h;this.tb=h*.085}
+ desktop(p=0,pinned=false,win=null){const{x,y,w,h}=this;X.save();rr(x,y,w,h,14);X.clip();cover(im("/walls/"+S.wall+".jpg"),x,y,w,h);
+  if(win){const[wx,wy,ww,wh]=win;fillR(wx,wy,ww,wh,8,[.04,.07,.15],.96);fillR(wx,wy,ww,20,8,[.06,.1,.22],1);strokeR(wx,wy,ww,wh,8,NEON,.8,1.2)}
+  const ty=y+h-this.tb;X.fillStyle="rgba(8,13,28,.97)";X.fillRect(x,ty,w,this.tb);X.fillStyle=rgba(NEON,1);X.fillRect(x,ty,w,1.5);
+  const s=this.tb*.66,yy=ty+(this.tb-s)/2,lg=im("/logo-start.png");if(lg.complete&&lg.naturalWidth)X.drawImage(lg,x+10,yy,s,s);
+  for(let i=0;i<4;i++)fillR(x+14+s+8+i*(s+6),yy,s,s,6,NEON,.3+.1*i);
+  const ox=x+14+s+8+4*(s+6)+14;for(let i=0;i<2;i++){fillR(ox+i*(s+8),yy,s,s,6,[.05,.1,.22],1);strokeR(ox+i*(s+8),yy,s,s,6,CYAN,.95,1.5)}
+  text("04:17",x+w-52,yy+s*.72,11);for(let i=0;i<3;i++){X.beginPath();X.arc(x+w-80-i*16,yy+s/2,3.5,0,6.3);X.fillStyle="rgba(150,190,255,.8)";X.fill()}
+  this.rs=[x+10,yy,s,s];this.rp=[x+14+s+8,yy,4*(s+6)-6,s];this.ro=[ox,yy,2*s+8,s];this.rt=[x+w-100,yy,94,s];
+  const sw=w*.25,sx=x+w-sw*p,sh=h-this.tb;
+  if(p>.001){X.fillStyle="rgba(5,10,23,.97)";X.fillRect(sx,y,sw,sh);X.fillStyle=rgba(NEON,1);X.fillRect(sx,y,1.5,sh);const u=sh/20;
+   this.sbt=[sx+6,y+4,sw-12,u*1.6];this.sba=[sx+6,y+u*2.1,sw-12,u*8.2];this.sbg=[sx+6,y+u*10.6,sw-12,u*5.2];this.sbp=[sx+6,y+u*16.7,sw-12,u*2.6];
+   const l2=im("/logo.png");if(l2.complete&&l2.naturalWidth)X.drawImage(l2,sx+12,y+8,u*1.2,u*1.2);
+   for(let i=0;i<2;i++)fillR(sx+sw-12-(i+1)*(u*1.3),y+8,u*1.2,u*1.2,5,NEON,.5);
+   for(let i=0;i<5;i++)fillR(sx+10,y+u*(2.3+i*1.6),sw-20,u*1.3,6,[.07,.12,.25],1);
+   for(let k=0;k<2;k++){const gy=y+u*(10.8+k*2.6);X.strokeStyle=rgba(k?CYAN:NEON,1);X.lineWidth=1.5;X.beginPath();for(let i=0;i<30;i++){const px=sx+12+i*(sw-24)/29,py=gy+u*1.8-(.3+.35*(Math.sin(i*.5+k+TT*2)+1)/2)*u*1.6;i?X.lineTo(px,py):X.moveTo(px,py)}X.stroke()}
+   for(let i=0;i<3;i++)fillR(sx+10+i*((sw-20)/3),y+u*16.9,(sw-20)/3-5,u*2.2,6,[.18,.06,.12],1)}
+  X.restore();strokeR(x,y,w,h,14,NEON,.9,2)}
+}
+let TT=0;
+function cards(items,cols,t,k,title,sw){const n=items.length,rows=Math.ceil(n/cols),cw=cols>3?150:200,ch=cols>3?86:110,gap=18,gx=(TW-(cw*cols+gap*(cols-1)))/2,gy=TH/2-(ch*rows+gap*(rows-1))/2+(title?14:0);
+ if(title)text(title,TW/2,gy-26,22,CYAN,true,true);
+ items.forEach((it,i)=>{const x=gx+(i%cols)*(cw+gap),y=gy+Math.floor(i/cols)*(ch+gap),pop=Math.min(1,Math.max(0,t*3-i*.18)),yo=(1-pop)*26;X.save();X.globalAlpha=pop;X.translate(0,yo);
+  fillR(x,y,cw,ch,12,[.05,.09,.19],1);if(i===k)glow(x,y,cw,ch,t,12);else strokeR(x,y,cw,ch,12,NEON,.35,1);
+  const a=Array.isArray(it)?it[0]:it,b=Array.isArray(it)?it[1]:null;text(a,x+cw/2,y+ch/2+(b?-2:5),cols>3?15:18,i===k?CYAN:[.85,.9,1],true,true);if(b)text(b,x+cw/2,y+ch/2+22,13,[.7,.8,.95],false,true);
+  if(sw!==undefined){const on=sw(i),sx=x+cw/2-30,sy=y+ch-34;fillR(sx,sy,60,26,13,on?NEON:[.12,.17,.3],1);X.beginPath();X.arc(sx+(on?47:13),sy+13,10,0,6.3);X.fillStyle="#fff";X.fill()}
+  X.restore()})}
+const LB={en:{start:"Start",pinned:"Pinned apps",open:"Open apps: logo only",tray:"Tray and clock",edge:"Move to the right edge",sb:["Settings + Pin","5 quick apps","Live CPU and RAM","Sign out, Restart, Shut down"],pinon:"Pinned: windows make room",pinoff:"Not pinned: hides when you leave",cp:"LMG OS Control Panel",tipA:"Apps and shortcuts show their name",tipB:"Files show name, size and date",size:"Size: 2.4 MB",mod:"Modified: 14 Oct 2026",type:"Type: PDF document",modes:[["Gaming mode","Frees CPU and GPU"],["Light mode","No effects, old PCs"],["Fancy animations","Android-style motion"]],apps:[["Linux apps","apt / Flatpak"],["Windows apps","Wine / Bottles"],["Phones, USB","appear in Files"]],svct:"Minesword Services",svc:["Live persistence","USB maker","Drivers","Boot repair","Backup","Firewall","Services","Updates"],more:[["Package Manager","Search, install, remove"],["LMG Settings","Make it yours"],["Task Manager","See CPU and RAM"],["LMG Upgrade","New version from USB"]],conn:"LMG Connector",scan:"Scan: get the app",phone:"Your phone",ready:"Ready!",keys:[["Alt + Tab","switch windows"],["Print","screenshot"],["Right edge","sidebar"],["Start","everything else"]]},
+fa:{start:"استارت",pinned:"برنامه‌های سنجاق‌شده",open:"برنامه‌های باز: فقط لوگو",tray:"سینی و ساعت",edge:"به لبهٔ راست ببرید",sb:["تنظیمات + سنجاق","۵ برنامهٔ سریع","نمودار زندهٔ CPU و RAM","خروج، ری‌استارت، خاموش"],pinon:"سنجاق: پنجره‌ها جا باز می‌کنند",pinoff:"بدون سنجاق: با رفتن ماوس بسته می‌شود",cp:"کنترل پنل LMG OS",tipA:"برنامه‌ها و میان‌برها نامشان را نشان می‌دهند",tipB:"فایل‌ها نام، حجم و تاریخ را نشان می‌دهند",size:"حجم: ۲٫۴ مگابایت",mod:"تغییر: ۱۴ اکتبر ۲۰۲۶",type:"نوع: سند PDF",modes:[["حالت Gaming","CPU و GPU آزاد می‌شود"],["حالت Light","بدون جلوه، رایانهٔ قدیمی"],["انیمیشن فانتزی","حرکت به سبک اندروید"]],apps:[["برنامه‌های لینوکس","apt / Flatpak"],["برنامه‌های ویندوز","Wine / Bottles"],["گوشی و فلش","در Files ظاهر می‌شوند"]],svct:"Minesword Services",svc:["ماندگاری لایو","ساخت فلش","درایورها","تعمیر بوت","پشتیبان","فایروال","سرویس‌ها","به‌روزرسانی"],more:[["Package Manager","جست‌وجو و نصب"],["LMG Settings","سلیقهٔ خودتان"],["Task Manager","مصرف CPU و RAM"],["LMG Upgrade","نسخهٔ جدید از فلش"]],conn:"LMG Connector",scan:"اسکن: دانلود برنامه",phone:"گوشی شما",ready:"آماده!",keys:[["Alt + Tab","جابه‌جایی پنجره‌ها"],["Print","اسکرین‌شات"],["لبهٔ راست","نوار کناری"],["Start","بقیهٔ همه‌چیز"]]}};
+const L=()=>LB[S.lang==="fa"?"fa":"en"];
+const SC=[
+ t=>{const l=im("/logo.png"),cx=TW/2,cy=TH/2-20;for(let i=0;i<3;i++){X.beginPath();X.arc(cx,cy,120+18*i+6*Math.sin(t*2+i),0,6.3);X.fillStyle=rgba(NEON,.08);X.fill()}
+  if(l.complete){X.globalAlpha=.85+.15*Math.sin(t*3);X.drawImage(l,cx-95,cy-95,190,190);X.globalAlpha=1}text("LMG OS 1.2",cx,cy+150,34,CYAN,true,true);text("Minesword Team",cx,cy+180,14,[.55,.65,.8],false,true)},
+ t=>{const s=new Scene();s.desktop();const k=Math.floor(t/1.6)%4,b=L();
+  if(k===0){glow(...s.rs,t,8);label(b.start,s.rs[0]+20,s.rs[1]-70);arrow(s.rs[0]+22,s.rs[1]-56,s.rs[0]+14,s.rs[1]-4,t)}
+  if(k===1){glow(...s.rp,t,8);const x=s.rp[0]+20;label(b.pinned,x,s.rp[1]-70);arrow(x+40,s.rp[1]-56,x+60,s.rp[1]-4,t)}
+  if(k===2){glow(...s.ro,t,8);const x=s.ro[0];label(b.open,x-10,s.ro[1]-70);arrow(x+40,s.ro[1]-56,x+40,s.ro[1]-4,t)}
+  if(k===3){glow(...s.rt,t,8);const x=s.rt[0];label(b.tray,x-40,s.rt[1]-70);arrow(x+50,s.rt[1]-56,x+50,s.rt[1]-4,t)}},
+ t=>{const ph=(t%4)/4,p=ph<.8?Math.min(1,Math.max(0,(ph-.45)/.2)):Math.max(0,1-(ph-.8)/.2);const s=new Scene();s.desktop(p);
+  const mx=ph<.8?s.x+s.w*(.35+.63*Math.min(1,ph/.45)):s.x+s.w*(.98-.4*(ph-.8)/.2),my=s.y+s.h*.42;
+  if(ph<.5){arrow(s.x+s.w*.5,my+50,s.x+s.w*.93,my+50,t);label(L().edge,s.x+s.w*.36,my+90)}glow(s.x+s.w-8,s.y+4,8,s.h-s.tb-8,t,4,.8);pointer(mx,my)},
+ t=>{const s=new Scene();s.desktop(1);const k=Math.floor(t/1.8)%4,r=[s.sbt,s.sba,s.sbg,s.sbp][k];
+  glow(...r,t,8);label(L().sb[k],s.x+s.w*.30,r[1]+r[3]/2+5);arrow(k!==3?s.x+s.w*.30+150:s.x+s.w*.62,r[1]+r[3]/2,r[0]-4,r[1]+r[3]/2,t)},
+ t=>{const pinned=Math.floor(t/2.6)%2===1,s=new Scene(),ww=s.w*(pinned?.5:.66);s.desktop(1,pinned,[s.x+24,s.y+30,ww,s.h*.6]);
+  const top=s.sbt,px=top[0]+top[2]-22;glow(px-26,top[1]+2,26,top[3]-2,t,6,pinned?1:.45);label(pinned?L().pinon:L().pinoff,s.x+30,s.y+s.h*.78);arrow(px-60,top[1]+top[3]+40,px-14,top[1]+top[3]+4,t)},
+ t=>cards(["Update","Upgrade","RAM","Task Manager","Hardware","Test","Disk","Gaming"].map(m=>"LMG "+m),4,t,Math.floor(t/1.2)%8,L().cp),
+ t=>{const cx=TW/2,cy=TH/2,b=L();
+  function tip(x,y,w,h,lines){fillR(x,y,w,h,10,[.03,.05,.11],.97);for(const[lw,al]of[[6,.12],[3,.25]])strokeR(x,y,w,h,10,NEON,al,lw);strokeR(x,y,w,h,10,NEON,1,1.2);const lg=im("/logo.png");if(lg.complete)X.drawImage(lg,x+10,y+9,22,22);lines.forEach(([l,bd],i)=>text(l,i?x+14:x+40,y+26+i*20,13,undefined,bd))}
+  fillR(cx-250,cy-20,60,60,12,[.06,.1,.22],1);glow(cx-250,cy-20,60,60,t,12);pointer(cx-232+Math.sin(t*2)*4,cy+14);tip(cx-270,cy-72,130,38,[["Firefox",true]]);
+  fillR(cx+80,cy-20,54,64,8,[.9,.93,1],.9);tip(cx+20,cy-128,250,92,[["report-2026.pdf",true],[b.size,false],[b.mod,false],[b.type,false]]);
+  text(b.tipA,cx-190,cy+95,13,[.6,.72,.9],false,true);text(b.tipB,cx+150,cy+95,13,[.6,.72,.9],false,true)},
+ t=>{const on=Math.floor(t/2)%3;cards(L().modes,3,t,on,"",i=>i===on)},
+ t=>cards(L().apps,3,t,Math.floor(t/1.5)%3,""),
+ t=>cards(L().svc,4,t,Math.floor(t/1.2)%8,L().svct),
+ t=>cards(L().more,2,t,Math.floor(t/1.6)%4,""),
+ t=>{const b=L(),lx=60,ly=110,lw=380,lh=270,k=Math.floor(t*2);
+  fillR(lx,ly,lw,lh,14,[.05,.09,.19],1);strokeR(lx,ly,lw,lh,14,NEON,.8,1.4);fillR(lx,ly,lw,26,14,[.06,.1,.22],1);text(b.conn,lx+16,ly+18,13,undefined,true);
+  const code=["4","8","2","9","1","3"];code.forEach((c,i)=>text(c,lx+60+i*44+(i>2?26:0),ly+110,46,CYAN,true,false,Math.min(1,t*2-i*.2)));
+  for(let r=0;r<9;r++)for(let c=0;c<9;c++)if((r*7+c*13+(r*c))%3!==0||r<3&&c<3)fillR(lx+130+c*11,ly+150+r*11,9,9,2,[.9,.95,1],.9);
+  text(b.scan,lx+lw/2,ly+lh-12,12,[.7,.8,.95],false,true);
+  const px=520,py=70,pw=170,ph=360;fillR(px,py,pw,ph,26,[.02,.04,.09],1);strokeR(px,py,pw,ph,26,[.8,.9,1],1,3);fillR(px+12,py+36,pw-24,ph-72,6,[.05,.09,.19],1);
+  const lg=im("/logo.png");if(lg.complete)X.drawImage(lg,px+pw/2-36,py+80,72,72);text(b.phone,px+pw/2,py+ph-60,13,[.8,.9,1],false,true);
+  X.setLineDash([10,8]);X.lineDashOffset=-t*30;X.strokeStyle=rgba(CYAN,.9);X.lineWidth=3;X.beginPath();X.moveTo(lx+lw+10,ly+lh/2);X.lineTo(px-10,ly+lh/2);X.stroke();X.setLineDash([]);
+  for(let i=0;i<3;i++){X.beginPath();X.arc(px+pw/2,py-14,10+((t*2+i)%3)*9,Math.PI*1.2,Math.PI*1.8);X.strokeStyle=rgba(CYAN,1-((t*2+i)%3)/3);X.lineWidth=2;X.stroke()}},
+ t=>{const cx=TW/2,cy=TH/2,b=L();text(b.ready,cx,cy-90,40,CYAN,true,true);b.keys.forEach(([a,c],i)=>{const al=Math.min(1,Math.max(0,t*1.2-i*.4));fillR(cx-210,cy-50+i*52,420,42,10,[.05,.09,.19],al);text(a,cx-190,cy-23+i*52,16,CYAN,true,false,al);textR(c,cx+190,cy-23+i*52,15,[.86,.91,1],al)})}
+];
+let tourOn=false,tourT0=0,tourI=0;
+function tourFrame(){if(!tourOn)return;const c=$("#tc"),ctx=c.getContext("2d");X=ctx;const dpr=c.width/TW;ctx.setTransform(dpr,0,0,dpr,0,0);TT=(performance.now()-tourT0)/1000;
+ ctx.fillStyle="#060a14";ctx.fillRect(0,0,TW,TH);const g=ctx.createRadialGradient(TW/2,TH/2,40,TW/2,TH/2,TW*.7);g.addColorStop(0,"rgba(20,60,140,.25)");g.addColorStop(1,"rgba(0,0,0,0)");ctx.fillStyle=g;ctx.fillRect(0,0,TW,TH);
+ const e=Math.min(1,TT*2.2);ctx.save();ctx.globalAlpha=e;ctx.translate((1-e)*40,0);try{SC[tourI](TT)}catch(err){}ctx.restore();requestAnimationFrame(tourFrame)}
+function renderTour(){const i=STEPS[S.idx].startsWith("tour")?+STEPS[S.idx].slice(4):0;tourI=i;tourT0=performance.now();const d=tx("tour")[i];
+ $("#tn").textContent=(i+1)+" / "+NT;$("#tt").textContent=d[0];$("#tl").innerHTML=d.slice(1).map((s,k)=>`<li style="animation-delay:${.25+k*.35}s">${s}</li>`).join("");
+ if(!tourOn){tourOn=true;requestAnimationFrame(tourFrame)}}
+
+/* navigation */
+function buildDots(){$("#dots").innerHTML=STEPS.map(()=>"<b></b>").join("")}
+function show(i){const prev=STEPS[S.idx];S.idx=i;const cur=STEPS[i],sid=cur.startsWith("tour")?"s-tour":"s-"+cur;
+ document.querySelectorAll(".step").forEach(e=>{if(e.id===sid){e.classList.remove("out");e.classList.add("on")}else if(e.classList.contains("on")){e.classList.remove("on");e.classList.add("out")}else e.classList.remove("out")});
+ document.querySelectorAll("#dots b").forEach((d,k)=>{d.classList.toggle("on",k===i);d.classList.toggle("past",k<i)});
+ $("#back").style.visibility=(i===0)?"hidden":"visible";$("#nav").classList.toggle("hide",cur==="end");
+ const need=(cur==="lang"&&!S.lang)||(cur==="rules"&&!S.acc);$("#next").disabled=need;setNext();
+ if(cur==="lang")startLangQ();tourOn=cur.startsWith("tour")&&tourOn;if(cur.startsWith("tour"))renderTour();$("#topbar").style.width=(i/(STEPS.length-1)*100)+"%";if(cur==="end")setTimeout(burst,900);}
+
+function finish(){const d={lang:S.lang||"en",fancy:S.fancy,light:S.light,fastboot:S.fastboot,sound:S.sound,sidebar_enabled:S.sidebar,sidebar_state:S.sidebar,usb_guard:S.usb,wall:S.wall};
+ d.fancy_animations=S.fancy;d.light_mode=S.light;d.sound_enabled=S.sound;d.sidebar_enabled=S.sidebar;
+ $("#go").disabled=true;post("/api/finish",d).then(()=>{$("#fade").classList.add("on")})}
+/* particles, ripple, confetti */
+(function(){const c=document.getElementById("fx"),x=c.getContext("2d");let W,H,P=[],mx=0,my=0,conf=[];
+ function rs(){W=c.width=innerWidth;H=c.height=innerHeight}rs();addEventListener("resize",rs);
+ for(let i=0;i<70;i++)P.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2+.6,vx:(Math.random()-.5)*.35,vy:(Math.random()-.5)*.35,a:Math.random()*.5+.2});
+ addEventListener("mousemove",e=>{mx=(e.clientX/W-.5)*30;my=(e.clientY/H-.5)*30});
+ window.burst=function(){for(let i=0;i<160;i++)conf.push({x:W/2,y:H*.45,vx:(Math.random()-.5)*16,vy:-Math.random()*16-4,s:Math.random()*8+4,h:Math.random()*360,r:Math.random()*6,vr:(Math.random()-.5)*.4,l:1})};
+ (function f(){x.clearRect(0,0,W,H);if(document.documentElement.classList.contains("lite")&&!conf.length){requestAnimationFrame(f);return}x.save();x.translate(mx,my);
+  for(const p of P){p.x+=p.vx;p.y+=p.vy;if(p.x<0)p.x=W;if(p.x>W)p.x=0;if(p.y<0)p.y=H;if(p.y>H)p.y=0;x.beginPath();x.arc(p.x,p.y,p.r,0,6.3);x.fillStyle=`rgba(130,200,255,${p.a})`;x.fill()}
+  for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const dx=P[i].x-P[j].x,dy=P[i].y-P[j].y,d=dx*dx+dy*dy;if(d<9000){x.strokeStyle=`rgba(80,160,255,${.14*(1-d/9000)})`;x.beginPath();x.moveTo(P[i].x,P[i].y);x.lineTo(P[j].x,P[j].y);x.stroke()}}
+  x.restore();
+  for(const q of conf){q.x+=q.vx;q.y+=q.vy;q.vy+=.28;q.vx*=.99;q.r+=q.vr;q.l-=.006;x.save();x.translate(q.x,q.y);x.rotate(q.r);x.fillStyle=`hsla(${q.h},90%,60%,${Math.max(0,q.l)})`;x.fillRect(-q.s/2,-q.s/4,q.s,q.s/2);x.restore()}
+  conf=conf.filter(q=>q.l>0&&q.y<H+30);requestAnimationFrame(f)})();
+ document.addEventListener("click",e=>{const b=e.target.closest(".btn,.lb");if(!b)return;const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height),s=document.createElement("span");s.className="rip";s.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;b.appendChild(s);setTimeout(()=>s.remove(),700)},true)})();
+/* slow computer? measure the frame rate in the first seconds and switch to the light look when it is low */
+(function(){let n=0,t0=performance.now(),rounds=0;function f(t){n++;if(t-t0>=1500){const fps=n*1000/(t-t0);n=0;t0=t;rounds++;if(rounds>=2&&fps<40&&!LITE){LITE=true;applyTheme();try{const c=document.getElementById("tc");c.width=760;c.height=540}catch(e){}window.__fps=fps}if(rounds<8)requestAnimationFrame(f);return}requestAnimationFrame(f)}requestAnimationFrame(f)})();
+window.addEventListener("DOMContentLoaded",async()=>{
+ info=await fetch("/api/info").then(r=>r.json()).catch(()=>({}));walls=info.walls||walls;
+ $("#walls").innerHTML=walls.map((n,i)=>`<img src="/thumbs/${n}.jpg" data-n="${n}" style="animation-delay:${i*.05}s">`).join("");
+ $("#walls").querySelectorAll("img").forEach(im=>im.onclick=()=>{setWall(im.dataset.n);post("/api/wall",{name:im.dataset.n})});
+ setWall("lmg-mountain");buildDots();buildLangs();applyLang();applyTheme();
+ $("#acc").onclick=()=>{S.acc=!S.acc;$("#accsw").classList.toggle("on",S.acc);$("#next").disabled=!S.acc};
+ $("#next").onclick=()=>{if(S.idx<STEPS.length-1)show(S.idx+1)};$("#back").onclick=()=>{if(S.idx>0)show(S.idx-1)};
+ $("#go").onclick=finish;
+ document.addEventListener("keydown",e=>{if(e.key==="ArrowRight"||e.key==="Enter"){if(!$("#next").disabled&&!$("#nav").classList.contains("hide"))$("#next").click()}if(e.key==="ArrowLeft")$("#back").click();if(e.key.startsWith("F")||e.altKey||e.ctrlKey||e.metaKey)e.preventDefault()},true);
+ document.addEventListener("contextmenu",e=>e.preventDefault());
+ show(0);startGreet();
+ post("/api/ready");
+ if(info.dev)window.__lmg={show,S,STEPS,toggle};window.__lmg={show,S,STEPS,toggle}});
+</script></body></html>

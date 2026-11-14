@@ -1,0 +1,4 @@
+out/
+build/
+*.iso
+__pycache__/

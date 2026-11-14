@@ -1,0 +1,1 @@
+EARLYOOM_ARGS="-r 3600 -m 6 -s 8 --avoid (^|/)(Xorg|xfce4-session|xfwm4|lightdm|lmg-)"

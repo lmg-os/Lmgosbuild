@@ -1,0 +1,37 @@
+---
+componentName: lmgos
+
+welcomeStyleCalamares: true
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 1000px,660px
+windowPlacement: center
+sidebar: left
+
+strings:
+    productName:         LMG OS
+    shortProductName:    LMG OS
+    version:             1.2
+    shortVersion:        1.2
+    versionedName:       LMG OS 1.2
+    shortVersionedName:  LMG OS 1.2
+    bootloaderEntryName: LMG OS
+    organization:        Minesword Team
+    productUrl:          https://github.com/mineswordteam
+    supportUrl:          https://github.com/mineswordteam
+    knownIssuesUrl:      https://github.com/mineswordteam
+    releaseNotesUrl:     https://github.com/mineswordteam
+
+images:
+    productLogo:         "lmg-logo.png"
+    productIcon:         "lmg-icon.png"
+    productWelcome:      "lmg-welcome.jpg"
+
+slideshow:               "show.qml"
+slideshowAPI:            2
+
+style:
+   SidebarBackground:        "#08142c"
+   SidebarText:              "#dbe9ff"
+   SidebarTextCurrent:       "#00d0ff"
+   SidebarBackgroundCurrent: "#0b4fb5"

@@ -1,0 +1,201 @@
+#!/usr/bin/python3
+"""LMG USB guard (root, on demand): started by udev when a USB device is plugged in (only while the USB scanner is
+switched on in Settings), quits after a quiet time, so it costs no memory the rest of the day.
+ - a USB device that is a drive AND a keyboard / network adapter is cut off at once (BadUSB) until the user allows it
+ - a new USB drive is checked (file system, malware patterns) before it is mounted (UDISKS_AUTO=0 keeps the automatic
+   mount away; lmg-usb-ui mounts it after the verdict)
+ - watchdog: over-current / plug-unplug storms right after the user trusted a device -> cut it off, save, restart
+Results go to /run/lmg/usb-events (one JSON line each)."""
+import os, re, subprocess, sys, threading, time
+sys.path.insert(0, os.environ.get("LMG_LIB", "/usr/lib/lmg"))
+import usbguard as G
+
+_recent = []          # (time, busid): plug / unplug storm detection
+_lock = threading.Lock()
+_last_panic = [0.0]
+_state = {"last": time.time(), "busy": 0}
+_done = set()         # devices already judged while this process lives
+
+
+def log(m):
+    print("[usb-guard]", m, flush=True)
+
+
+def touch():
+    _state["last"] = time.time()
+
+
+def once(key):
+    with _lock:
+        if key in _done:
+            return False
+        _done.add(key)
+        return True
+
+
+def handle_busid(busid, force=False):
+    d = f"{G.SYS_USB}/{busid}"
+    for _ in range(15):               # the interfaces appear a moment after the device
+        if G.device_interfaces(d):
+            break
+        time.sleep(0.1)
+    info = G.classify_device(d)
+    key, tok = f"dev:{busid}", f"{info['vendor']}:{info['product']}"
+    if not once(f"{key}:{tok}" + (":f" if force else "")) or (not force and G.judged(key, tok)):
+        return
+    G.judge_add(key, tok)
+    touch()
+    if info["level"] == "ok":
+        return
+    log(f"{busid} {info['name']!r}: {info['level']} {info['reasons']}")
+    if info["level"] == "danger" and busid not in G.trusted_recent(86400):
+        G.set_authorized(busid, False)
+        info["blocked"] = True
+    G.emit(dict(info, ts=int(time.time()), type="device"))
+
+
+def handle_block(dev, p=None, force=False):
+    p = p or G.props(dev)
+    if p.get("ID_BUS") != "usb" or not p.get("ID_FS_TYPE") or not G.valid_usb_dev(dev):
+        return
+    key, tok = f"blk:{dev}", p.get("ID_FS_UUID", "") or p.get("ID_FS_TYPE", "")
+    if not force and (G.judged(key, tok) or G.is_mounted(dev)):
+        return                         # already judged (or in use): a "change" event / a restarted guard must not ask again
+    if not once(f"{key}:{tok}" + (":f" if force else "")):
+        return
+    G.judge_add(key, tok)
+    touch()
+    _state["busy"] += 1
+    try:
+        log(f"checking {dev} ({p.get('ID_FS_TYPE')})")
+        G.emit({"ts": int(time.time()), "type": "checking", "dev": dev, "id": os.path.basename(dev),
+                "label": p.get("ID_FS_LABEL", ""), "fstype": p.get("ID_FS_TYPE", "")})
+        try:
+            res = G.check_partition(dev)
+        except Exception as e:
+            res = {"ts": int(time.time()), "type": "result", "dev": dev, "id": os.path.basename(dev), "label": "", "fstype": "",
+                   "model": "", "fs_ok": True, "fs_msg": "", "level": "ok",
+                   "findings": [], "files": 0, "check_error": str(e)}      # a failed check must not scare the user
+        log(f"{dev}: {res['level']} fs_ok={res['fs_ok']} findings={len(res['findings'])}")
+        G.emit(res)
+    finally:
+        _state["busy"] -= 1
+        touch()
+
+
+def sweep():
+    """What is plugged in right now (the event that started this service has already happened)."""
+    for b in G.list_usb_busids():
+        threading.Thread(target=handle_busid, args=(b,), daemon=True).start()
+    for _ in range(6):                # drives show up a moment after the device
+        try:
+            names = sorted(n for n in os.listdir("/sys/class/block") if re.fullmatch(r"sd[a-z]{1,2}[0-9]*", n))
+        except OSError:
+            names = []
+        parts = [n for n in names if re.search(r"\d$", n)]
+        disks = [n for n in names if n not in parts and not any(x.startswith(n) for x in parts)]
+        for n in parts + disks:
+            threading.Thread(target=handle_block, args=("/dev/" + n,), daemon=True).start()
+        time.sleep(2)
+        touch()
+
+
+def panic(reason):
+    now = time.time()
+    if now - _last_panic[0] < 30:
+        return
+    _last_panic[0] = now
+    touch()
+    trusted = G.trusted_recent(300)
+    log(f"PANIC: {reason}; trusted recently: {trusted}")
+    for b in trusted:
+        G.set_authorized(b, False)
+    action = "restart" if trusted and G.config().get("panic_reboot", True) else "disabled"
+    G.emit({"ts": int(now), "type": "panic", "reason": reason, "action": action})
+    if action == "restart":
+        time.sleep(3)                        # let the user's screen show the warning
+        subprocess.run(["sync"])
+        subprocess.run(["systemctl", "--force", "reboot"])
+
+
+def kernel_watch():
+    pat_hard = re.compile(r"over-current condition|overcurrent", re.I)
+    pat_soft = re.compile(r"device descriptor read/\d+, error|Cannot enable\. Maybe the USB cable is bad|disabled by hub \(EMI\?\)|unable to enumerate USB device", re.I)
+    soft = []
+    while True:
+        try:
+            p = subprocess.Popen(["journalctl", "-k", "-f", "-n", "0", "-o", "cat"], stdout=subprocess.PIPE, text=True, errors="replace")
+            for line in p.stdout:
+                if pat_hard.search(line):
+                    panic("usb_overcurrent")
+                elif pat_soft.search(line):
+                    now = time.time()
+                    soft = [t for t in soft if now - t < 10] + [now]
+                    if len(soft) >= 4:
+                        for b in G.trusted_recent(300):
+                            G.set_authorized(b, False)
+                        G.emit({"ts": int(now), "type": "panic", "reason": "usb_errors", "action": "disabled"})
+                        soft = []
+        except Exception as e:
+            log(f"kernel watch: {e}")
+        time.sleep(3)
+
+
+def idle_watch():
+    while True:
+        time.sleep(5)
+        if not G.config().get("guard", False) or G.should_exit(time.time(), _state["last"], _state["busy"]):
+            log("quiet, leaving (started again when a USB device is plugged in)")
+            os._exit(0)
+
+
+def main():
+    os.makedirs("/run/lmg", exist_ok=True)
+    if not G.config().get("guard", False):
+        return
+    threading.Thread(target=idle_watch, daemon=True).start()
+    threading.Thread(target=kernel_watch, daemon=True).start()
+    threading.Thread(target=sweep, daemon=True).start()
+    while True:
+        try:
+            p = subprocess.Popen(["udevadm", "monitor", "--udev", "--property", "--subsystem-match=usb", "--subsystem-match=block"],
+                                 stdout=subprocess.PIPE, text=True, errors="replace")
+            ev = {}
+            for line in p.stdout:
+                line = line.rstrip("\n")
+                if line.strip():
+                    if "=" in line and not line.startswith("UDEV"):
+                        k, v = line.split("=", 1)
+                        ev[k] = v
+                    continue
+                cur, ev = ev, {}
+                if not cur:
+                    continue
+                touch()
+                act, sub = cur.get("ACTION"), cur.get("SUBSYSTEM")
+                if sub == "usb" and cur.get("DEVTYPE") == "usb_device":
+                    now = time.time()
+                    with _lock:
+                        _recent[:] = [r for r in _recent if now - r[0] < 6] + [(now, os.path.basename(cur.get("DEVPATH", "")))]
+                        storm = len(_recent) >= 8
+                    if storm and G.trusted_recent(300):
+                        panic("usb_storm")
+                    busid = os.path.basename(cur.get("DEVPATH", ""))
+                    if act == "remove":
+                        G.judge_forget(f"dev:{busid}")
+                    if act == "add" and re.fullmatch(r"\d+-\d+(\.\d+)*", busid):
+                        G.judge_forget(f"dev:{busid}")
+                        threading.Thread(target=handle_busid, args=(busid, True), daemon=True).start()
+                elif sub == "block" and act == "remove":
+                    G.judge_forget(f"blk:{cur.get('DEVNAME', '')}")
+                elif sub == "block" and act in ("add", "change") and cur.get("DEVTYPE") in ("partition", "disk") and cur.get("ID_FS_TYPE") and cur.get("ID_BUS") == "usb":
+                    if act == "add":
+                        G.judge_forget(f"blk:{cur.get('DEVNAME', '')}")      # a drive that was plugged in again is checked again
+                    threading.Thread(target=handle_block, args=(cur.get("DEVNAME", ""), cur, act == "add"), daemon=True).start()
+        except Exception as e:
+            log(f"monitor: {e}")
+        time.sleep(2)
+
+
+if __name__ == "__main__":
+    main()

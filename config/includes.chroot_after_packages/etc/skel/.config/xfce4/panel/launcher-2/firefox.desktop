@@ -1,0 +1,8 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Firefox
+Exec=lmg-firefox %u
+Icon=firefox-esr
+Terminal=false
+StartupNotify=true

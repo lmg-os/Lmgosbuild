@@ -1,0 +1,341 @@
+#!/usr/bin/python3
+"""LMG OS update screen. Runs at boot, before the desktop, when LMG Update (or "restore previous version") scheduled work.
+
+What happens, for real, while the matching animation is on screen:
+  files   : the downloaded packages are extracted and installed
+  circle  : the result is verified (every package at the expected version, package database healthy)
+  gears   : post-update optimisation (caches; defragmenting the update's files on a hard disk, TRIM on an SSD)
+  LMG logo: final work (boot files), then the system restarts into the desktop
+  error   : something failed -> the backup of the previous version is checked
+  clock   : ...and the previous version is restored; then the LMG logo, restart, and the desktop shows the error log.
+If the screen cannot be shown on this computer, the same work is done with plain text on the console.
+"""
+import http.server, json, os, signal, subprocess, sys, threading, time
+sys.path.insert(0, os.environ.get("LMG_LIB", "/usr/lib/lmg"))
+import lmgupdate as U
+import lmgupgrade as G
+
+VAR = U.VAR
+UI_DIR = os.environ.get("LMG_UI_DIR", "/usr/share/lmg/update-ui")
+PORT = 8765
+_F = 0.05 if os.environ.get("LMG_FAST") else 1.0
+T_FILES, T_CIRCLE, T_GEARS, T_LOGO = 9 * _F, 9 * _F, 10 * _F, 17 * _F   # minimum seconds each scene stays (animations need time to be seen)
+
+
+def read(path):
+    try:
+        return open(path).read().strip()
+    except Exception:
+        return None
+
+
+def write(path, val):
+    try:
+        with open(path, "w") as f:
+            f.write(str(val))
+    except Exception:
+        pass
+
+
+def console(msg):
+    try:
+        with open("/dev/console", "w") as c:
+            c.write(msg + "\r\n")
+    except Exception:
+        pass
+    print(msg, flush=True)
+
+
+def hold(since, secs):
+    left = since + secs - time.monotonic()
+    if left > 0:
+        time.sleep(left)
+
+
+class UI:
+    """Local page server (status.json) + a private X server with one full-screen browser."""
+
+    def __init__(self):
+        self.state = {"scene": "files", "sub": "", "caption": None}
+        self.hits = 0
+        self.proc = None
+        self.httpd = None
+
+    def _serve(self):
+        ui = self
+
+        class H(http.server.SimpleHTTPRequestHandler):
+            def __init__(self, *a, **k):
+                super().__init__(*a, directory=UI_DIR, **k)
+
+            def do_GET(self):
+                if self.path.startswith("/status.json"):
+                    ui.hits += 1
+                    b = json.dumps(ui.state).encode()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                    self.wfile.write(b)
+                    return
+                super().do_GET()
+
+            def log_message(self, *a):
+                pass
+        try:
+            self.httpd = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), H)
+            threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+            return True
+        except Exception as e:
+            U.log(f"ui server: {e}")
+            return False
+
+    def start(self):
+        if os.environ.get("LMG_NO_UI") or not self._serve():
+            return False
+        if os.environ.get("LMG_NO_X"):
+            return True
+        try:
+            os.makedirs("/run/lmg/uihome", exist_ok=True)
+            subprocess.run(["plymouth", "quit"], timeout=20, capture_output=True)   # the splash holds the screen
+            time.sleep(0.6)
+            env = dict(os.environ, HOME="/run/lmg/uihome", XDG_RUNTIME_DIR="/run/lmg/uihome")
+            lf = open(U.LOG, "ab")
+            self.proc = subprocess.Popen(["xinit", "/usr/lib/lmg/bin/lmg-update-kiosk", "--", "/usr/bin/Xorg", ":7", "vt7",
+                                          "-nolisten", "tcp", "-noreset", "-nocursor", "-quiet"],
+                                         env=env, stdin=subprocess.DEVNULL, stdout=lf, stderr=lf, start_new_session=True)
+        except Exception as e:
+            U.log(f"ui start: {e}")
+            return False
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < 60:
+            if self.hits > 0:
+                return True
+            if self.proc.poll() is not None:
+                U.log("the update screen could not start (X/browser exited); continuing with text only")
+                return False
+            time.sleep(0.5)
+        U.log("the update screen did not answer in time; continuing with text only")
+        return False
+
+    def set(self, scene, sub="", caption=None):
+        self.state = {"scene": scene, "sub": sub or "", "caption": caption, "pct": self.state.get("pct", 0), "lang": self.state.get("lang", "en")}
+        console(f"[LMG update] {scene}: {sub or ''}")
+
+    def sub(self, text):
+        self.state["sub"] = text or ""
+
+    def stop(self):
+        try:
+            if self.proc and self.proc.poll() is None:
+                os.killpg(os.getpgid(self.proc.pid), signal.SIGTERM)
+                time.sleep(1)
+        except Exception:
+            pass
+
+
+ui = UI()
+
+
+def cb(label=""):
+    last = [0.0]
+
+    def f(pct, text):
+        now = time.monotonic()
+        if now - last[0] < 0.25 and pct not in (None, 100):
+            return
+        last[0] = now
+        t = (text or "").strip()
+        if pct is None:
+            ui.sub(t)
+        else:
+            ui.sub((t + " · " if t else "") + f"{int(pct)}%")
+    return f
+
+
+def cleanup_flags():
+    for p in ("/system-update", "/etc/system-update", VAR + "/offline-mode", VAR + "/offline-attempts"):
+        try:
+            os.remove(p)
+        except OSError:
+            pass
+
+
+def finish():
+    ui.stop()
+    cleanup_flags()
+    subprocess.run(["sync"])
+    subprocess.run(["systemctl", "--no-block", "reboot"])
+    time.sleep(1 if os.environ.get("LMG_FAST") else 60)
+
+
+def logo_scene(restoring=False):
+    t = time.monotonic()
+    ui.set("lmg", "")
+    ui.sub("")
+    hold(t, T_LOGO)
+
+
+def failed(err):
+    """Update went wrong: error mark -> check the backup -> clock (restore) -> LMG logo."""
+    U.log("UPDATE FAILED: " + err)
+    t = time.monotonic()
+    ui.set("error", "Checking the backup of the previous version")
+    ok, why = U.backup_ok()
+    hold(t, 9)
+    restored = False
+    msg = err
+    if ok:
+        t = time.monotonic()
+        ui.set("restored", "")
+        restored, rerr = U.rollback(cb())
+        hold(t, 10)
+        if not restored:
+            msg += " The previous version could not be restored: " + rerr
+        else:
+            msg += " The previous version was restored."
+    else:
+        msg += " The previous version could not be restored: " + why
+    logo_scene()
+    U.write_result("update", False, msg, restored=restored)
+
+
+def do_update():
+    t = time.monotonic()
+    ui.set("files", "Preparing")
+    ok, err = U.install(cb())
+    hold(t, T_FILES)
+    if not ok:
+        return failed(err)
+    t = time.monotonic()
+    ui.set("circle", "")
+    ok, err = U.verify(cb())
+    hold(t, T_CIRCLE)
+    if not ok:
+        return failed("The update did not install correctly: " + err)
+    write(U.RB + "/ready", "1")
+    t = time.monotonic()
+    ui.set("gears", "")
+    U.optimize(cb())
+    hold(t, T_GEARS)
+    t = time.monotonic()
+    ui.set("lmg", "")
+    U.finalize(lambda p, x: None)
+    hold(t, T_LOGO)
+    U.write_result("update", True, "")
+
+
+def _lang():
+    try:
+        return "fa" if "fa_" in open("/etc/default/locale").read() else "en"
+    except Exception:
+        return "en"
+
+
+def do_upgrade():
+    """LMG Upgrade: the new version's files replace the system's, user data stays. Scenes: upgrade (logo + %) -> optimize -> restart."""
+    job = G.read_json(G.UP + "/job.json", {}) or {}
+    frm, to = job.get("from", ""), job.get("to", "")
+    ui.state["lang"] = _lang()
+    ui.set("upgrade", "")
+    ui.state["pct"] = 0
+    mounts = []
+    try:
+        def part(lo, hi):
+            return lambda p, text: ui.state.__setitem__("pct", lo + (hi - lo) * max(0, min(100, p)) / 100.0)
+        if G.free_bytes("/") < 2 * 2**30:
+            raise RuntimeError("Not enough free space on the system disk (about 2048 MB are needed).")
+        src, mounts = G.mount_image()
+        G.upgrade_installed(src, "/", part(1, 80))
+        if not G.boot_files("/", part(80, 93)):
+            raise RuntimeError("No kernel was found after the upgrade.")
+        G.finish_packages("/")
+        ui.state["pct"] = 97
+        G.umount_all(mounts); mounts = []
+        try:
+            os.remove(G.ISO_PATH)
+            for n in os.listdir(G.UP):
+                os.remove(os.path.join(G.UP, n))
+        except OSError:
+            pass
+        ui.state["pct"] = 100
+        time.sleep(1.5 if not os.environ.get("LMG_FAST") else 0)
+    except Exception as e:
+        G.umount_all(mounts)
+        U.log("UPGRADE FAILED: %r" % e)
+        t = time.monotonic()
+        ui.set("error", "")
+        hold(t, 6)
+        U.write_result("upgrade", False, "The upgrade could not be completed: %s" % e, **{"from": frm, "to": to})
+        return
+    t = time.monotonic()
+    ui.set("optimize", "")
+    G.optimize("/", None)
+    hold(t, 12 * _F)
+    t = time.monotonic()
+    ui.set("restart", "")
+    G.write_marker("/", frm, to)
+    hold(t, 6 * _F)
+    U.write_result("upgrade", True, "", **{"from": frm, "to": to})
+
+
+def do_rollback():
+    t = time.monotonic()
+    ui.set("restored", "", caption="Restoring the previous version\nPlease do not turn off the computer")
+    ok, err = U.rollback(cb())
+    hold(t, 11)
+    if not ok:
+        t = time.monotonic()
+        ui.set("error", "", caption="The previous version could not be restored")
+        hold(t, 8)
+    logo_scene()
+    U.write_result("rollback", ok, "" if ok else err)
+
+
+def main():
+    mode = read(VAR + "/offline-mode")
+    if mode not in ("update", "rollback", "upgrade"):
+        U.log("update screen started without a job; leaving")
+        return finish()
+    n = int(read(VAR + "/offline-attempts") or 0) + 1
+    write(VAR + "/offline-attempts", n)
+    U.log(f"==== LMG offline {mode} (attempt {n}) ====")
+    if mode == "upgrade":
+        os.makedirs("/run/lmg", exist_ok=True)
+        write("/run/lmg/ui-page", "upgrade.html")
+    if n > 2:
+        U.write_result(mode, False, "The update was interrupted several times and was cancelled.")
+        return finish()
+    with open(U.LOG, "a"):
+        pass
+    if mode == "rollback":        # a restore starts on the "restored" scene: the page must not first travel through the error scene
+        ui.state.update(scene="restored", caption="Restoring the previous version\nPlease do not turn off the computer")
+    ok_ui = ui.start()
+    if not ok_ui:
+        console("LMG OS: installing the update, please do not turn off the computer")
+    try:
+        if mode == "upgrade":
+            do_upgrade()
+        elif mode == "update":
+            if not os.path.exists(U.PLAN):
+                failed("There was no prepared update.")
+            else:
+                do_update()
+        else:
+            do_rollback()
+    except Exception as e:
+        U.log(f"unexpected error: {e!r}")
+        try:
+            if mode == "upgrade":
+                U.write_result("upgrade", False, f"Unexpected error: {e}")
+            elif mode == "update":
+                failed(f"Unexpected error: {e}")
+            else:
+                U.write_result("rollback", False, f"Unexpected error: {e}")
+        except Exception as e2:
+            U.log(f"error handling failed: {e2!r}")
+    finish()
+
+
+if __name__ == "__main__":
+    main()

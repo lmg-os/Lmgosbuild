@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "mock e4defrag $*" >> "$T/calls.log"
+exit 0

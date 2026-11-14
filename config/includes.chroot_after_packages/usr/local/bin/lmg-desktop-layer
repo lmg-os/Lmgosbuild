@@ -1,0 +1,26 @@
+#!/bin/sh
+# Desktop icons with Android-style folders. Takes over from xfdesktop's own icons while it runs; if it keeps failing, they come back.
+S="$HOME/.config/lmg/settings.json"
+icons() { xfconf-query -c xfce4-desktop -p /desktop-icons/style -n -t int -s "$1" 2>/dev/null; }
+if grep -q '"desktop_folders": *false' "$S" 2>/dev/null; then icons 2; exit 0; fi
+pgrep -u "$(id -u)" -f 'lmg/desktop_layer.py' >/dev/null && exit 0
+for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do pgrep -u "$(id -u)" -x xfdesktop >/dev/null && break; sleep 1; done
+fail=0
+while [ "$fail" -lt 3 ]; do
+  icons 0
+  t=$(date +%s)
+  /usr/bin/python3 /usr/lib/lmg/desktop_layer.py; rc=$?
+  [ "$rc" -eq 0 ] && break
+  if [ "$rc" -eq 3 ]; then   # no compositor yet (slow PC): classic icons for now, keep watching and switch when it comes up
+    icons 2
+    for n in $(seq 1 60); do
+      sleep 5
+      python3 -c 'import gi;gi.require_version("Gdk","3.0");from gi.repository import Gdk;s=Gdk.Screen.get_default();raise SystemExit(0 if s.is_composited() else 1)' 2>/dev/null && exec "$0"
+    done
+    exit 0
+  fi
+  [ $(( $(date +%s) - t )) -lt 10 ] && fail=$((fail+1)) || fail=0
+  sleep 1
+done
+[ "$fail" -ge 3 ] && icons 2
+exit 0

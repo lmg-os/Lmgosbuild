@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=LMG Connector
+Name[fa]=کانکتور LMG
+Comment=Control this computer from your Android phone
+Comment[fa]=این کامپیوتر را با گوشی اندروید کنترل کن
+Exec=lmg-connector
+Icon=lmg-connector
+Terminal=false
+Categories=Network;RemoteAccess;

@@ -1,0 +1,31 @@
+#!/usr/bin/python3
+"""LMG OS Ultimate Security: switch it off again (root, asks for the admin password)."""
+import glob, json, os, subprocess, sys
+from importlib.machinery import SourceFileLoader
+U = SourceFileLoader("lmgult", "/usr/lib/lmg/bin/lmg-ultimate").load_module()
+sh, w = U.sh, U.w
+
+def main():
+    if os.geteuid() != 0: return 1
+    if not os.path.exists(U.FLAG): print("not active"); return 0
+    try: st = json.load(open(U.STATE))
+    except Exception: st = {"sysctl": {}, "active": [], "modules": []}
+    sh("systemctl", "stop", "lmg-ultimate-guard.service")
+    sh("nft", "delete", "table", "inet", "lmg_ultimate")
+    try: os.remove("/run/modprobe.d/lmg-ultimate.conf")
+    except Exception: pass
+    for k, v in st.get("sysctl", {}).items():
+        if v is not None: w("/proc/sys/" + k.replace(".", "/"), v)
+    for f in glob.glob("/sys/bus/usb/devices/usb*/authorized_default"): w(f, 1)
+    for f in glob.glob("/sys/bus/usb/devices/*/authorized"): w(f, 1)
+    for s in U.SERVICES: sh("systemctl", "unmask", "--runtime", s + ".service")
+    for m in st.get("modules", []): sh("modprobe", m)
+    sh("udevadm", "trigger"); sh("udevadm", "settle")
+    sh("rfkill", "unblock", "all")
+    for s in st.get("active", []): sh("systemctl", "start", s + ".service")
+    sh("nmcli", "networking", "on"); sh("nmcli", "radio", "all", "on")
+    try: os.remove(U.FLAG)
+    except Exception: pass
+    print("ULTIMATE-SECURITY-OFF"); return 0
+
+sys.exit(main())

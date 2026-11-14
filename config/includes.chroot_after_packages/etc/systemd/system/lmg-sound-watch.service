@@ -1,0 +1,8 @@
+[Unit]
+Description=LMG OS: watch for USB read errors (for the error sound)
+[Service]
+ExecStart=/usr/lib/lmg/bin/lmg-sound-watch
+Restart=on-failure
+Nice=10
+[Install]
+WantedBy=multi-user.target

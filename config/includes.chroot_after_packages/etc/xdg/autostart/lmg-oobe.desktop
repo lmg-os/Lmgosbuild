@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=LMG First-run Welcome
+Exec=lmg-oobe
+OnlyShowIn=XFCE;
+X-GNOME-Autostart-Phase=Applications
+StartupNotify=false

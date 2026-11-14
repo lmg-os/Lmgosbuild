@@ -1,0 +1,33 @@
+name: LMG Store screenshots (real Flathub)
+on:
+  workflow_dispatch:
+  push:
+    branches: [next]
+    paths:
+      - 'config/includes.chroot_after_packages/usr/share/lmg/store/**'
+      - 'config/includes.chroot_after_packages/usr/lib/lmg/store*.py'
+      - 'tests/smoke_store.py'
+      - '.github/workflows/store-demo.yml'
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Open the store on the real Flathub
+        run: |
+          mkdir -p out
+          docker run --rm -v "$PWD":/work -w /work debian:trixie bash -c '
+            apt-get update -qq
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq xvfb imagemagick python3-gi gir1.2-gtk-3.0 gir1.2-webkit2-4.1 python3-cairo fonts-dejavu-core ca-certificates >/dev/null 2>&1
+            python3 tests/test_store.py | tail -1
+            for L in en fa; do STORE_LANG=$L xvfb-run -a -s "-screen 0 1280x800x24" python3 tests/smoke_store.py out; done
+          ' 2>&1 | tee out/store.log
+      - name: Publish
+        if: always()
+        run: |
+          mkdir -p /tmp/pub && cp out/*.png out/store.log /tmp/pub/ 2>/dev/null || true
+          cd /tmp/pub && git init -q -b r && git config user.name lmg-ci && git config user.email ci@users.noreply.github.com
+          git add . && git commit -q -m "store screenshots ${{ github.run_number }}" || true
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" r:store-demo || true

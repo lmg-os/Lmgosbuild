@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Polkit Agent
+Exec=lxpolkit
+OnlyShowIn=XFCE;
+X-GNOME-Autostart-enabled=true

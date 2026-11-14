@@ -1,0 +1,5 @@
+[Desktop Entry]
+Name=LMG OS Installer
+Comment=Installer only
+Exec=/usr/lib/lmg/bin/lmg-installer-session
+Type=Application

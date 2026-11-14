@@ -1,0 +1,35 @@
+name: RAM of an LMG build (same method as Linux-ram-test)
+on:
+  push:
+    branches: [next]
+    paths: ['.github/workflows/ram-lmg.yml', 'tools/ram_measure.py']
+  workflow_dispatch:
+    inputs:
+      tag: {description: "release tag of lmgos1", default: "build-50"}
+permissions:
+  contents: write
+jobs:
+  ram:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 imagemagick >/dev/null
+      - name: Download the build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "${{ inputs.tag || 'build-50' }}" -R "${{ github.repository }}" -p 'LMG-OS-amd64.iso' -O test.iso
+      - name: Boot and measure
+        run: ISO_NAME="LMG-OS ${{ inputs.tag || 'build-50' }}" python3 tools/ram_measure.py test.iso lmg out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ram-result
+          path: out
+      - name: Publish results to branch ram-lmg
+        if: always()
+        run: |
+          cd out && git init -q -b r && git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add . && git commit -q -m "ram ${{ inputs.tag || 'build-50' }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" r:ram-lmg

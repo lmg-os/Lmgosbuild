@@ -1,0 +1,5 @@
+[Unit]
+Description=LMG OS: USB drive check results (quits when there is nothing to show)
+[Service]
+ExecStart=/usr/lib/lmg/bin/lmg-usb-ui
+Restart=no

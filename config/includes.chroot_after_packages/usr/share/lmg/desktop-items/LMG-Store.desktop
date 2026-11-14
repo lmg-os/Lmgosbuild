@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=LMG Store
+Name[fa]=فروشگاه LMG
+GenericName=App Store
+Comment=Find, install and remove apps and games
+Comment[fa]=پیدا کردن، نصب و حذف برنامه و بازی
+Exec=lmg-store
+Icon=lmg-store
+Terminal=false
+Categories=System;PackageManager;
+Keywords=store;apps;games;install;flatpak;software;فروشگاه;برنامه;
+StartupWMClass=lmg-store

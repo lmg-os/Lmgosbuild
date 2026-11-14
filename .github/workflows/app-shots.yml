@@ -1,0 +1,123 @@
+name: Screenshots of every LMG app (real theme)
+on:
+  workflow_dispatch:
+  push:
+    branches: [next]
+    paths: ['.github/workflows/app-shots.yml']
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run every app under a virtual screen
+        run: |
+          mkdir -p out
+          cat > run.sh <<'EOS'
+          set -u
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq picom xvfb xfwm4 xfce4-panel xfce4-whiskermenu-plugin xfce4-terminal thunar imagemagick dbus-x11 python3-gi gir1.2-gtk-3.0 gir1.2-webkit2-4.1 python3-cairo python3-psutil fonts-roboto fonts-vazirmatn fonts-dejavu-core adwaita-icon-theme papirus-icon-theme ca-certificates xdotool x11-xserver-utils xfce4-pulseaudio-plugin xfdesktop4 xfconf mousepad >/dev/null 2>&1
+          cp -a /work/config/includes.chroot_after_packages/usr/. /usr/
+          cp -a /work/config/includes.chroot_after_packages/etc/. /etc/
+          mkdir -p /root/.config/gtk-3.0 /root/.config/lmg
+          printf '[Settings]\ngtk-theme-name=LMG-Neon\ngtk-icon-theme-name=LMG-Neon\ngtk-font-name=Roboto 10\n' > /root/.config/gtk-3.0/settings.ini
+          export GTK_THEME=LMG-Neon LMG_USER_HOME=/root
+          L=/usr/lib/lmg
+          shot() {  # name, command...
+            n=$1; shift
+            xvfb-run -a -s "-screen 0 1366x768x24" bash -c '
+              xfwm4 --compositor=off >/dev/null 2>&1 & sleep 1
+              n='"$n"'; shift
+              '"$*"' >/tmp/app-'"$n"'.log 2>&1 &
+              sleep 7; import -window root /work/out/'"$n"'.png; kill %2 2>/dev/null; true'
+            echo "$n: $(ls -s /work/out/$n.png 2>/dev/null | cut -d' ' -f1) KB"
+          }
+          for m in welcome update upgrade ram taskmgr hardware test disk gaming; do shot cp-$m python3 $L/control_panel.py $m; done
+          for a in about display appearance taskbar desktop windows sidebar power startup keyboard tools; do shot settings-$a python3 $L/lmg_settings.py $a; done
+          shot packages python3 $L/lmg_packages.py
+          shot services python3 $L/lmg_services.py
+          shot tutorial python3 $L/tutorial.py
+          shot oobe python3 $L/oobe.py
+          shot language python3 $L/language_popup.py
+          shot connector python3 $L/lmg_connector.py
+          shot installer python3 $L/lmg_installer.py --fresh
+          for n in 0 1 2; do shot setup-$n python3 $L/lmg_installer.py --preview-setup $n; done
+          shot walls python3 $L/lmg_walls.py
+          shot splash python3 $L/welcome_splash.py Nikan
+          shot update-view python3 $L/update_view.py
+          shot usbguard python3 $L/usbguard.py
+          # Persian
+          echo '{"language":"fa"}' > /root/.config/lmg/settings.json
+          shot fa-cp-welcome python3 $L/control_panel.py welcome
+          shot fa-cp-update python3 $L/control_panel.py update
+          shot fa-settings-appearance python3 $L/lmg_settings.py appearance
+          shot fa-packages python3 $L/lmg_packages.py
+          rm /root/.config/lmg/settings.json
+          # the sidebar, pinned
+          echo '{"sidebar_pinned":true}' > /root/.config/lmg/settings.json
+          shot sidebar python3 $L/sidebar.py
+          rm /root/.config/lmg/settings.json
+          # the real desktop: wallpaper, panel, start menu, file manager, terminal
+          mkdir -p /root/Desktop; cp -a /etc/skel/. /root/ 2>/dev/null
+          xvfb-run -a -s "-screen 0 1366x768x24" dbus-run-session -- bash -c '
+            xfconfd >/dev/null 2>&1 & sleep 1
+            xfwm4 --compositor=off >/dev/null 2>&1 &
+            xfdesktop >/dev/null 2>&1 &
+            xfce4-panel >/dev/null 2>&1 &
+            sleep 10; import -window root /work/out/desktop.png
+            xfce4-popup-whiskermenu >/dev/null 2>&1; sleep 4; import -window root /work/out/startmenu.png
+            xdotool key Escape; sleep 1
+            xfce4-terminal >/dev/null 2>&1 & sleep 5; import -window root /work/out/terminal.png
+            thunar >/dev/null 2>&1 & sleep 5; import -window root /work/out/files.png
+            python3 /usr/lib/lmg/control_panel.py welcome >/dev/null 2>&1 & sleep 6; import -window root /work/out/desktop-with-panel.png
+          ' > /work/out/desktop.log 2>&1
+          # RAM of each always-running piece (PSS = what it really costs, shared libraries counted fairly)
+          xvfb-run -a -s "-screen 0 1366x768x24" dbus-run-session -- bash -c '
+            pss() { awk "/^Pss:/{s+=\$2} END{printf \"%.1f MB\", s/1024}" /proc/$1/smaps_rollup 2>/dev/null; }
+            xfconfd >/dev/null 2>&1 & xfwm4 --compositor=off >/dev/null 2>&1 & xfdesktop >/dev/null 2>&1 & xfce4-panel >/dev/null 2>&1 &
+            sleep 8
+            echo "== baseline (XFCE)" > /work/out/ram.txt
+            for n in xfwm4 xfdesktop xfce4-panel xfconfd; do for p in $(pgrep -x $n | head -1); do echo "$n $(pss $p)" >> /work/out/ram.txt; done; done
+            for m in sidebar.py desktop_sync.py desktop_layer.py; do
+              python3 /usr/lib/lmg/$m >/dev/null 2>&1 & P=$!; sleep 1.6; echo "$m $(pss $P)" >> /work/out/ram.txt; kill $P 2>/dev/null
+            done
+            python3 /usr/lib/lmg/bin/lmg-sound-daemon >/dev/null 2>&1 & P=$!; sleep 3; echo "lmg-sound-daemon $(pss $P)" >> /work/out/ram.txt; kill $P 2>/dev/null
+            python3 /usr/lib/lmg/control_panel.py welcome >/dev/null 2>&1 & P=$!; sleep 6; echo "control_panel (open) $(pss $P)" >> /work/out/ram.txt; kill $P
+            # merged: desktop layer + sidebar in one process (needs a compositor)
+            picom --backend xrender --config /dev/null >/dev/null 2>&1 & sleep 3
+            python3 /usr/lib/lmg/desktop_layer.py >/work/out/layer.log 2>&1 & LP=$!; sleep 3
+            python3 /usr/lib/lmg/sidebar.py >/work/out/sidebar2.log 2>&1 & SP=$!; sleep 10
+            echo "== merged" >> /work/out/ram.txt
+            echo "layer+sidebar (one process) $(pss $LP)" >> /work/out/ram.txt
+            echo "standalone sidebar still running: $(kill -0 $SP 2>/dev/null && echo YES-DUPLICATE || echo no)" >> /work/out/ram.txt
+            echo "sidebar processes: $(pgrep -fc "lmg/sidebar.py")  layer processes: $(pgrep -fc "lmg/desktop_layer.py")" >> /work/out/ram.txt
+            /usr/local/bin/lmg-session-setup >/work/out/session-setup.log 2>&1; sleep 4
+            import -window root /work/out/merged-desktop.png
+            xdotool mousemove 1365 380; sleep 3; import -window root /work/out/sidebar-open.png
+            xdotool mousemove 600 300; sleep 2
+            # taskbar auto-hide, as the Settings page sets it, then a panel restart (= what a reboot does)
+            echo "position before: $(xfconf-query -c xfce4-panel -p /panels/panel-1/position 2>&1)" >> /work/out/autohide.txt
+            xfconf-query -c xfce4-panel -p /panels/panel-1/autohide-behavior -n -t uint -s 2
+            pkill -x xfce4-panel; sleep 2; (setsid xfce4-panel >/dev/null 2>&1 &); sleep 8
+            echo "position after restart: $(xfconf-query -c xfce4-panel -p /panels/panel-1/position 2>&1)" >> /work/out/autohide.txt
+            for w in $(xdotool search --class xfce4-panel 2>/dev/null); do echo "win $w $(xdotool getwindowgeometry $w | tr '\n' ' ')" >> /work/out/autohide.txt; done
+            xdotool mousemove 600 300; sleep 2; import -window root /work/out/autohide-1-after-restart.png
+            xdotool mousemove 600 765; sleep 3; import -window root /work/out/autohide-2-mouse-bottom.png
+            xdotool mousemove 600 300; sleep 2; xdotool mousemove 600 1; sleep 3; import -window root /work/out/autohide-3-mouse-top.png
+          ' > /work/out/ram.log 2>&1
+          # the store (mock catalogue)
+          cd /work; apt-get install -y -qq git >/dev/null 2>&1
+          STORE_LANG=en xvfb-run -a -s "-screen 0 1280x800x24" python3 tests/smoke_store.py /work/out > /work/out/store.log 2>&1
+          for f in /tmp/app-*.log; do echo "== $f"; tail -3 $f; done > /work/out/logs.txt
+          chmod -R a+r /work/out
+          EOS
+          docker run --rm -v "$PWD":/work -w /work debian:trixie bash /work/run.sh 2>&1 | tail -40
+      - name: Publish
+        if: always()
+        run: |
+          mkdir -p /tmp/pub && cp out/* /tmp/pub/ 2>/dev/null || true
+          cd /tmp/pub && git init -q -b r && git config user.name lmg-ci && git config user.email ci@users.noreply.github.com
+          git add . && git commit -q -m "app screenshots ${{ github.run_number }}" || true
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" r:app-shots || true

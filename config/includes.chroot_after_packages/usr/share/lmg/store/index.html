@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>LMG Store</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Exo;src:url(/f/Exo2.ttf);font-weight:100 900}
+@font-face{font-family:Vaz;src:url(/f/Vazirmatn.ttf);font-weight:100 900}
+:root{--bg:#050a16;--bg2:#0a1428;--card:rgba(18,34,64,.55);--line:rgba(60,150,255,.22);--neon:#1ec8ff;--neon2:#2f7bff;--tx:#e8f2ff;--mut:#8fa6c6;--ok:#2fe08b;--r:18px}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--tx);font-family:Exo,Vaz,"DejaVu Sans",sans-serif;overflow:hidden}
+body.fa{font-family:Vaz,Exo,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#app{display:grid;grid-template-columns:230px minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:100%;overflow:hidden}
+body.fa #app{grid-template-columns:minmax(0,1fr) 230px}body.fa #side{order:2;border-left:1px solid var(--line);border-right:0}body.fa #main{order:1}
+#side{background:linear-gradient(180deg,#071127,#050a16);border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:4px;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 16px;font-weight:700;font-size:19px;letter-spacing:.3px}
+.brand img{width:34px;height:34px;filter:drop-shadow(0 0 8px rgba(30,200,255,.6))}
+.brand span{background:linear-gradient(90deg,#fff,var(--neon));-webkit-background-clip:text;color:transparent}
+.nav{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:12px;color:var(--mut);font-size:14.5px;transition:.18s;text-align:start}
+.nav:hover{background:rgba(40,120,255,.12);color:var(--tx)}
+.nav.on{background:linear-gradient(90deg,rgba(30,200,255,.22),rgba(47,123,255,.12));color:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+.nav i{width:20px;height:20px;display:inline-block;flex:none}
+.sep{height:1px;background:var(--line);margin:10px 6px}
+.lbl{font-size:11px;text-transform:uppercase;letter-spacing:1.4px;color:#5d7599;padding:8px 12px 4px}
+#main{display:flex;flex-direction:column;min-width:0;min-height:0;height:100%;overflow:hidden}
+#top{display:flex;gap:12px;align-items:center;padding:14px 26px;border-bottom:1px solid var(--line);background:rgba(5,10,22,.7);backdrop-filter:blur(8px)}
+#q{flex:1;max-width:560px;background:rgba(20,40,76,.6);border:1px solid var(--line);border-radius:14px;padding:11px 16px 11px 42px;color:var(--tx);font:inherit;outline:0;transition:.2s;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%238fa6c6' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='9' cy='9' r='6'/%3E%3Cpath d='M14 14l4 4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:13px center}
+body.fa #q{padding:11px 42px 11px 16px;background-position:calc(100% - 13px) center}
+#q:focus{border-color:var(--neon);box-shadow:0 0 0 3px rgba(30,200,255,.15)}
+#back{display:none;width:38px;height:38px;border-radius:50%;background:rgba(40,120,255,.14);align-items:center;justify-content:center}
+#back.show{display:flex}#back:hover{background:rgba(40,120,255,.3)}
+body.fa #back svg{transform:scaleX(-1)}
+#view{flex:1 1 0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overflow-x:hidden;padding:24px 28px 60px}
+#view::-webkit-scrollbar,.row::-webkit-scrollbar,.shots::-webkit-scrollbar{width:9px;height:9px}
+#view::-webkit-scrollbar-thumb,.row::-webkit-scrollbar-thumb,.shots::-webkit-scrollbar-thumb{background:rgba(60,150,255,.35);border-radius:9px}
+h2{font-size:21px;font-weight:700;margin:30px 0 14px;display:flex;align-items:center;justify-content:space-between}
+h2 small{font-size:13px;color:var(--neon);font-weight:500;cursor:pointer}
+/* hero */
+.hero{position:relative;height:300px;border-radius:24px;overflow:hidden;border:1px solid var(--line);box-shadow:0 10px 40px rgba(0,30,90,.5)}
+.slide{position:absolute;inset:0;opacity:0;transition:opacity .7s;display:flex;align-items:flex-end;pointer-events:none}
+.slide.on{opacity:1;pointer-events:auto}
+.slide .bg{position:absolute;inset:0;background-size:cover;background-position:center top;transform:scale(1.04);transition:transform 6s linear}
+.slide.on .bg{transform:scale(1.12)}
+.slide::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(5,10,22,.96) 0%,rgba(5,10,22,.55) 55%,rgba(5,10,22,.15) 100%)}
+.slide .in{position:relative;z-index:2;display:flex;gap:18px;align-items:center;padding:26px 30px;width:100%}
+.slide img.ic{width:88px;height:88px;border-radius:20px;box-shadow:0 6px 24px rgba(0,0,0,.6)}
+.slide h1{font-size:30px}.slide p{color:#c3d6f2;margin-top:4px;max-width:520px}
+.dots{position:absolute;z-index:3;bottom:14px;inset-inline-end:22px;display:flex;gap:7px}
+.dots b{width:8px;height:8px;border-radius:9px;background:rgba(255,255,255,.35);cursor:pointer;transition:.3s}.dots b.on{width:24px;background:var(--neon)}
+/* cards */
+.row{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{flex:none;width:262px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:11px;cursor:pointer;transition:.2s;position:relative;overflow:hidden}
+.grid .card{width:auto}
+.card:hover{transform:translateY(-3px);border-color:rgba(30,200,255,.6);box-shadow:0 8px 28px rgba(0,70,200,.3)}
+.card .top{display:flex;gap:13px;align-items:center}
+.ic{object-fit:contain;background:rgba(255,255,255,.05);border-radius:16px}
+.card .ic{width:64px;height:64px;flex:none}
+.tile{width:64px;height:64px;border-radius:16px;flex:none;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--c1),var(--c2))}
+.card h3{font-size:15.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .tx{min-width:0;flex:1}.card small{color:var(--mut);font-size:12px;display:block;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card p{color:#b7c9e6;font-size:13px;line-height:1.5;height:39px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.btn{padding:8px 20px;border-radius:999px;font-weight:600;font-size:13.5px;background:linear-gradient(90deg,var(--neon2),var(--neon));color:#02101f;transition:.2s;white-space:nowrap}
+.btn:hover{filter:brightness(1.15);box-shadow:0 0 18px rgba(30,200,255,.5)}
+.btn.ghost{background:rgba(40,120,255,.16);color:var(--tx);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.red{background:rgba(255,80,100,.15);color:#ff8a98;box-shadow:inset 0 0 0 1px rgba(255,90,110,.4)}
+.btn.lg{padding:12px 34px;font-size:16px}
+.act{display:flex;gap:8px;align-items:center;min-height:36px}
+.prog{flex:1;height:8px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden;position:relative;min-width:80px}
+.prog i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--neon2),var(--neon));border-radius:9px;transition:width .4s}
+body.fa .prog i{inset:0 0 0 auto}
+.pct{font-size:12px;color:var(--mut);min-width:34px;text-align:end}
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.cat{padding:18px;border-radius:16px;font-weight:600;text-align:start;background:linear-gradient(135deg,var(--c1),var(--c2));color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.35);transition:.2s;height:78px;display:flex;align-items:flex-end}
+.cat:hover{transform:translateY(-3px) scale(1.02)}
+/* detail */
+.dh{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.dh .ic,.dh .tile{width:128px;height:128px;border-radius:30px;font-size:56px;box-shadow:0 10px 36px rgba(0,0,0,.5)}
+.dh h1{font-size:32px}.dh .sub{color:var(--mut);margin-top:3px}.dh .sum{margin:8px 0 14px;color:#c3d6f2;font-size:16px;max-width:640px}
+.stats{display:flex;gap:0;margin:26px 0;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;flex-wrap:wrap}
+.stats div{flex:1;min-width:130px;padding:16px 20px;text-align:center;border-inline-end:1px solid var(--line)}.stats div:last-child{border:0}
+.stats b{display:block;font-size:18px}.stats span{font-size:12px;color:var(--mut)}
+.shots{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 16px}
+.shots img{height:300px;border-radius:14px;border:1px solid var(--line);cursor:zoom-in;flex:none;background:#0a1428;transition:.2s}
+.shots img:hover{transform:scale(1.02);border-color:var(--neon)}
+.desc{line-height:1.85;color:#c9d9f1;max-width:820px;font-size:15px}.desc p{margin-bottom:12px}.desc ul,.desc ol{margin:0 22px 12px}
+.info{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:2px 28px;max-width:860px;margin-top:6px}
+.info div{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}.info span{color:var(--mut)}
+#lb{position:fixed;inset:0;background:rgba(2,6,14,.92);display:none;align-items:center;justify-content:center;z-index:50;cursor:zoom-out}
+#lb.on{display:flex}#lb img{max-width:92%;max-height:92%;border-radius:12px;box-shadow:0 0 60px rgba(30,200,255,.3)}
+#pick{position:fixed;inset:0;z-index:80;background:radial-gradient(ellipse at 50% 30%,#0b2a5e,#050a16 70%);display:none;align-items:center;justify-content:center;text-align:center}#pick.on{display:flex;animation:fi .5s}
+.pk img{width:96px;filter:drop-shadow(0 0 20px rgba(30,200,255,.7))}.pk h1{font-size:38px;margin:10px 0 8px}.pk p{color:#b7c9e6;font-size:18px;line-height:1.9;margin-bottom:26px}.pb{display:flex;gap:16px;justify-content:center}.pb .btn{min-width:150px}
+#lgb{margin-inline-start:auto;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:13px;color:var(--mut)}#lgb:hover{color:#fff;border-color:var(--neon)}
+#toast{position:fixed;bottom:26px;left:50%;transform:translate(-50%,40px);opacity:0;background:rgba(10,28,60,.96);border:1px solid var(--neon);padding:12px 22px;border-radius:14px;z-index:60;transition:.35s;box-shadow:0 0 30px rgba(30,200,255,.3)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.sk{background:linear-gradient(90deg,rgba(255,255,255,.04),rgba(255,255,255,.12),rgba(255,255,255,.04));background-size:200% 100%;animation:sh 1.3s infinite;border-radius:var(--r);height:148px;flex:none;width:262px}
+@keyframes sh{to{background-position:-200% 0}}
+.empty{text-align:center;color:var(--mut);padding:70px 20px}.empty .btn{margin-top:16px}
+.fade{animation:fi .35s}@keyframes fi{from{opacity:0;transform:translateY(8px)}}
+</style></head>
+<body>
+<div id="app">
+ <nav id="side"><div class="brand"><img src="/logo.png" alt=""><span>LMG Store</span></div><div id="nav"></div></nav>
+ <div id="main">
+  <div id="top"><button id="back" aria-label="back"><svg width="20" height="20" fill="none" stroke="#cfe6ff" stroke-width="2.2" stroke-linecap="round"><path d="M12 4l-6 6 6 6"/></svg></button><input id="q" autocomplete="off"><button id="lgb" aria-label="language">EN | فا</button></div>
+  <div id="view"></div>
+ </div>
+</div>
+<div id="pick"><div class="pk"><img src="/logo.png" alt=""><h1>LMG Store</h1><p>Choose your language<br>زبان خود را انتخاب کنید</p><div class="pb"><button class="btn lg" data-l="en">English</button><button class="btn lg" data-l="fa">فارسی</button></div></div></div>
+<div id="lb"><img alt=""></div><div id="toast"></div>
+<script>
+const TOKEN="__TOKEN__";
+const TX={en:{home:"Home",installed:"Installed",windows:"Windows apps",cats:"Categories",search:"Search apps, games and tools…",trending:"Trending now",popular:"Most popular",recent:"Recently updated",get:"Get",open:"Open",remove:"Remove",
+ view:"View",more:"Load more",dl:"Download",size:"Installed size",version:"Version",license:"License",dev:"Developer",site:"Website",source:"Source",updated:"Updated",shots:"Screenshots",about:"About this app",
+ details:"Details",installing:"Installing…",removing:"Removing…",done:"Installed. A shortcut was added to your desktop.",gone:"Removed.",failed:"It did not work. Check your internet connection and try again.",
+ offline:"Can't reach the store",offline2:"Check your internet connection.",retry:"Try again",none:"Nothing here yet.",noinst:"Apps you install from the store show up here.",results:"Results",
+ flat:"Flathub",apt:"Debian",wsub:"Windows programs run through Wine. Download the installer from the official site, then open it with LMG Wine.",dlsite:"Official site",all:"All"},
+ fa:{home:"خانه",installed:"نصب‌شده‌ها",windows:"برنامه‌های ویندوز",cats:"دسته‌ها",search:"جست‌وجوی برنامه، بازی و ابزار…",trending:"پرطرفدار این روزها",popular:"محبوب‌ترین‌ها",recent:"تازه به‌روز شده",get:"دریافت",open:"باز کردن",remove:"حذف",
+ view:"مشاهده",more:"بیشتر",dl:"حجم دانلود",size:"حجم نصب",version:"نسخه",license:"مجوز",dev:"سازنده",site:"وب‌سایت",source:"منبع",updated:"به‌روزرسانی",shots:"تصاویر برنامه",about:"دربارهٔ برنامه",
+ details:"اطلاعات",installing:"در حال نصب…",removing:"در حال حذف…",done:"نصب شد. میان‌بر برنامه روی دسکتاپ گذاشته شد.",gone:"حذف شد.",failed:"انجام نشد. اینترنت را بررسی کن و دوباره امتحان کن.",
+ offline:"به فروشگاه وصل نمی‌شوم",offline2:"اتصال اینترنت را بررسی کن.",retry:"تلاش دوباره",none:"چیزی نیست.",noinst:"برنامه‌هایی که از فروشگاه نصب کنی اینجا دیده می‌شوند.",results:"نتایج",
+ flat:"فلت‌هاب",apt:"دبیان",wsub:"برنامه‌های ویندوز با Wine اجرا می‌شوند. نصب‌کننده را از سایت رسمی بگیر و با LMG Wine باز کن.",dlsite:"سایت رسمی",all:"همه"}};
+const CATFA={AudioVideo:"صدا و تصویر",Development:"برنامه‌نویسی",Education:"آموزش",Game:"بازی‌ها",Graphics:"گرافیک",Network:"اینترنت",Office:"اداری",Science:"علمی",System:"سیستم",Utility:"ابزارها"};
+const CATEN={AudioVideo:"Audio & Video",Development:"Development",Education:"Education",Game:"Games",Graphics:"Graphics",Network:"Internet",Office:"Office",Science:"Science",System:"System",Utility:"Utilities"};
+const GRAD=[["#1e5bff","#1ec8ff"],["#7b3dff","#c04dff"],["#00a37a","#2fe0a0"],["#ff6a3d","#ffb02e"],["#e03d7a","#ff7a9c"],["#2b6cb0","#63b3ed"],["#0f9bb5","#3ed1c0"],["#5a4bda","#8f7bff"],["#c2410c","#f59e0b"],["#0e7490","#22d3ee"]];
+let L="en",jobs={},nav=[],cur={},hist=[];
+const $=s=>document.querySelector(s), t=k=>TX[L][k]||k;
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const key=a=>a.src+":"+a.id;
+async function api(p,body){try{const r=await fetch(p,body===undefined?{}:{method:"POST",headers:{"X-Token":TOKEN,"Content-Type":"application/json"},body:JSON.stringify(body)});if(!r.ok)throw 0;return await r.json()}catch(e){return null}}
+function gradFor(s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return GRAD[h%GRAD.length]}
+function tile(a,cls){const g=gradFor(a.name||a.id),l=((a.name||"?").match(/[A-Za-z0-9؀-ۿ]/)||["?"])[0].toUpperCase();return `<div class="tile ${cls||""}" style="--c1:${g[0]};--c2:${g[1]}">${esc(l)}</div>`}
+function icon(a,cls){if(!a.icon)return tile(a,cls);return `<img class="ic ${cls||""}" loading="lazy" src="/img?u=${encodeURIComponent(a.icon)}" onerror="this.outerHTML=window.tileHTML(this.dataset.n,this.dataset.i,this.className)" data-n="${esc(a.name)}" data-i="${esc(a.id)}" alt="">`}
+window.tileHTML=(n,i,c)=>tile({name:n,id:i},c.replace("ic",""));
+function toast(m){const e=$("#toast");e.textContent=m;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),3600)}
+const IC={home:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',inst:'<path d="M12 3v12m0 0l-4-4m4 4l4-4M4 20h16"/>',win:'<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8"/>',
+ AudioVideo:'<path d="M9 18V6l10-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/>',Development:'<path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/>',Education:'<path d="M2 9l10-5 10 5-10 5zM6 12v5c3 2 9 2 12 0v-5"/>',
+ Game:'<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5M16 11h.01M18 14h.01"/>',Graphics:'<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/>',Network:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+ Office:'<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/>',Science:'<path d="M9 3h6M10 3v6l-6 10a2 2 0 002 3h12a2 2 0 002-3l-6-10V3"/>',System:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',Utility:'<path d="M14 6a4 4 0 105 5l-9 9-3-3 9-9"/>'};
+const ico=n=>`<i><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[n]||""}</svg></i>`;
+function buildNav(){const n=$("#nav");const cats=["AudioVideo","Development","Education","Game","Graphics","Network","Office","Science","System","Utility"];
+ n.innerHTML=`<button class="nav" data-go="home">${ico("home")}${t("home")}</button><button class="nav" data-go="installed">${ico("inst")}${t("installed")}</button><button class="nav" data-go="windows">${ico("win")}${t("windows")}</button><div class="sep"></div><div class="lbl">${t("cats")}</div>`+
+ cats.map(c=>`<button class="nav" data-go="cat:${c}">${ico(c)}${L=="fa"?CATFA[c]:CATEN[c]}</button>`).join("");
+ n.querySelectorAll(".nav").forEach(b=>b.onclick=()=>go(b.dataset.go))}
+function mark(id){document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("on",b.dataset.go==id))}
+/* ---- actions */
+function actHTML(a){const k=key(a),j=jobs[k];
+ if(a.src=="windows")return `<div class="act"><button class="btn" data-site="${esc(a.site)}">${t("dlsite")}</button></div>`;
+ if(j&&j.state=="running")return `<div class="act" data-k="${esc(k)}"><div class="prog"><i style="width:${Math.max(4,j.pct)}%"></i></div><span class="pct">${j.pct}%</span></div>`;
+ if(a.installed)return `<div class="act"><button class="btn" data-open="${esc(k)}">${t("open")}</button><button class="btn red" data-rm="${esc(k)}">${t("remove")}</button></div>`;
+ return `<div class="act"><button class="btn" data-get="${esc(k)}">${t("get")}</button></div>`}
+let reg={};
+function card(a){reg[key(a)]=a;return `<div class="card fade" data-card="${esc(key(a))}"><div class="top">${icon(a)}<div class="tx"><h3 dir="auto">${esc(a.name)}</h3><small dir="auto">${esc(a.dev||(a.cats&&a.cats[0]?(L=="fa"?CATFA[cap(a.cats[0])]:CATEN[cap(a.cats[0])])||"":"")||(a.src=="apt"?t("apt"):""))}</small></div></div><p dir="auto">${esc(a.summary)}</p>${actHTML(a)}</div>`}
+function cap(c){if(!c)return"";const m={audiovideo:"AudioVideo",development:"Development",education:"Education",game:"Game",graphics:"Graphics",network:"Network",office:"Office",science:"Science",system:"System",utility:"Utility"};return m[String(c).toLowerCase()]||c}
+function wire(root){
+ root.querySelectorAll("[data-card]").forEach(c=>c.onclick=e=>{if(e.target.closest("button"))return;const a=reg[c.dataset.card];if(a)go("app:"+a.src+":"+a.id)});
+ root.querySelectorAll("[data-get]").forEach(b=>b.onclick=e=>{e.stopPropagation();doInstall(reg[b.dataset.get]||cur.app)});
+ root.querySelectorAll("[data-rm]").forEach(b=>b.onclick=e=>{e.stopPropagation();doRemove(reg[b.dataset.rm]||cur.app)});
+ root.querySelectorAll("[data-open]").forEach(b=>b.onclick=e=>{e.stopPropagation();const a=reg[b.dataset.open]||cur.app;api("/api/launch",{src:a.src,id:a.id})});
+ root.querySelectorAll("[data-site]").forEach(b=>b.onclick=e=>{e.stopPropagation();api("/api/open",{url:b.dataset.site})})}
+async function doInstall(a){const r=await api("/api/install",{src:a.src,id:a.id,name:a.name,icon:a.icon,summary:a.summary});if(!r||!r.ok){toast(t("failed"));return}track(a,r.job,"install")}
+async function doRemove(a){const r=await api("/api/remove",{src:a.src,id:a.id});if(!r||!r.ok){toast(t("failed"));return}track(a,r.job,"remove")}
+function track(a,jid,kind){const k=key(a);jobs[k]={state:"running",pct:3,job:jid,kind};refreshActs();
+ const iv=setInterval(async()=>{const j=await api("/api/job?id="+encodeURIComponent(jid));if(!j)return;jobs[k].pct=j.pct;
+  if(j.state=="running"){refreshActs();return}
+  clearInterval(iv);delete jobs[k];
+  if(j.ok){a.installed=kind=="install";toast(kind=="install"?t("done"):t("gone"))}else toast(t("failed"));
+  refreshActs(true)},700)}
+function refreshActs(full){document.querySelectorAll("[data-card]").forEach(c=>{const a=reg[c.dataset.card];if(!a)return;const o=c.querySelector(".act"),n=document.createElement("div");n.innerHTML=actHTML(a);o.replaceWith(n.firstChild);wire(c)});
+ const d=$("#dact");if(d&&cur.app){d.innerHTML=actHTML(cur.app);wire(d)}
+ if(full&&cur.view=="installed")go("installed",true)}
+/* ---- views */
+function set(h){const v=$("#view");v.innerHTML=h;v.scrollTop=0;wire(v);return v}
+const skel=n=>`<div class="row">${'<div class="sk"></div>'.repeat(n)}</div>`;
+function offline(){set(`<div class="empty"><h2 style="justify-content:center">${t("offline")}</h2><p>${t("offline2")}</p><button class="btn" id="rt">${t("retry")}</button></div>`);$("#rt").onclick=()=>go(cur.view,true)}
+let heroT=0;
+async function home(){set(`<div class="hero" style="background:#0a1428"></div><h2>${t("trending")}</h2>${skel(5)}`);
+ const d=await api("/api/home");if(!d||!d.popular||!d.popular.length)return offline();
+ const slides=d.featured.map((f,i)=>{reg[key(f)]=f;f.installed=!!f.installed;return `<div class="slide ${i?"":"on"}" data-go="app:flatpak:${esc(f.id)}"><div class="bg" style="background-image:url('/img?u=${encodeURIComponent(f.shots[0].src)}')"></div><div class="in">${icon(f)}<div style="flex:1"><h1 dir="auto">${esc(f.name)}</h1><p dir="auto">${esc(f.summary)}</p></div><button class="btn lg" data-hero="${i}">${t("view")}</button></div></div>`}).join("");
+ const row=(ti,l)=>`<h2>${ti}</h2><div class="row">${l.map(card).join("")}</div>`;
+ const v=set(`<div class="hero">${slides}<div class="dots">${d.featured.map((_,i)=>`<b class="${i?"":"on"}"></b>`).join("")}</div></div>`+row(t("trending"),d.trending)+row(t("popular"),d.popular)+row(t("recent"),d.recent)+
+  `<h2>${t("cats")}</h2><div class="cats">${d.cats.map((c,i)=>`<button class="cat" style="--c1:${GRAD[i%10][0]};--c2:${GRAD[i%10][1]}" data-go="cat:${c.id}">${L=="fa"?c.fa:c.en}</button>`).join("")}</div>`);
+ v.querySelectorAll("[data-go]").forEach(e=>e.onclick=ev=>{go(e.dataset.go)});
+ let i=0;const sl=v.querySelectorAll(".slide"),dt=v.querySelectorAll(".dots b");clearInterval(heroT);
+ const show=n=>{i=n;sl.forEach((s,k)=>s.classList.toggle("on",k==n));dt.forEach((s,k)=>s.classList.toggle("on",k==n))};
+ dt.forEach((b,k)=>b.onclick=e=>{e.stopPropagation();show(k);clearInterval(heroT)});
+ heroT=setInterval(()=>{if(!document.body.contains(sl[0]))return clearInterval(heroT);show((i+1)%sl.length)},5200)}
+async function listView(cat,page,append){
+ if(!append)set(`<h2>${L=="fa"?CATFA[cat]:CATEN[cat]}</h2><div class="grid" id="g">${'<div class="sk" style="width:auto"></div>'.repeat(8)}</div>`);
+ const d=await api("/api/list?cat="+cat+"&kind=popular&page="+page);if(!d)return offline();
+ const g=$("#g");if(!append)g.innerHTML="";g.insertAdjacentHTML("beforeend",d.map(card).join(""));wire(g);
+ const old=$("#more");if(old)old.remove();
+ if(d.length>=24)g.insertAdjacentHTML("afterend",`<div class="empty" id="more" style="padding:20px"><button class="btn ghost" id="mb">${t("more")}</button></div>`),$("#mb").onclick=()=>listView(cat,page+1,true)}
+async function searchView(q){set(`<h2>${t("results")}</h2><div class="grid" id="g">${'<div class="sk" style="width:auto"></div>'.repeat(6)}</div>`);
+ const d=await api("/api/search?q="+encodeURIComponent(q));if(!d)return offline();if(cur.q!==q)return;
+ const g=$("#g");g.innerHTML=d.length?d.map(card).join(""):`<div class="empty" style="grid-column:1/-1">${t("none")}</div>`;wire(g)}
+async function installedView(){set(`<h2>${t("installed")}</h2><div class="grid" id="g"></div>`);const d=await api("/api/installed")||[];const g=$("#g");
+ g.innerHTML=d.length?d.map(a=>card(Object.assign(a,{installed:true,cats:[],dev:""}))).join(""):`<div class="empty" style="grid-column:1/-1"><p>${t("noinst")}</p></div>`;wire(g)}
+async function windowsView(){const d=await api("/api/windows")||[];set(`<h2>${t("windows")}</h2><p style="color:var(--mut);margin-bottom:16px;max-width:700px;line-height:1.7">${t("wsub")}</p><div class="grid" id="g">${d.map(card).join("")}</div>`)}
+async function appView(src,id){set(`<div class="dh"><div class="sk" style="width:128px;height:128px"></div></div>`);
+ const a=await api("/api/app?src="+src+"&id="+encodeURIComponent(id));if(!a)return offline();cur.app=a;reg[key(a)]=a;
+ const date=a.date?new Date(parseInt(a.date)*1000).toLocaleDateString(L=="fa"?"fa-IR":"en-GB"):"";
+ const st=[[a.download_h&&a.download?a.download_h:"—",t("dl")],[a.installed_h&&a.installed_size?a.installed_h:"—",t("size")],[a.version||"—",t("version")],[a.license||"—",t("license")]];
+ const info=[[t("dev"),a.dev],[t("source"),a.src=="apt"?t("apt"):t("flat")],[t("updated"),date],[t("site"),a.home?`<a href="#" data-site="${esc(a.home)}" style="color:var(--neon)">${esc(a.home.replace(/^https?:\/\//,"").slice(0,34))}</a>`:""]].filter(x=>x[1]);
+ const v=set(`<div class="dh fade">${icon(a)}<div><h1 dir="auto">${esc(a.name)}</h1><div class="sub" dir="auto">${esc(a.dev||"")}</div><div class="sum" dir="auto">${esc(a.summary)}</div><div id="dact">${actHTML(a)}</div></div></div>
+ <div class="stats">${st.map(s=>`<div><b dir="auto">${esc(s[0])}</b><span>${s[1]}</span></div>`).join("")}</div>
+ ${a.shots&&a.shots.length?`<h2>${t("shots")}</h2><div class="shots">${a.shots.map(s=>`<img loading="lazy" src="/img?u=${encodeURIComponent(s.src)}" alt="" data-full="${esc(s.src)}">`).join("")}</div>`:""}
+ <h2>${t("about")}</h2><div class="desc" dir="auto">${a.description||esc(a.summary)}</div>
+ <h2>${t("details")}</h2><div class="info">${info.map(i=>`<div><span>${i[0]}</span><b style="font-weight:500" dir="auto">${i[1]}</b></div>`).join("")}</div>`);
+ v.querySelectorAll("[data-full]").forEach(i=>i.onclick=()=>{$("#lb img").src="/img?u="+encodeURIComponent(i.dataset.full);$("#lb").classList.add("on")})}
+/* ---- routing */
+function go(to,same){if(!same&&cur.to&&cur.to!==to)hist.push(cur.to);cur.to=to;const p=to.split(":");cur.view=to;$("#back").classList.toggle("show",hist.length>0&&(p[0]=="app"));
+ const navId=p[0]=="app"?(hist.length?mark(hist[hist.length-1]):0):mark(to);
+ if(p[0]=="home")home();else if(p[0]=="cat")listView(p[1],1);else if(p[0]=="installed")installedView();else if(p[0]=="windows")windowsView();else if(p[0]=="app")appView(p[1],p.slice(2).join(":"));else if(p[0]=="q"){cur.q=p.slice(1).join(":");searchView(cur.q)}}
+$("#back").onclick=()=>{const b=hist.pop();if(b)go(b,true);$("#back").classList.toggle("show",hist.length>0&&cur.view.startsWith("app"))};
+let qt;$("#q").oninput=e=>{clearTimeout(qt);const v=e.target.value.trim();qt=setTimeout(()=>{if(v.length>1){if(!cur.view.startsWith("q:"))hist.push(cur.view);cur.view="q:"+v;cur.to="q:"+v;cur.q=v;mark("");searchView(v)}else if(!v&&cur.view.startsWith("q:")){hist=[];go("home",true)}},320)};
+$("#lb").onclick=()=>$("#lb").classList.remove("on");document.addEventListener("keydown",e=>{if(e.key=="Escape")$("#lb").classList.remove("on")});
+async function boot(){const i=await api("/api/info");L=(i&&i.lang=="fa")?"fa":"en";
+ const start=()=>{document.documentElement.lang=L;document.documentElement.dir=L=="fa"?"rtl":"ltr";document.body.classList.toggle("fa",L=="fa");$("#q").placeholder=t("search");buildNav();api("/api/ready",{});go("home",true)};
+ if(i&&i.asked===false){$("#pick").classList.add("on");document.querySelectorAll("#pick [data-l]").forEach(b=>b.onclick=async()=>{L=b.dataset.l;await api("/api/lang",{lang:L});$("#pick").classList.remove("on");start()})}
+ else start();
+ $("#lgb").onclick=async()=>{await api("/api/lang",{lang:L=="fa"?"en":"fa"});location.reload()}}
+boot();
+</script><script>
+/* scrolling that always works: mouse wheel, keys (some WebKit builds on old graphics ignore the wheel) */
+(function(){const v=document.getElementById("view");if(!v)return;
+v.addEventListener("wheel",e=>{if(e.ctrlKey)return;let dx=e.deltaX,dy=e.deltaY;if(e.deltaMode==1){dx*=40;dy*=40}else if(e.deltaMode==2){dx*=v.clientWidth;dy*=v.clientHeight}
+ const r=e.target.closest&&e.target.closest(".row,.shots");
+ if(r&&(Math.abs(dx)>Math.abs(dy)||e.shiftKey)&&r.scrollWidth>r.clientWidth){r.scrollLeft+=(e.shiftKey&&!dx?dy:dx);e.preventDefault();return}
+ if(dy&&v.scrollHeight>v.clientHeight){v.scrollTop+=dy;e.preventDefault()}},{passive:false});
+addEventListener("keydown",e=>{if(/INPUT|TEXTAREA/.test((e.target.tagName||"")))return;const m={ArrowDown:40,ArrowUp:-40,PageDown:v.clientHeight*.9,PageUp:-v.clientHeight*.9," ":v.clientHeight*.9};
+ if(e.key in m){v.scrollTop+=m[e.key];e.preventDefault()}else if(e.key=="Home"){v.scrollTop=0}else if(e.key=="End"){v.scrollTop=v.scrollHeight}});})();
+</script>
+</body></html>

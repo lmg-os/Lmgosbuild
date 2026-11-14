@@ -1,0 +1,26 @@
+name: Validate (branch next)
+
+on:
+  push:
+    branches: [next]
+
+permissions:
+  contents: write
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate (package names, syntax, tests, update viewer) in Debian trixie
+        run: |
+          mkdir -p out
+          docker run --rm -v "$PWD":/work -w /work debian:trixie bash ci/validate.sh 2>&1 | tee out/validate.log
+          test "${PIPESTATUS[0]}" -eq 0
+      - name: Publish validation log
+        if: always()
+        run: |
+          mkdir -p /tmp/logs && cp out/validate.log /tmp/logs/validate-next.txt 2>/dev/null || true; cp out/*.png /tmp/logs/ 2>/dev/null || true
+          cd /tmp/logs && git init -q -b r && git config user.name lmg-ci && git config user.email ci@users.noreply.github.com
+          git add . && git commit -q -m "validate next run ${{ github.run_number }}" || true
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" r:build-logs-next || true

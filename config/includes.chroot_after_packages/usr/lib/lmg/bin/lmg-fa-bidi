@@ -1,0 +1,100 @@
+#!/usr/bin/python3
+"""Persian + English in one sentence: a paragraph that STARTS with an English word is laid out left-to-right by GTK/Pango, so the Persian
+parts come out in the wrong order. This puts an invisible right-to-left mark (U+200F) in front of every Persian translation that starts
+with a Latin letter, in every installed Persian catalogue (all programs, system-wide). GTK catalogues also get default:RTL.
+Safe to run again: processed catalogues carry 'X-LMG-Bidi: 1' and are skipped.   lmg-fa-bidi [--quiet] [root]"""
+import glob, os, re, subprocess, sys, tempfile
+
+RLM = "‏"
+AR = re.compile("[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]")
+TAG = re.compile(r"<[^>]*>")
+GTK_DOMAINS = ("gtk30", "gtk20", "gtk40")
+
+
+def first_strong_latin(s):
+    """True when the first strong letter of s (ignoring markup, digits, punctuation, % placeholders) is a Latin one."""
+    s = re.sub(r"%\d*\$?[a-zA-Z]|%[a-z]|\{[^}]*\}|&[a-z]+;", "", TAG.sub("", s))
+    for ch in s:
+        if AR.match(ch): return False
+        if ch.isascii() and ch.isalpha(): return True
+    return False
+
+
+def unq(piece):
+    return piece.encode().decode("unicode_escape").encode("latin1").decode("utf-8", "replace") if "\\" in piece else piece
+
+
+def fix_po(text, domain=""):
+    """text = output of msgunfmt. Returns the new PO text (and whether anything changed)."""
+    out, lines, i, changed = [], text.split("\n"), 0, False
+    have_dir = False
+    while i < len(lines):
+        ln = lines[i]
+        m = re.match(r'^(msgstr(?:\[\d+\])?) (".*")$', ln)
+        if not m:
+            if ln.startswith('msgid "default:'): have_dir = True
+            out.append(ln); i += 1; continue
+        key, first = m.group(1), m.group(2)
+        pieces = [first]; j = i + 1
+        while j < len(lines) and lines[j].startswith('"'): pieces.append(lines[j]); j += 1
+        # which msgid are we in? look back for the last msgid line
+        k = len(out) - 1; mid = ""
+        while k >= 0 and not out[k].startswith("msgid "): k -= 1
+        if k >= 0:
+            mm = re.match(r'^msgid (".*")$', out[k]); mid = mm.group(1) if mm else ""
+            n = k + 1
+            while n < len(out) and out[n].startswith('"') and False: n += 1
+        body = "".join(p[1:-1] for p in pieces)
+        plain = body.replace('\\"', '"').replace("\\n", "\n").replace("\\t", "\t")
+        if mid == '""' and key == "msgstr":                                  # header entry: add the marker
+            if "X-LMG-Bidi" not in body:
+                pieces = pieces + ['"X-LMG-Bidi: 1\\n"']; changed = True
+            out.extend([f"{key} {pieces[0]}"] + pieces[1:]); i = j; continue
+        if domain in GTK_DOMAINS and mid == '"default:LTR"':
+            out.append(f'{key} "default:RTL"'); changed = True; i = j; continue
+        if plain and AR.search(plain) and first_strong_latin(plain) and not plain.startswith(RLM):
+            p0 = pieces[0]
+            if p0 == '""' and len(pieces) > 1: pieces[1] = '"' + RLM + pieces[1][1:]
+            else: pieces[0] = '"' + RLM + p0[1:]
+            changed = True
+        out.extend([f"{key} {pieces[0]}"] + pieces[1:]); i = j
+    res = "\n".join(out)
+    if domain in GTK_DOMAINS and 'msgid "default:LTR"' not in res and "default:RTL" not in res:
+        res += '\n\nmsgid "default:LTR"\nmsgstr "default:RTL"\n'; changed = True
+    return res, changed
+
+
+def process(mo, quiet=False):
+    raw = open(mo, "rb").read()
+    if b"X-LMG-Bidi" in raw: return False
+    r = subprocess.run(["msgunfmt", mo], capture_output=True)
+    if r.returncode != 0: return False
+    dom = os.path.basename(mo)[:-3]
+    new, changed = fix_po(r.stdout.decode("utf-8", "replace"), dom)
+    if not changed: return False
+    with tempfile.NamedTemporaryFile("w", suffix=".po", delete=False, encoding="utf-8") as f: f.write(new); tmp = f.name
+    try:
+        if subprocess.run(["msgfmt", "-o", mo + ".new", tmp], capture_output=True).returncode == 0:
+            os.replace(mo + ".new", mo); return True
+    finally:
+        os.remove(tmp)
+        if os.path.exists(mo + ".new"): os.remove(mo + ".new")
+    return False
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith("-")]
+    quiet = "--quiet" in sys.argv
+    root = args[0] if args else "/"
+    n = 0
+    for d in ("fa", "fa_IR"):
+        for mo in glob.glob(os.path.join(root, "usr/share/locale", d, "LC_MESSAGES", "*.mo")):
+            try: n += 1 if process(mo, quiet) else 0
+            except Exception as e:
+                if not quiet: print("skip", mo, e, file=sys.stderr)
+    if not quiet: print("lmg-fa-bidi: %d catalogue(s) changed" % n)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install LMG OS
+Comment=Install LMG OS to your computer
+Exec=lmg-install
+Icon=lmg-install
+Terminal=false
+Categories=System;

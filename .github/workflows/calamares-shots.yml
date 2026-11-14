@@ -1,0 +1,48 @@
+name: Screenshots of the installer (Calamares with the LMG look)
+on:
+  workflow_dispatch:
+  push:
+    branches: [next]
+    paths: ['.github/workflows/calamares-shots.yml', 'config/includes.chroot_after_packages/usr/share/calamares/**']
+permissions:
+  contents: write
+jobs:
+  s:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run
+        run: |
+          mkdir -p out
+          cat > run.sh <<'EOS'
+          set -u
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --install-recommends calamares calamares-settings-debian xvfb xdotool imagemagick fonts-roboto fonts-vazirmatn dbus-x11 xfwm4 >/dev/null 2>&1
+          cp -a /work/config/includes.chroot_after_packages/usr/. /usr/
+          sed -i 's/^branding:.*/branding: lmgos/' /etc/calamares/settings.conf
+          mdir=$(dirname "$(find /usr/lib -type d -path '*calamares/modules/unpackfs' | head -1)")
+          echo "modules dir: $mdir"; ls "$mdir" | head -50 > /work/out/modules.txt
+          cp -a /usr/lib/calamares/modules/lmgchoices "$mdir/" 2>/dev/null
+          grep -q lmgchoices /etc/calamares/settings.conf || sed -i 's/^\([[:space:]]*-[[:space:]]*\)unpackfs[[:space:]]*$/&\n\1lmgchoices/' /etc/calamares/settings.conf
+          cp /etc/calamares/settings.conf /work/out/settings.conf
+          cat > /work/inner.sh <<'EOI'
+          xfwm4 --compositor=off >/dev/null 2>&1 &
+          sleep 1
+          calamares -d > /work/out/calamares.log 2>&1 &
+          sleep 25
+          import -window root /work/out/cal-1-welcome.png
+          for i in 2 3 4 5 6; do xdotool key alt+n; sleep 4; import -window root /work/out/cal-$i.png; done
+          EOI
+          xvfb-run -a -s "-screen 0 1366x768x24" dbus-run-session -- bash /work/inner.sh
+          chmod -R a+r /work/out
+          EOS
+          docker run --rm -v "$PWD":/work -w /work debian:trixie bash /work/run.sh 2>&1 | tail -20
+          tail -30 out/calamares.log
+      - name: Publish
+        if: always()
+        run: |
+          mkdir -p /tmp/pub && cp out/* /tmp/pub/ 2>/dev/null || true
+          cd /tmp/pub && git init -q -b r && git config user.name lmg-ci && git config user.email ci@users.noreply.github.com
+          git add . && git commit -q -m "calamares shots ${{ github.run_number }}" || true
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" r:calamares-shots || true

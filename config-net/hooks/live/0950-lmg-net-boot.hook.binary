@@ -1,0 +1,33 @@
+#!/bin/sh
+# Compact edition: the boot menu offers only "Install LMG OS" (no "Live system", no fail-safe entries).
+# Runs in the live-build directory, before the ISO is written. Never fails the build.
+echo "== lite boot hook: cwd=$(pwd)"; ls
+M=""
+for c in config/includes.chroot_after_packages/etc/lmg-variant chroot/etc/lmg-variant ../config/includes.chroot_after_packages/etc/lmg-variant ../chroot/etc/lmg-variant; do
+  [ -f "$c" ] && grep -qxE "lite|net" "$c" && M=$c && break
+done
+[ -n "$M" ] || { echo "not the compact edition"; exit 0; }
+B=binary; [ -d binary ] || B=.
+echo "== boot menu files before ($B)"; ls $B/isolinux $B/boot/grub 2>/dev/null
+for f in $B/isolinux/live.cfg $B/boot/grub/grub.cfg $B/boot/grub/live.cfg; do
+  [ -f "$f" ] || continue
+  # every entry becomes an installer entry: the normal one and one with safe graphics; the fail-safe blocks go
+  awk '
+    function flush(   name) {
+      if (blk != "" && !skip) {
+        name = (blk ~ /nomodeset/) ? "Install LMG OS (safe graphics)" : "Install LMG OS"
+        gsub(/menu label [^\n]*/, "menu label ^" name, blk)
+        gsub(/menuentry "[^"]*"/, "menuentry \"" name "\"", blk)
+        gsub(/ persistence/, "", blk)
+        printf "%s", blk
+      }
+      blk=""; skip=0
+    }
+    /^(label |menuentry )/ { flush(); inblk=1 }
+    { if (inblk) { blk = blk $0 "\n"; if ($0 ~ /[Ff]ail-?[Ss]afe|failsafe/) skip=1 } else print }
+    END { flush() }
+  ' "$f" > "$f.new" && mv "$f.new" "$f"
+  sed -i 's/^# Live boot/# Install/' "$f"
+  echo "== $f after"; cat "$f"
+done
+exit 0

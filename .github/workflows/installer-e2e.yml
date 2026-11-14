@@ -1,0 +1,95 @@
+name: installer-e2e
+on:
+  push:
+    branches: [next]
+    paths: [".github/workflows/installer-e2e.yml"]
+  workflow_dispatch:
+    inputs:
+      tag: {description: "release tag with LMG-OS-lite-amd64.iso (empty = newest)", default: ""}
+      cases: {description: "JSON list of cases", default: '["bios-erase"]'}
+permissions:
+  contents: write
+jobs:
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        case: ${{ fromJSON(inputs.cases || '["bios-erase"]') }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: next}
+      - name: tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 ovmf socat imagemagick parted gdisk ntfs-3g dosfstools e2fsprogs xorriso >/dev/null; ls -l /dev/kvm
+      - name: ISO
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          tag="${{ inputs.tag }}"; [ -z "$tag" ] && tag=$(gh release list -R "${{ github.repository }}" --limit 1 --json tagName -q '.[0].tagName')
+          echo "tag=$tag"; gh release download "$tag" -R "${{ github.repository }}" -p 'LMG-OS-lite-amd64.iso*' -D . ; ls -l
+          if ls LMG-OS-lite-amd64.iso.part* >/dev/null 2>&1; then cat LMG-OS-lite-amd64.iso.part* > LMG-OS-lite-amd64.iso; fi
+          xorriso -osirrox on -indev LMG-OS-lite-amd64.iso -extract /live/vmlinuz vmlinuz -extract /live/initrd.img initrd.img 2>&1 | tail -2
+          ls -l vmlinuz initrd.img
+      - name: prepare the target disk
+        run: |
+          truncate -s 40G target.img
+          if [ "${{ matrix.case }}" = uefi-alongside ]; then
+            L=$(sudo losetup -Pf --show target.img)
+            sudo parted -s $L mklabel gpt mkpart EFI fat32 1MiB 301MiB set 1 esp on mkpart Windows ntfs 301MiB 100%
+            sudo udevadm settle; sudo mkfs.vfat -F32 ${L}p1 >/dev/null; sudo mkfs.ntfs -F -Q -L Windows ${L}p2 >/dev/null
+            sudo mkdir -p /mnt/w /mnt/e; sudo mount -t ntfs-3g ${L}p2 /mnt/w; sudo mkdir -p /mnt/w/Windows/System32; echo MARK | sudo tee /mnt/w/Windows/System32/keep.txt >/dev/null; sudo umount /mnt/w
+            sudo mount ${L}p1 /mnt/e; sudo mkdir -p /mnt/e/EFI/Microsoft/Boot; echo fake | sudo tee /mnt/e/EFI/Microsoft/Boot/bootmgfw.efi >/dev/null; sudo umount /mnt/e
+            sudo losetup -d $L
+          fi
+      - name: install in the VM
+        run: |
+          case "${{ matrix.case }}" in
+            bios-erase)     CFG='{"mode":"erase","disk":"/dev/vda","encrypt":false}'; UEFI=0 ;;
+            uefi-erase)     CFG='{"mode":"erase","disk":"/dev/vda","encrypt":false}'; UEFI=1 ;;
+            uefi-alongside) CFG='{"mode":"alongside","disk":"/dev/vda","shrink_dev":"/dev/vda2","lmg_size":16106127360}'; UEFI=1 ;;
+          esac
+          echo "$UEFI" > uefi.txt
+          FW=""; if [ $UEFI = 1 ]; then cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd; FW="-drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=vars.fd"; fi
+          B64=$(CFG="$CFG" python3 -c "
+          import json,base64,os
+          c=json.loads(os.environ['CFG']); c.update({'hostname':'lmg-test','username':'tester','fullname':'Tester','password':'Test12345','lang':'en','timezone':'UTC','layout':'us','choices':{}})
+          print(base64.urlsafe_b64encode(json.dumps(c).encode()).decode().rstrip('='))")
+          sudo qemu-system-x86_64 -enable-kvm -cpu host -m 4096 -smp 2 $FW -drive file=target.img,if=virtio,format=raw -cdrom LMG-OS-lite-amd64.iso \
+            -kernel vmlinuz -initrd initrd.img -append "boot=live components console=ttyS0,115200 systemd.journald.forward_to_console=1 lmg-installer lmg-autoinstall=$B64" \
+            -display none -serial file:serial.log -netdev user,id=n -device virtio-net-pci,netdev=n -daemonize
+          for i in $(seq 1 100); do sleep 10; grep -q "LMG-INSTALL-OK\|LMG-INSTALL-FAIL" serial.log 2>/dev/null && break; done
+          echo "--- serial tail"; tail -c 6000 serial.log; echo "--- markers"; grep "LMG-INSTALL" serial.log | tail -20
+          grep -q "LMG-INSTALL-OK" serial.log
+          sleep 15; pgrep qemu && sudo pkill qemu || true
+      - name: inspect the installed disk
+        run: |
+          L=$(sudo losetup -Pf --show target.img); sudo udevadm settle; sudo lsblk -f $L
+          sudo mkdir -p /mnt/r /mnt/e
+          R=$(sudo lsblk -lno NAME,LABEL $L | awk '$2=="lmg-root"{print "/dev/"$1}'); echo root=$R
+          sudo mount $R /mnt/r
+          echo "--- fstab"; cat /mnt/r/etc/fstab
+          echo "--- grub entries"; sudo grep -E "^menuentry|^submenu" /mnt/r/boot/grub/grub.cfg | head -20
+          test -f /mnt/r/boot/vmlinuz-* || ls /mnt/r/boot
+          grep -q tester /mnt/r/etc/passwd && echo "user ok"
+          test ! -e /mnt/r/usr/lib/calamares && echo "no calamares"
+          if [ "${{ matrix.case }}" = uefi-alongside ]; then
+            sudo grep -q "Windows" /mnt/r/boot/grub/grub.cfg && echo "WINDOWS ENTRY OK" || { echo "NO WINDOWS ENTRY"; exit 1; }
+            sudo mkdir -p /mnt/w; sudo mount -t ntfs-3g ${L}p2 /mnt/w; grep -q MARK /mnt/w/Windows/System32/keep.txt && echo "WINDOWS DATA OK" || exit 1; sudo umount /mnt/w
+          fi
+          sudo umount /mnt/r; sudo losetup -d $L
+          echo "-- install log"; true
+      - name: boot the installed system
+        run: |
+          FW=""; if [ "$(cat uefi.txt)" = 1 ]; then FW="-drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=vars.fd"; fi
+          sudo qemu-system-x86_64 -enable-kvm -cpu host -m 4096 -smp 2 $FW -drive file=target.img,if=virtio,format=raw -vga std -display none -monitor unix:/tmp/mon,server,nowait -daemonize
+          sleep 3; sudo chmod 666 /tmp/mon; mkdir -p out
+          for t in 40 80 120; do sleep 40; echo "screendump /tmp/s.ppm" | socat - UNIX-CONNECT:/tmp/mon >/dev/null; sleep 1; sudo chmod 644 /tmp/s.ppm; convert /tmp/s.ppm out/${{ matrix.case }}-boot-$t.png; done
+          echo quit | socat - UNIX-CONNECT:/tmp/mon >/dev/null || true
+          cp serial.log out/${{ matrix.case }}-serial.log || true
+      - name: publish
+        if: always()
+        run: |
+          mkdir -p /tmp/pub && cp out/* /tmp/pub/ 2>/dev/null || true; cp serial.log /tmp/pub/${{ matrix.case }}-serial.log 2>/dev/null || true
+          cd /tmp/pub && git init -q -b r && git config user.name lmg-ci && git config user.email ci@users.noreply.github.com
+          git add -A . && git commit -q --allow-empty -m "e2e ${{ matrix.case }} ${{ github.run_number }}" || true
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" r:e2e-${{ matrix.case }} || true

@@ -1,0 +1,13 @@
+[Unit]
+Description=LMG OS live session setup
+ConditionPathIsDirectory=/run/live/medium
+After=live-config.service
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/lmg/bin/lmg-live-setup
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

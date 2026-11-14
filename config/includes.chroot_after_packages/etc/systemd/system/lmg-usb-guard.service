@@ -1,0 +1,8 @@
+[Unit]
+Description=LMG OS: check USB drives before they are used (starts when a USB device is plugged in, then quits)
+After=systemd-udevd.service
+StartLimitIntervalSec=0
+[Service]
+ExecStart=/usr/lib/lmg/bin/lmg-usb-guard
+Restart=no
+Nice=5

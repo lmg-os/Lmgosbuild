@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Minesword PlayBox
+Name[fa]=ماینسورد پلی‌باکس
+GenericName=Game Console
+Comment=Game console launcher with 36 built-in games
+Exec=lmg-playbox
+Icon=minesword-playbox
+Terminal=false
+Categories=Game;ArcadeGame;
+Keywords=games;arcade;console;puzzle;retro;minesword;playbox;
+StartupWMClass=minesword-playbox

@@ -1,0 +1,8 @@
+#!/bin/bash
+# Installed system, first login: show the tutorial once.
+F="$HOME/.config/lmg/first-run-done"
+[ -f "$F" ] && exit 0
+[ -f "$HOME/.config/lmg/oobe-pending" ] && exit 0     # the welcome covers the tutorial
+grep -q boot=live /proc/cmdline && exit 0
+mkdir -p "$HOME/.config/lmg"; touch "$F"
+sleep 5; exec lmg-tutorial

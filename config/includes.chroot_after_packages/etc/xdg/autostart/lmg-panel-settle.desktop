@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=LMG taskbar settle
+Exec=/usr/local/bin/lmg-panel-settle
+OnlyShowIn=XFCE;
+NoDisplay=true
+X-GNOME-Autostart-Delay=6
+StartupNotify=false

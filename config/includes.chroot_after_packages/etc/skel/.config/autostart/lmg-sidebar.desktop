@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=LMG Sidebar
+Exec=lmg-sidebar
+OnlyShowIn=XFCE;
+X-GNOME-Autostart-enabled=true

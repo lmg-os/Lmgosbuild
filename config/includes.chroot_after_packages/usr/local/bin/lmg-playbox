@@ -1,0 +1,5 @@
+#!/bin/sh
+# Minesword PlayBox, always full screen (SDL asks for it; if the window manager ignores that, wmctrl does it).
+[ -x /usr/games/minesword-playbox ] || { echo "Minesword PlayBox is not installed"; exit 1; }
+( for i in 1 2 3 4 5 6 7 8 9 10; do sleep 1; wmctrl -r "Minesword" -b add,fullscreen 2>/dev/null && break; done ) &
+exec /usr/games/minesword-playbox --fullscreen "$@"

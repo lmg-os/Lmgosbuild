@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=LMG-Neon
+Comment=LMG OS black and neon blue theme
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=LMG-Neon
+MetacityTheme=LMG-Neon
+IconTheme=LMG-Neon

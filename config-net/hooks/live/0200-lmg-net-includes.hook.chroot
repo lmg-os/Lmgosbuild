@@ -1,0 +1,3 @@
+#!/bin/sh
+# nothing else needed: the files of the installer arrive through includes.chroot_after_packages (copied by ci/build-in-container.sh)
+exit 0

@@ -1,0 +1,27 @@
+#!/bin/sh
+# neon "Shutting down / Restarting / Signing out" screen, then the real action
+case "$1" in
+  lock)      exec xflock4 ;;
+  sleep|suspend)     exec systemctl suspend ;;
+  hibernate) exec systemctl hibernate ;;
+esac
+case "$1" in
+  shutdown) T="Shutting down"; A="--halt" ;;
+  restart)  T="Restarting";    A="--reboot" ;;
+  *)        T="Signing out";   A="--logout" ;;
+esac
+setsid nohup python3 /usr/lib/lmg/welcome_splash.py --bye "$T" >/dev/null 2>&1 < /dev/null &
+sleep 1.8
+# live session: no login screen on the way out - power off / restart directly
+if grep -qw "boot=live" /proc/cmdline 2>/dev/null; then
+  case "$1" in
+    shutdown) exec systemctl poweroff ;;
+    restart)  exec systemctl reboot ;;
+  esac
+fi
+if [ "$1" = shutdown ] && [ -f /var/lib/lmg/fastboot ] && grep -q "resume=" /proc/cmdline; then
+  # Fast boot: close every program (normal log out); LightDM's cleanup script then saves the empty system to disk
+  date +%s > /var/lib/lmg/fast-request 2>/dev/null
+  exec xfce4-session-logout --logout --fast
+fi
+exec xfce4-session-logout $A --fast

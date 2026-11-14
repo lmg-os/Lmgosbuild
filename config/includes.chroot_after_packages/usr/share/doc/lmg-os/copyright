@@ -1,0 +1,10 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: LMG OS
+Upstream-Contact: Minesword Team
+Source: https://github.com/mineswordteam/lmgos1
+
+Files: *
+Copyright: 2026 Minesword Team
+License: GPL-3+
+ On Debian/LMG OS systems the full text is in /usr/share/doc/lmg-os/copyright-lmg-gpl-3.0.txt
+ and in /usr/share/common-licenses/GPL-3.

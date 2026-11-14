@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Blueman Applet
+Comment=Bluetooth tray icon (only started when this computer has Bluetooth, to save memory)
+Exec=sh -c 'ls /sys/class/bluetooth/hci* >/dev/null 2>&1 && exec blueman-applet'
+Icon=blueman
+NoDisplay=true
+OnlyShowIn=GNOME;XFCE;
+X-GNOME-Autostart-Delay=3

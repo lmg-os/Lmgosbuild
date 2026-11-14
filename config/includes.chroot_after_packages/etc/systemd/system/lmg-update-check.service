@@ -1,0 +1,14 @@
+[Unit]
+Description=LMG OS: check for updates (and download them if "automatic download" is on)
+ConditionPathExists=!/run/live/medium
+After=network-online.target
+Wants=network-online.target
+[Service]
+TimeoutStartSec=60
+KillSignal=SIGINT
+SendSIGKILL=yes
+TimeoutStopSec=10
+Type=oneshot
+ExecStart=/usr/lib/lmg/bin/lmg-helper update-auto
+Nice=10
+IOSchedulingClass=idle

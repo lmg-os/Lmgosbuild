@@ -1,0 +1,5 @@
+# LMG OS: smaller memory footprint for every desktop program, no visible change.
+# - glibc keeps at most 2 malloc arenas per process (the default makes one per CPU thread)
+# - the accessibility bridge is only loaded when a screen reader is actually used
+export MALLOC_ARENA_MAX=2
+export NO_AT_BRIDGE=1

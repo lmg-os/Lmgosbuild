@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LMG OS upgrade</title>
+<style>@font-face{font-family:"Exo 2";font-weight:500;font-style:normal;src:url("exo2-500.woff") format("woff")}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
+body{opacity:0;transition:opacity 1.2s ease}body.on{opacity:1}
+canvas{display:block;width:100%;height:100%}</style></head><body><canvas id="c"></canvas>
+<script>
+(()=>{
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let W=1,H=1,dpr=1;
+function resize(){dpr=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+const Q=new URLSearchParams(location.search);
+const TXT={en:{upgrading:"Upgrading LMG OS",optimizing:"Optimizing",restart:"Restarting",failed:"The upgrade could not be completed",warn:"Please do not turn off the computer"},
+           fa:{upgrading:"در حال ارتقای LMG OS",optimizing:"در حال بهینه‌سازی",restart:"در حال راه‌اندازی مجدد",failed:"ارتقا انجام نشد",warn:"لطفاً رایانه را خاموش نکنید"}};
+let st={scene:"upgrade",pct:0,lang:Q.get('lang')||"en"},shownPct=0;
+async function poll(){try{const r=await fetch('status.json?'+Date.now(),{cache:'no-store'});const j=await r.json();if(Q.get('lang'))j.lang=st.lang;st=j}catch(e){}setTimeout(poll,400)}
+poll();
+/* ---- the logo cut into pieces. Each piece: the dim piece leaves the logo and flies out of the screen,
+        the intact (lit) piece rises from the small box and takes its place. One piece takes 3-5 seconds. ---- */
+const img=new Image();img.src='logo.png';
+const N=4;let tiles=[],dark=null,lit=null,LS=512,ready=false;
+img.onload=()=>{
+  LS=img.width;lit=document.createElement('canvas');lit.width=lit.height=LS;lit.getContext('2d').drawImage(img,0,0);
+  dark=document.createElement('canvas');dark.width=dark.height=LS;const d=dark.getContext('2d');d.drawImage(img,0,0);
+  d.globalCompositeOperation='source-atop';d.fillStyle='rgba(2,6,16,0.84)';d.fillRect(0,0,LS,LS);          // lights off
+  const px=lit.getContext('2d').getImageData(0,0,LS,LS).data,ts=LS/N;
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){let a=0;for(let y=j*ts;y<(j+1)*ts;y+=5)for(let x=i*ts;x<(i+1)*ts;x+=5)a=Math.max(a,px[((y|0)*LS+(x|0))*4+3]);if(a>20)tiles.push([i,j])}
+  for(let k=tiles.length-1;k>0;k--){const r=Math.random()*(k+1)|0;[tiles[k],tiles[r]]=[tiles[r],tiles[k]]}
+  ready=true;document.body.classList.add('on');
+};
+const ease=u=>u*u*(3-2*u),clamp=u=>Math.max(0,Math.min(1,u));
+const PACE=+Q.get('pace')||1;                      // 1 = real speed (3-5 s per piece)
+function round(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function piece(src,k,cx,cy,w,alpha,rot){          // draw piece k of the logo image `src`, centred at cx,cy, w px wide
+  const [i,j]=tiles[k],ts=LS/N;ctx.save();ctx.globalAlpha=alpha;ctx.translate(cx,cy);if(rot)ctx.rotate(rot);ctx.drawImage(src,i*ts,j*ts,ts,ts,-w/2,-w/2,w,w);ctx.restore();ctx.globalAlpha=1}
+/* a logo = start times and durations of its pieces */
+function makeLogo(now){const n=tiles.length,starts=[],dur=[];for(let k=0;k<n;k++){dur[k]=(3000+Math.random()*2000)/PACE;starts[k]=now+600/PACE+k*(2000/PACE)}
+  return {starts,dur,end:starts[n-1]+dur[n-1]}}
+let cur=null,x0=0,slide=null,gone=[];
+/* ---- defrag blocks for "Optimizing" ---- */
+const GX=36,GY=8,blocks=[];const pal=['#1e90ff','#00d0ff','#2a5bff','#7be0ff','#0b3a8a'];
+for(let k=0;k<GX*GY;k++)blocks.push({c:Math.random()<.18?-1:(Math.random()*pal.length|0),r:Math.random()});
+blocks.filter(b=>b.c>=0).sort((p,q)=>p.c-q.c||p.r-q.r).forEach((b,i)=>b.to=i);
+let optT0=0;
+function frame(now){
+  ctx.clearRect(0,0,W,H);const T=TXT[st.lang]||TXT.en,m=Math.min(W,H);
+  const optim=st.scene==='optimize',fin=st.scene==='restart'||st.scene==='done',up=!optim&&!fin;
+  if(ready&&!cur){cur=makeLogo(now);x0=-1.2;slide={t0:now}}
+  const L=Math.min(m*(optim?.3:.42),W*.5),cy=H*(optim?.2:.27),n=tiles.length||1,ts=LS/N;
+  if(ready&&cur){
+    if(slide){const u=clamp((now-slide.t0)/1800);x0=-1.2*(1-ease(u));if(u>=1)slide=null}
+    const lx=W/2+x0*W,sc=L/LS,half=L/2;
+    // the logo that is finished leaves through the right edge of the screen
+    for(const g of gone){const u=clamp((now-g.t0)/2400),gx=W/2+ease(u)*(W/2+L);
+      ctx.save();ctx.shadowColor='rgba(40,170,255,.7)';ctx.shadowBlur=30;ctx.drawImage(lit,gx-half,cy-half,L,L);ctx.restore()}
+    gone=gone.filter(g=>now-g.t0<2400);
+    // the logo being upgraded: base = all dim; then piece by piece
+    ctx.save();ctx.drawImage(dark,lx-half,cy-half,L,L);ctx.restore();
+    // small box (stock of intact pieces)
+    const cols=Math.ceil(n/2),bw=optim?Math.min(W*.62,720):L*.4,bh=optim?H*.2:L*.4/cols*2+20,bx=(W-bw)/2,by=H*(optim?.46:.60);
+    const slot=k=>{const [i,j]=tiles[k];return [lx-half+(i+.5)*ts*sc,cy-half+(j+.5)*ts*sc]};
+    const tw=(L*.4-14)/cols,stock=k=>[bx+bw/2-tw*cols/2+tw*((k%cols)+.5),by+bh/2-tw+tw*(Math.floor(k/cols)+.5)];
+    let done=0;
+    for(let k=0;k<n&&ready;k++){
+      const u=optim||fin?1:clamp((now-cur.starts[k])/cur.dur[k]);
+      const [px,py]=slot(k),pw=ts*sc;
+      if(u>=1)done++;
+      if(u<=0)continue;                                   // dim piece still sits in the logo (drawn with the base)
+      // 1) hole where the dim piece was
+      ctx.fillStyle='#000';ctx.fillRect(px-pw/2,py-pw/2,pw,pw);
+      // 2) the dim piece lifts, then flies away out of the screen
+      const a=clamp(u/.62);
+      if(a<1){const dx=px-(lx),dy=py-cy,d=Math.hypot(dx,dy)||1,R=Math.hypot(W,H)*1.1,e=ease(a)*ease(a);
+        piece(dark,k,px+dx/d*R*e,py+dy/d*R*e,pw*(1+.25*Math.sin(Math.PI*Math.min(1,a*1.4))),1-.2*a,e*(k%2?2.2:-2.2))}
+      // 3) the intact piece rises from the box and lands in the hole
+      const q=clamp((u-.22)/.78);
+      if(q>0){const e=ease(q),[sx,sy]=stock(k),ix=sx+(px-sx)*e,iy=sy+(py-sy)*e-Math.sin(Math.PI*q)*pw*.5;
+        const w=tw*.9+(pw-tw*.9)*e;ctx.save();ctx.shadowColor='rgba(0,208,255,.9)';ctx.shadowBlur=18*(1-Math.abs(q-.5)*2*.3);piece(lit,k,ix,iy,w,1,0);ctx.restore()}
+    }
+    // box
+    ctx.save();ctx.shadowColor='rgba(30,144,255,.8)';ctx.shadowBlur=18;ctx.strokeStyle='#1e90ff';ctx.lineWidth=2;round(bx,by,bw,bh,10);ctx.stroke();ctx.restore();
+    ctx.fillStyle='#0d1c40';round(bx,by,bw,bh,10);ctx.fill();ctx.strokeStyle='#2a6fd6';ctx.lineWidth=3;ctx.stroke();
+    const ix=bx+14,iy=by+12,iw=bw-28,ih=bh-24;
+    if(optim){
+      if(!optT0)optT0=now;const prog=Math.min(1.2,(now-optT0)/9000),cw=iw/GX,ch=ih/GY;
+      blocks.forEach((b,idx)=>{if(b.c<0)return;const q=clamp(prog*1.5-b.to/(GX*GY)*.9),e=ease(q);
+        const fx=idx%GX,fy=idx/GX|0,tx=b.to%GX,ty=b.to/GX|0;
+        ctx.fillStyle=pal[b.c];ctx.globalAlpha=.9;ctx.fillRect(ix+(fx+(tx-fx)*e)*cw+1,iy+(fy+(ty-fy)*e)*ch+1,cw-2,ch-2);ctx.globalAlpha=1});
+      const sx=ix+((now/700)%1)*iw;ctx.fillStyle='rgba(120,230,255,.35)';ctx.fillRect(sx-3,iy,6,ih);
+    }else{
+      // intact pieces waiting in the box (a piece leaves its place when it starts to rise)
+      for(let k=0;k<n;k++){const u=optim||fin?1:clamp((now-cur.starts[k])/cur.dur[k]);if(u>.22)continue;
+        const [sx,sy]=stock(k);ctx.save();ctx.shadowColor='rgba(0,208,255,.5)';ctx.shadowBlur=8;piece(lit,k,sx,sy,tw*.9,1,0);ctx.restore()}
+    }
+    // the logo is complete but the upgrade is not: the lit logo goes right, a dim one comes in from the left, the box is full again
+    if(up&&now>cur.end+700/PACE&&!slide){gone.push({t0:now});cur=makeLogo(now);slide={t0:now}}
+    shownPct+=(st.pct-shownPct)*.08;
+    ctx.textAlign='center';ctx.fillStyle='#c8f1ff';ctx.font='500 '+Math.max(14,H*.032)+'px "Exo 2",system-ui,sans-serif';
+    const title=optim?T.optimizing:(st.scene==='error'?T.failed:(fin?T.restart:T.upgrading));
+    ctx.shadowColor='rgba(56,214,255,.8)';ctx.shadowBlur=14;
+    const showPct=up&&st.scene!=='error';
+    if(showPct)ctx.fillText(Math.round(shownPct)+'%',W/2,by+bh+H*.08);
+    ctx.fillText(title,W/2,by+bh+H*(showPct?.15:.08));ctx.shadowBlur=0;
+    ctx.globalAlpha=.6;ctx.font='500 '+Math.max(11,H*.02)+'px "Exo 2",system-ui,sans-serif';ctx.fillText(T.warn,W/2,H*.95);ctx.globalAlpha=1;
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script></body></html>

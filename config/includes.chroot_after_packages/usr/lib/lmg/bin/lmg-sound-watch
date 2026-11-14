@@ -1,0 +1,30 @@
+#!/usr/bin/python3
+"""Root service: watches the kernel log for USB / removable-disk read errors and writes a line to /run/lmg/sound-events
+(the per-user lmg-sound-daemon turns that into the sound)."""
+import os, re, subprocess, time
+
+OUT = "/run/lmg/sound-events"
+PAT = re.compile(r"(Buffer I/O error on dev sd|I/O error, dev sd|unable to enumerate USB device|device descriptor read/\d+, error|"
+                 r"usb \S+: device not accepting address|can't set config|Unable to read|reset .* USB device number .* failed|"
+                 r"usb-storage .* (timeout|error)|ntfs.*(error|corrupt)|FAT-fs .*error)", re.I)
+
+
+def main():
+    os.makedirs("/run/lmg", exist_ok=True)
+    with open(OUT, "a"):
+        pass
+    os.chmod(OUT, 0o644)
+    last = 0
+    p = subprocess.Popen(["journalctl", "-k", "-f", "-n", "0", "-o", "cat"], stdout=subprocess.PIPE, text=True, errors="replace")
+    for line in p.stdout:
+        if PAT.search(line):
+            now = time.time()
+            if now - last < 4:          # one sound per burst of errors
+                continue
+            last = now
+            with open(OUT, "a") as f:
+                f.write("usb-error %d\n" % now)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,17 @@
+#!/bin/sh
+# Session of the compact edition: ONLY the installer. No desktop, no panel, no terminal, no file manager, nothing to try.
+# (This is the whole "live system": the installer, then restart or power off.)
+xsetroot -solid '#050912' 2>/dev/null
+xset s off -dpms s noblank 2>/dev/null
+setxkbmap -layout us 2>/dev/null
+if command -v matchbox-window-manager >/dev/null; then (matchbox-window-manager -use_titlebar no -use_cursor yes >/dev/null 2>&1 &)
+elif command -v xfwm4 >/dev/null; then (xfwm4 --compositor=off --replace >/dev/null 2>&1 &); fi
+UI=/usr/lib/lmg/lmg_setup.py; [ -f /usr/lib/lmg/setup_gtk.py ] && [ "$(cat /etc/lmg-variant 2>/dev/null)" = net ] && UI=/usr/lib/lmg/setup_gtk.py
+command -v nm-applet >/dev/null && true
+grep -q "lmg-autoinstall=" /proc/cmdline && exit 0     # unattended test install: no pages
+while true; do
+  if [ "$(id -u)" = 0 ]; then /usr/bin/python3 $UI; else sudo -E /usr/bin/python3 $UI; fi
+  rc=$?
+  [ "$rc" = 0 ] && exit 0        # finished: the page asked for restart or power off by itself
+  sleep 1                        # crashed: start the installer again (it can never be closed into a bare screen)
+done

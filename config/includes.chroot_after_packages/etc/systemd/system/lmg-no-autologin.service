@@ -1,0 +1,14 @@
+[Unit]
+Description=LMG OS: the installed system always asks for the password at the login screen
+ConditionPathExists=!/run/live/medium
+ConditionPathExists=!/var/lib/lmg/allow-autologin
+Before=display-manager.service lightdm.service
+DefaultDependencies=no
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'for f in /etc/lightdm/lightdm.conf /etc/lightdm/lightdm.conf.d/*.conf; do [ -f "$f" ] && sed -i "/^[[:space:]]*autologin-user[[:space:]]*=/d;/^[[:space:]]*autologin-guest[[:space:]]*=[[:space:]]*true/d" "$f"; done; rm -f /etc/lightdm/lightdm.conf.d/60-lmg-autologin.conf; exit 0'
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,53 @@
+#!/bin/sh
+# Runs at every sign-in (autostart).
+#  1. after a restart that installed an update / restored the previous version: "Update completed" splash,
+#     or, if it failed, the "Update failed" window with the log
+#  2. updates downloaded but not installed yet / new updates found: a desktop notification (once per sign-in)
+V=/var/lib/lmg
+S="$HOME/.config/lmg"; mkdir -p "$S"
+R=$V/update-result.json
+if [ -f "$R" ] && { [ ! -f "$S/seen-result" ] || [ "$R" -nt "$S/seen-result" ]; }; then
+  touch "$S/seen-result"
+  eval "$(python3 -I - "$R" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+print("KIND=%s OK=%s" % (d.get("kind", "update"), "1" if d.get("ok") else "0"))
+PY
+)"
+  sleep 3
+  if [ "$OK" = 1 ]; then
+    case "$KIND" in
+      upgrade) case "$LANG" in fa*) T="ارتقا انجام شد";; *) T="Upgraded";; esac ;;
+      update) T="Update completed" ;;
+      *) T="Previous version restored" ;;
+    esac
+    python3 /usr/lib/lmg/welcome_splash.py --msg "$T" >/dev/null 2>&1
+  else
+    python3 /usr/lib/lmg/update_result.py >/dev/null 2>&1 &
+  fi
+fi
+sleep 20
+python3 -I - <<'PY'
+import json, os, subprocess
+try:
+    i = json.load(open("/var/lib/lmg/update-info.json"))
+except Exception:
+    raise SystemExit
+n = int(i.get("count") or 0)
+if not n:
+    raise SystemExit
+def human(b):
+    b = float(b)
+    for u in ("B", "KB", "MB", "GB"):
+        if b < 1024 or u == "GB":
+            return ("%.0f %s" if u == "B" else "%.1f %s") % (b, u)
+        b /= 1024
+lang = (os.environ.get("LANG") or "en")[:2]
+if i.get("downloaded"):
+    title = "آپدیت دانلود شده، آماده نصب" if lang == "fa" else "Updates downloaded, ready to install"
+    body = "برای نصب، کنترل پنل ← آپدیت" if lang == "fa" else "Open Control Panel > System Update to install them."
+else:
+    title = "آپدیت جدید موجود است" if lang == "fa" else "Updates available"
+    body = ("%d بسته · %s" if lang == "fa" else "%d packages · %s") % (n, human(i.get("remaining") or i.get("total") or 0))
+subprocess.run(["notify-send", "-a", "LMG Update", "-i", "software-update-available", title, body])
+PY

@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "mock plymouth $*" >> "$T/calls.log"
+exit 0

@@ -1,0 +1,54 @@
+#!/bin/bash
+# (Re)start the compositor according to ~/.config/lmg/settings.json.
+#   lmg-session-apply            compositor from the settings (also at every sign-in)
+#   lmg-session-apply gaming     no compositor effects
+#   lmg-session-apply ensure     like the first, and also bring back desktop, panel and sidebar if something closed them
+CONF="$HOME/.config/lmg/settings.json"
+LOGD="$HOME/.cache/lmg"; mkdir -p "$LOGD" 2>/dev/null
+LOG="$LOGD/picom.log"
+light=$(python3 -c "import json;print(json.load(open('$CONF')).get('light_mode',False))" 2>/dev/null || echo False)
+
+fancy=$(python3 -c "import json;print(json.load(open('$CONF')).get('fancy_animations',False))" 2>/dev/null || echo False)
+cfgs="picom.conf picom-fade.conf picom-safe.conf"
+[ "$fancy" = "True" ] && cfgs="picom-fancy.conf $cfgs"
+# no GPU driver (virtual machine, very old graphics): OpenGL is software-rendered, slow and ~100 MB of RAM, so use the xrender backend there
+hw=no
+for d in /sys/class/drm/card[0-9]/device/driver; do
+  n=$(basename "$(readlink -f "$d" 2>/dev/null)" 2>/dev/null)
+  case "$n" in i915|xe|amdgpu|radeon|nouveau|nvidia) hw=yes;; esac
+done
+[ "$hw" = "no" ] && [ "$fancy" != "True" ] && cfgs="picom-xrender.conf $cfgs"
+
+ensure_desktop() {
+  pgrep -u "$(id -u)" -x xfdesktop >/dev/null || (setsid xfdesktop >/dev/null 2>&1 &)
+  pgrep -u "$(id -u)" -x xfce4-panel >/dev/null || (setsid xfce4-panel >/dev/null 2>&1 &)
+  pgrep -u "$(id -u)" -f "/usr/lib/lmg/sidebar.py|lmg-sidebar" >/dev/null || (setsid lmg-sidebar >/dev/null 2>&1 &)
+}
+[ "$1" = "ensure" ] && ensure_desktop
+
+# at sign-in this runs very early: wait (max 40 s) until the window manager really is up, then give it a moment
+for i in $(seq 1 80); do
+  xprop -root _NET_SUPPORTING_WM_CHECK 2>/dev/null | grep -q "window id" && break
+  sleep 0.5
+done
+pkill -x picom 2>/dev/null
+sleep 0.3
+if [ "$light" = "True" ]; then
+  xfconf-query -c xsettings -p /Gtk/EnableAnimations -n -t bool -s false 2>/dev/null || xfconf-query -c xsettings -p /Gtk/EnableAnimations -s false 2>/dev/null
+  exit 0
+fi
+xfconf-query -c xsettings -p /Gtk/EnableAnimations -n -t bool -s true 2>/dev/null || xfconf-query -c xsettings -p /Gtk/EnableAnimations -s true 2>/dev/null
+[ "$1" = "gaming" ] && exit 0
+# try the full config, then the simpler ones; if the machine is still busy loading the desktop, try the whole list again
+: > "$LOG"
+for round in 1 2 3; do
+  for cfg in $cfgs; do
+    echo "== round $round: $cfg" >> "$LOG"
+    picom --config "$HOME/.config/picom/$cfg" -b >> "$LOG" 2>&1
+    sleep 1.5
+    if pgrep -u "$(id -u)" -x picom >/dev/null; then echo "picom running with $cfg" >> "$LOG"; exit 0; fi
+  done
+  sleep 4
+done
+echo "picom could not start" >> "$LOG"
+exit 0

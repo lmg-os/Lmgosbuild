@@ -1,0 +1,101 @@
+name: net-e2e
+on:
+  push:
+    branches: [next]
+    paths: [".github/workflows/net-e2e.yml"]
+  workflow_dispatch:
+    inputs:
+      tag: {description: "release tag holding the net ISO and the download parts (empty = newest)", default: ""}
+permissions:
+  contents: write
+jobs:
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [bios-wine, uefi-nowine]
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: next}
+      - name: tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 ovmf socat imagemagick parted gdisk dosfstools e2fsprogs xorriso zstd >/dev/null; ls -l /dev/kvm
+      - name: files
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          tag="${{ inputs.tag }}"; [ -z "$tag" ] && tag=build-64
+          mkdir srv && cd srv
+          gh release download "$tag" -R "${{ github.repository }}" -p 'LMG-OS-net-amd64.iso' -p 'lmg-*.tar.zst' -p manifest.json -D . ; ls -l
+          xorriso -osirrox on -indev LMG-OS-net-amd64.iso -extract /live/vmlinuz ../vmlinuz -extract /live/initrd.img ../initrd.img 2>&1 | tail -1
+          mv LMG-OS-net-amd64.iso ..; cd ..; ls -l vmlinuz initrd.img
+          (cd srv && nohup python3 -m http.server 8000 --bind 0.0.0.0 >/tmp/http.log 2>&1 &)
+          sleep 2; curl -sI http://127.0.0.1:8000/manifest.json | head -1
+      - name: install in the VM
+        run: |
+          truncate -s 40G target.img
+          case "${{ matrix.case }}" in
+            bios-wine)  SKIP='[]'; UEFI=0 ;;
+            uefi-nowine) SKIP='["wine"]'; UEFI=1 ;;
+          esac
+          echo "$UEFI" > uefi.txt
+          FW=""; if [ $UEFI = 1 ]; then cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd; FW="-drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=vars.fd"; fi
+          B64=$(SKIP="$SKIP" python3 -c "
+          import json,base64,os
+          c={'mode':'erase','disk':'/dev/vda','encrypt':False,'hostname':'lmg-test','username':'tester','fullname':'Tester','password':'Test12345','lang':'en','timezone':'UTC','layout':'us','choices':{},
+             'net':{'base_url':'http://10.0.2.2:8000','skip':json.loads(os.environ['SKIP'])}}
+          print(base64.urlsafe_b64encode(json.dumps(c).encode()).decode().rstrip('='))")
+          install -m 666 /dev/null serial.log
+          sudo qemu-system-x86_64 -enable-kvm -cpu host -m 4096 -smp 2 $FW -drive file=target.img,if=virtio,format=raw -cdrom LMG-OS-net-amd64.iso \
+            -kernel vmlinuz -initrd initrd.img -append "boot=live components console=ttyS0,115200 systemd.journald.forward_to_console=1 lmg-installer lmg-autoinstall=$B64" \
+            -display none -serial file:serial.log -netdev user,id=n -device virtio-net-pci,netdev=n -monitor unix:/tmp/mon0,server,nowait -daemonize
+          for i in $(seq 1 120); do sleep 10; grep -q "LMG-INSTALL-OK\|LMG-INSTALL-FAIL" serial.log 2>/dev/null && break; done
+          echo "--- serial tail"; tail -c 5000 serial.log; echo "--- markers"; grep "LMG-" serial.log | tail -30
+          echo "--- http log"; tail -5 /tmp/http.log
+          grep -q "LMG-INSTALL-OK" serial.log
+          sleep 15; pgrep qemu && sudo pkill qemu || true
+      - name: inspect the installed disk
+        run: |
+          L=$(sudo losetup -Pf --show target.img); sudo udevadm settle; sudo lsblk -f $L
+          sudo mkdir -p /mnt/r; R=$(sudo lsblk -lno NAME,LABEL $L | awk '$2=="lmg-root"{print "/dev/"$1}'); echo root=$R; sudo mount $R /mnt/r
+          echo "release: $(cat /mnt/r/etc/lmg-release)"; grep -q tester /mnt/r/etc/passwd && echo "user ok"
+          echo "packages installed: $(sudo grep -c '^Package:' /mnt/r/var/lib/dpkg/status)"
+          if [ "${{ matrix.case }}" = bios-wine ]; then
+            test -x /mnt/r/usr/bin/wine || ls /mnt/r/usr/bin | grep -i wine | head; sudo test -d /mnt/r/usr/lib/wine && echo "WINE PRESENT" || { echo "WINE MISSING"; exit 1; }
+          else
+            sudo test -d /mnt/r/usr/lib/wine && { echo "WINE SHOULD BE ABSENT"; exit 1; } || echo "no wine, as chosen"
+            sudo grep -c '^Package: wine' /mnt/r/var/lib/dpkg/status || true
+          fi
+          sudo ls /mnt/r/boot | head; sudo grep -E "^menuentry" /mnt/r/boot/grub/grub.cfg | head -5
+          df -h /mnt/r | tail -1; sudo umount /mnt/r; sudo losetup -d $L
+      - name: boot the installed system
+        run: |
+          FW=""; if [ "$(cat uefi.txt)" = 1 ]; then FW="-drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=vars.fd"; fi
+          sudo qemu-system-x86_64 -enable-kvm -cpu host -m 4096 -smp 2 $FW -drive file=target.img,if=virtio,format=raw -vga std -display none -monitor unix:/tmp/mon,server,nowait -daemonize
+          sleep 3; sudo chmod 666 /tmp/mon; mkdir -p out
+          for t in 40 80 120; do sleep 40; echo "screendump /tmp/s.ppm" | socat - UNIX-CONNECT:/tmp/mon >/dev/null; sleep 1; sudo chmod 644 /tmp/s.ppm; convert /tmp/s.ppm out/${{ matrix.case }}-boot-$t.png; done
+          echo quit | socat - UNIX-CONNECT:/tmp/mon >/dev/null || true
+      - name: publish
+        if: always()
+        run: |
+          mkdir -p /tmp/pub && cp out/* /tmp/pub/ 2>/dev/null || true; cp serial.log /tmp/pub/${{ matrix.case }}-serial.log 2>/dev/null || true
+          cd /tmp/pub && git init -q -b r && git config user.name lmg-ci && git config user.email ci@users.noreply.github.com
+          git add -A . && git commit -q --allow-empty -m "net-e2e ${{ matrix.case }} ${{ github.run_number }}" || true
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" r:net-e2e-${{ matrix.case }} || true
+  gui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: next}
+      - name: boot the installer screen
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 socat imagemagick >/dev/null
+          tag="${{ inputs.tag }}"; [ -z "$tag" ] && tag=build-64
+          gh release download "$tag" -R "${{ github.repository }}" -p 'LMG-OS-net-amd64.iso' -D .
+          sudo qemu-system-x86_64 -enable-kvm -cpu host -m 2048 -smp 2 -cdrom LMG-OS-net-amd64.iso -boot d -vga std -display none -serial file:gui-serial.log -monitor unix:/tmp/mon,server,nowait -daemonize
+          sleep 3; sudo chmod 666 /tmp/mon; mkdir -p out
+          for t in 30 60 90; do sleep 30; echo "screendump /tmp/s.ppm" | socat - UNIX-CONNECT:/tmp/mon >/dev/null; sleep 1; sudo chmod 644 /tmp/s.ppm; convert /tmp/s.ppm out/gui-$t.png; done
+          echo quit | socat - UNIX-CONNECT:/tmp/mon >/dev/null || true
+          mkdir -p /tmp/pub && cp out/* /tmp/pub/ && cd /tmp/pub && git init -q -b r && git config user.name lmg-ci && git config user.email ci@users.noreply.github.com && git add -A . && git commit -q -m gui && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" r:net-e2e-gui

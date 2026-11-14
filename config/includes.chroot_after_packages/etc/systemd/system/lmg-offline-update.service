@@ -1,0 +1,17 @@
+[Unit]
+Description=LMG OS offline update
+DefaultDependencies=no
+Requires=sysinit.target
+After=sysinit.target system-update-pre.target
+Before=system-update.target
+ConditionPathExists=/var/lib/lmg/offline-mode
+[Service]
+TimeoutStartSec=infinity
+StandardOutput=journal
+StandardError=journal
+ExecStopPost=/bin/rm -f /system-update /etc/system-update
+Type=oneshot
+ExecStart=/usr/lib/lmg/bin/lmg-offline-update
+FailureAction=reboot
+[Install]
+WantedBy=system-update.target

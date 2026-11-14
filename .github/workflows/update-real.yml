@@ -1,0 +1,47 @@
+name: LMG Update against real apt (Debian blocked, like in Iran)
+on:
+  workflow_dispatch:
+  push:
+    branches: [next]
+    paths: ['.github/workflows/update-real.yml', 'config/includes.chroot_after_packages/usr/lib/lmg/lmgupdate.py']
+permissions:
+  contents: write
+jobs:
+  t:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run
+        run: |
+          mkdir -p out
+          cat > run.sh <<'EOS'
+          apt-get update -qq >/dev/null 2>&1
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3 ca-certificates >/dev/null 2>&1
+          cp -a /work/config/includes.chroot_after_packages/usr/lib/lmg /usr/lib/lmg
+          cd /usr/lib/lmg
+          echo "== sources on this system"; ls /etc/apt/sources.list.d/; cat /etc/apt/sources.list.d/*.sources 2>/dev/null | head -12
+          # a third-party repository that never answers, like a blocked site would
+          echo "deb [trusted=yes] http://blocked-third-party.example/repo ./" > /etc/apt/sources.list.d/thirdparty.list
+          # Debian itself unreachable: connections just hang
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq iptables >/dev/null 2>&1
+          echo "10.255.255.1 blocked-third-party.example" >> /etc/hosts
+          for h in deb.debian.org security.debian.org; do for ip in $(getent ahosts $h | awk '{print $1}' | sort -u); do case $ip in *:*) ip6tables -A OUTPUT -d $ip -j DROP;; *) iptables -A OUTPUT -d $ip -j DROP;; esac; done; done
+          echo "blocked: $(iptables -S OUTPUT | grep -c DROP) v4 rules"
+          run() { s=$(date +%s); python3 -c "$1" 2>&1 | tail -15; echo "   -> took $(( $(date +%s)-s )) s"; }
+          echo; echo "== A. check with Debian blocked (what the person sees without a choice)"
+          run 'import json,lmgupdate as U; print(json.dumps(U.check()))'
+          echo; echo "== B. check through a one-time server (ftp.de.debian.org stands in for the .ir mirror)"
+          run 'import json,lmgupdate as U; print(json.dumps(U.check(server="http://ftp.de.debian.org/debian")))'
+          echo; echo "== C. sources of the one-time server"; cat /var/lib/lmg/apt-once/sources.list.d/* 2>/dev/null | head -12; ls /var/lib/lmg/apt-once
+          echo; echo "== D. log tail"; tail -40 /var/log/lmg-update.log
+          EOS
+          docker run --rm -v "$PWD":/work -w /work --cap-add=NET_ADMIN debian:trixie bash /work/run.sh > out/report.txt 2>&1 || true
+          cat out/report.txt | tail -80
+      - name: Publish
+        if: always()
+        run: |
+          mkdir -p /tmp/pub && cp out/* /tmp/pub/ 2>/dev/null || true
+          cd /tmp/pub && git init -q -b r && git config user.name lmg-ci && git config user.email ci@users.noreply.github.com
+          git add . && git commit -q -m "update-real ${{ github.run_number }}" || true
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" r:update-real || true

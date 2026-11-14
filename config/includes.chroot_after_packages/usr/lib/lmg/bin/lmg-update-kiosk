@@ -1,0 +1,40 @@
+#!/bin/sh
+# Runs inside the update screen's private X server: black screen, no screen saver, one full-screen browser page.
+xset s off -dpms s noblank 2>/dev/null
+xsetroot -solid black 2>/dev/null
+export HOME=/run/lmg/uihome
+mkdir -p "$HOME"
+# 1) the light viewer (WebKitGTK, same page, a fraction of Firefox's memory)
+PAGE=$(cat /run/lmg/ui-page 2>/dev/null)
+T0=$(date +%s)
+python3 /usr/lib/lmg/update_view.py "http://127.0.0.1:8765/$PAGE" && exit 0
+# it only comes back quickly when something is wrong with it (missing, crashed): then Firefox shows the same page
+[ $(( $(date +%s) - T0 )) -gt 20 ] && exit 0
+echo "update_view.py failed, falling back to Firefox" >> /var/log/lmg-update.log
+export MOZ_DISABLE_CONTENT_SANDBOX=1 MOZ_DISABLE_GMP_SANDBOX=1 MOZ_DBUS_REMOTE=0 MOZ_CRASHREPORTER_DISABLE=1 MOZ_DISABLE_RDD_SANDBOX=1
+P="$HOME/profile"
+mkdir -p "$P"
+cat > "$P/user.js" <<'JS'
+user_pref("browser.shell.checkDefaultBrowser", false);
+user_pref("browser.startup.page", 0);
+user_pref("browser.startup.homepage_override.mstone", "ignore");
+user_pref("browser.tabs.warnOnClose", false);
+user_pref("browser.sessionstore.resume_from_crash", false);
+user_pref("browser.aboutwelcome.enabled", false);
+user_pref("datareporting.policy.dataSubmissionEnabled", false);
+user_pref("toolkit.telemetry.enabled", false);
+user_pref("app.update.auto", false);
+user_pref("app.update.enabled", false);
+user_pref("extensions.update.enabled", false);
+user_pref("network.captive-portal-service.enabled", false);
+user_pref("network.connectivity-service.enabled", false);
+user_pref("browser.safebrowsing.malware.enabled", false);
+user_pref("browser.safebrowsing.phishing.enabled", false);
+user_pref("media.autoplay.default", 0);
+user_pref("dom.ipc.processCount", 1);
+JS
+# no window manager here: give the window the screen's size ourselves
+SZ=$(xrandr 2>/dev/null | awk '/\*/{print $1; exit}')
+W=${SZ%x*}; H=${SZ#*x}
+case "$W" in ''|*[!0-9]*) W=1024; H=768;; esac
+exec firefox-esr --kiosk --no-remote --profile "$P" --width "$W" --height "$H" "http://127.0.0.1:8765/$PAGE"

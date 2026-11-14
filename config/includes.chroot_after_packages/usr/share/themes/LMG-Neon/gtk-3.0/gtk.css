@@ -1,0 +1,241 @@
+/* LMG-Neon 2: deep night blue, one electric accent, soft glass surfaces, gentle motion.
+   Built on GTK's own Adwaita so every widget is styled. Only cheap CSS transitions (no infinite animations): light on RAM and CPU. */
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css");
+
+@define-color lmg_bg        #060a14;
+@define-color lmg_surface   #0b1222;
+@define-color lmg_surface2  #101a30;
+@define-color lmg_raised    #15213c;
+@define-color lmg_border    #1a2c52;
+@define-color lmg_neon      #2d8cff;
+@define-color lmg_cyan      #19d3ff;
+@define-color lmg_aurora    #19e0c0;
+@define-color lmg_amber     #ffb86b;
+@define-color lmg_text      #e6efff;
+@define-color lmg_dim       #8a9dc0;
+
+@define-color theme_bg_color            @lmg_bg;
+@define-color theme_fg_color            @lmg_text;
+@define-color theme_base_color          @lmg_surface;
+@define-color theme_text_color          @lmg_text;
+@define-color theme_selected_bg_color   #1459c7;
+@define-color theme_selected_fg_color   #ffffff;
+@define-color theme_unfocused_bg_color  @lmg_bg;
+@define-color theme_unfocused_fg_color  @lmg_dim;
+@define-color theme_unfocused_base_color @lmg_surface;
+@define-color theme_unfocused_text_color @lmg_dim;
+@define-color theme_unfocused_selected_bg_color #0f449a;
+@define-color theme_unfocused_selected_fg_color #ffffff;
+@define-color borders                   @lmg_border;
+@define-color unfocused_borders         #122240;
+@define-color insensitive_bg_color      #0a101e;
+@define-color insensitive_fg_color      #4b5b78;
+@define-color content_view_bg           @lmg_surface;
+@define-color wm_bg                     @lmg_bg;
+@define-color wm_title                  @lmg_text;
+
+* { outline-color: alpha(@lmg_cyan, 0.45); font-family: "Vazirmatn", "Exo 2", "Noto Sans", sans-serif; }
+
+window, .background { background-color: @lmg_bg; color: @lmg_text; }
+
+/* ---------- buttons: soft glass, lift on hover, accent when primary ---------- */
+button {
+  background-image: none;
+  background-color: alpha(#ffffff, 0.055);
+  border: 1px solid alpha(#ffffff, 0.09);
+  border-radius: 10px;
+  color: @lmg_text;
+  padding: 7px 16px;
+  box-shadow: 0 1px 0 alpha(#ffffff, 0.04) inset;
+  transition: background-color 200ms ease, border-color 200ms ease, box-shadow 220ms ease;
+}
+button:hover {
+  background-color: alpha(@lmg_neon, 0.16);
+  border-color: alpha(@lmg_neon, 0.7);
+  box-shadow: 0 4px 14px alpha(#000000, 0.35);
+}
+button:active, button:checked {
+  background-color: alpha(@lmg_neon, 0.30);
+  border-color: @lmg_cyan;
+  box-shadow: none;
+}
+button:disabled { opacity: 0.45; }
+button.suggested-action {
+  background-image: linear-gradient(to bottom, #3b97ff, #1a62e0);
+  border-color: alpha(#ffffff, 0.18); color: #fff; font-weight: 600;
+  box-shadow: 0 6px 18px alpha(@lmg_neon, 0.35);
+}
+button.suggested-action:hover { background-image: linear-gradient(to bottom, #55a6ff, #2a70ee); box-shadow: 0 8px 22px alpha(@lmg_neon, 0.5); }
+button.suggested-action:active { background-image: linear-gradient(to bottom, #1a62e0, #1757c9); box-shadow: none; }
+button.destructive-action { background-image: linear-gradient(to bottom, #e04657, #a02032); border-color: alpha(#ffffff, 0.16); color: #fff; }
+button.flat, headerbar button { background-color: transparent; border-color: transparent; box-shadow: none; }
+button.flat:hover { background-color: alpha(#ffffff, 0.08); border-color: transparent; }
+
+entry, spinbutton, combobox button, textview text, treeview.view {
+  background-color: alpha(#000000, 0.28); color: @lmg_text;
+  border: 1px solid alpha(#ffffff, 0.09); border-radius: 10px;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+entry, spinbutton { padding: 6px 10px; }
+entry:focus, spinbutton:focus { border-color: @lmg_neon; box-shadow: 0 0 0 3px alpha(@lmg_neon, 0.28); }
+selection, *:selected { background-color: #1459c7; color: #fff; }
+
+headerbar, .titlebar { background-image: none; background-color: @lmg_surface; border-bottom: 1px solid alpha(#ffffff, 0.07); }
+menu, .menu, .popup, popover, popover.background {
+  background-color: @lmg_surface2; border: 1px solid alpha(#ffffff, 0.1); border-radius: 12px;
+  box-shadow: 0 14px 36px alpha(#000000, 0.6);
+}
+menuitem, modelbutton { border-radius: 8px; padding: 6px 10px; transition: background-color 140ms ease; }
+menuitem:hover, modelbutton:hover { background-color: alpha(@lmg_neon, 0.22); }
+
+scale trough, progressbar trough { background-color: alpha(#ffffff, 0.08); border: none; border-radius: 99px; min-height: 6px; }
+scale highlight, progressbar progress { background-image: linear-gradient(to right, #1a62e0, #19d3ff); border: none; border-radius: 99px; box-shadow: none; }
+scale slider { background-color: #ffffff; border: none; border-radius: 50%; min-width: 18px; min-height: 18px; box-shadow: 0 2px 8px alpha(#000000, 0.5); transition: box-shadow 160ms ease; }
+scale slider:hover { box-shadow: 0 0 0 6px alpha(@lmg_neon, 0.3), 0 2px 8px alpha(#000000, 0.5); }
+switch { background-color: alpha(#ffffff, 0.12); border: 1px solid alpha(#ffffff, 0.08); border-radius: 99px; transition: background-color 220ms ease; }
+switch:checked { background-color: @lmg_neon; border-color: transparent; }
+switch slider { background-color: #ffffff; border: none; border-radius: 50%; box-shadow: 0 1px 4px alpha(#000000, 0.5); }
+checkbutton check, radiobutton radio { background-color: alpha(#000000, 0.3); border: 1px solid alpha(#ffffff, 0.35); transition: all 160ms ease; }
+checkbutton check:checked, radiobutton radio:checked { background-color: @lmg_neon; border-color: @lmg_neon; }
+scrollbar slider { background-color: alpha(#ffffff, 0.18); border-radius: 99px; min-width: 6px; min-height: 6px; transition: background-color 160ms ease; }
+scrollbar slider:hover { background-color: alpha(@lmg_neon, 0.8); }
+scrollbar trough { background: transparent; border: none; }
+notebook > header { background-color: @lmg_surface; border-color: alpha(#ffffff, 0.07); }
+notebook > header > tabs > tab:checked { box-shadow: inset 0 -2px @lmg_cyan; }
+separator { background-color: alpha(#ffffff, 0.07); }
+dialog, messagedialog { background-color: @lmg_surface2; }
+
+/* ---------- XFCE panel (single bottom taskbar, LMG 1.2): neon frame, round quiet buttons, underline marks open windows ---------- */
+.xfce4-panel, #XfcePanelWindow, #XfcePanelWindow * { color: @lmg_text; }
+#XfcePanelWindow, .xfce4-panel.background {
+  background-image: linear-gradient(to bottom, #0d1630, #060914 60%, #04060e);
+  border: 2px solid @lmg_neon;
+  box-shadow: inset 0 0 12px alpha(@lmg_neon, 0.5), inset 0 1px 0 alpha(#ffffff, 0.08);
+}
+/* all panel buttons: flat, round, calm */
+.xfce4-panel button, #XfcePanelWindow button {
+  background-image: none; background-color: transparent;
+  border: 1px solid transparent; border-radius: 12px;
+  margin: 4px 2px; padding: 0 7px; box-shadow: none; min-height: 0; min-width: 0;
+  transition: background-color 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+}
+.xfce4-panel button:hover, #XfcePanelWindow button:hover {
+  background-color: alpha(#ffffff, 0.09); border-color: alpha(@lmg_neon, 0.35);
+  box-shadow: 0 0 10px alpha(@lmg_neon, 0.25);
+}
+.xfce4-panel button:active, #XfcePanelWindow button:active { background-color: alpha(@lmg_neon, 0.28); }
+/* Start button: a glowing pill */
+#whiskermenu-button, .xfce4-panel #whiskermenu-button {
+  border: 1px solid alpha(@lmg_neon, 0.9); border-radius: 14px; margin: 4px 6px 4px 4px; padding: 0 8px;
+  background-image: linear-gradient(to bottom, alpha(@lmg_neon, 0.30), alpha(@lmg_neon, 0.08));
+  box-shadow: 0 0 12px alpha(@lmg_neon, 0.35);
+}
+#whiskermenu-button:hover { background-image: linear-gradient(to bottom, alpha(@lmg_neon, 0.45), alpha(@lmg_neon, 0.15)); box-shadow: 0 0 16px alpha(@lmg_neon, 0.55); }
+/* open windows (the only non-flat panel buttons): soft tile with a neon bar under it; the active one glows */
+#XfcePanelWindow button:not(.flat), .xfce4-panel button:not(.flat) {
+  border: 1px solid alpha(#ffffff, 0.06); background-color: alpha(#ffffff, 0.05); margin: 4px 2px; padding: 0 9px;
+  box-shadow: inset 0 -3px 0 alpha(@lmg_neon, 0.55);
+}
+#XfcePanelWindow button:not(.flat):hover { background-color: alpha(#ffffff, 0.12); border-color: alpha(@lmg_cyan, 0.5); box-shadow: inset 0 -3px 0 @lmg_cyan, 0 0 10px alpha(@lmg_neon, 0.3); }
+#XfcePanelWindow button:not(.flat):checked, .xfce4-panel button:not(.flat):checked {
+  background-image: linear-gradient(to bottom, alpha(@lmg_neon, 0.30), alpha(@lmg_neon, 0.10));
+  border-color: alpha(@lmg_cyan, 0.65); box-shadow: inset 0 -3px 0 @lmg_cyan, 0 0 12px alpha(@lmg_neon, 0.45);
+}
+/* system tray and clock: small calm icons, tidy clock */
+.xfce4-panel label { font-weight: 500; }
+.xfce4-panel .tray-area button, #XfcePanelWindow button.flat { padding: 0 5px; }
+.xfce4-panel separator { background-color: alpha(#ffffff, 0.10); margin: 10px 4px; }
+
+/* ---------- windows from GTK apps (client-side decorations): thin, calm border ---------- */
+decoration { box-shadow: 0 10px 30px alpha(#000000, 0.55); border: 1px solid alpha(@lmg_neon, 0.55); border-radius: 12px; margin: 0; }
+decoration:backdrop { border-color: alpha(#ffffff, 0.1); box-shadow: 0 6px 18px alpha(#000000, 0.4); }
+
+/* ---------- LMG apps: control panel, sidebar, tutorial, settings ---------- */
+.lmg-side { background-image: linear-gradient(to bottom, #0a1226, #060a14); border-right: 1px solid alpha(#ffffff, 0.06); }
+.lmg-nav { background: transparent; border: 1px solid transparent; border-radius: 12px; padding: 10px 14px; margin: 2px 10px; color: @lmg_dim; box-shadow: none; }
+.lmg-nav:hover { background-color: alpha(#ffffff, 0.07); border-color: transparent; color: @lmg_text; box-shadow: none; }
+.lmg-nav.active { background-image: linear-gradient(to right, alpha(@lmg_neon, 0.32), alpha(@lmg_neon, 0.12)); border-color: alpha(@lmg_neon, 0.45); color: #ffffff; font-weight: 600; box-shadow: 0 4px 16px alpha(@lmg_neon, 0.22); }
+.lmg-title { font-size: 20px; font-weight: 700; color: @lmg_text; }
+.lmg-h1 { font-size: 30px; font-weight: 800; color: #ffffff; }
+.lmg-sub { color: @lmg_dim; }
+.lmg-card { background-image: linear-gradient(to bottom, alpha(#ffffff, 0.06), alpha(#ffffff, 0.025)); border: 1px solid alpha(#ffffff, 0.08); border-radius: 16px; padding: 16px 18px; box-shadow: 0 8px 24px alpha(#000000, 0.28); }
+.lmg-card:hover { border-color: alpha(@lmg_neon, 0.55); box-shadow: 0 12px 30px alpha(#000000, 0.4), 0 0 0 1px alpha(@lmg_neon, 0.15); }
+.lmg-hero { background-image: linear-gradient(135deg, alpha(@lmg_neon, 0.35), alpha(@lmg_aurora, 0.16)); border: 1px solid alpha(@lmg_cyan, 0.35); border-radius: 20px; padding: 22px 26px; box-shadow: 0 12px 34px alpha(@lmg_neon, 0.22); }
+.lmg-chip { background-color: alpha(@lmg_neon, 0.2); border: 1px solid alpha(@lmg_neon, 0.5); border-radius: 99px; padding: 2px 12px; font-size: 12px; font-weight: 600; }
+.lmg-good { color: #3ee69a; } .lmg-warn { color: @lmg_amber; } .lmg-bad { color: #ff6b7a; }
+.lmg-team { color: @lmg_dim; font-size: 11px; }
+.lmg-sidebar { background-image: linear-gradient(to bottom, #0a1226, #060a14); border-left: 1px solid alpha(@lmg_neon, 0.6); }
+.lmg-sbtn { padding: 12px; border-radius: 14px; }
+.lmg-sbtn:hover { border-color: alpha(@lmg_neon, 0.7); box-shadow: 0 6px 18px alpha(@lmg_neon, 0.25); }
+.lmg-pin:checked { box-shadow: 0 0 0 2px alpha(@lmg_cyan, 0.7); border-color: @lmg_cyan; background-color: alpha(@lmg_neon, 0.35); }
+.lmg-power { background-color: alpha(#ff4d79, 0.1); border-color: alpha(#ff4d79, 0.3); }
+.lmg-power:hover { border-color: #ff4d79; box-shadow: 0 6px 18px alpha(#ff4d79, 0.3); background-color: alpha(#ff4d79, 0.18); }
+
+/* ---------- tooltips: neon rectangle (apps show their own logo + name) ---------- */
+tooltip, tooltip.background {
+  background-color: #070d1c;
+  border: 1px solid #1e90ff;
+  border-radius: 10px;
+  box-shadow: 0 0 16px alpha(#1e90ff, 0.75), inset 0 0 8px alpha(#00d0ff, 0.15);
+  color: #dbe9ff;
+}
+tooltip label, tooltip.background label { padding: 6px 12px; color: #dbe9ff; font-weight: 600; }
+/* notifications */
+window#XfceNotifyWindow, #XfceNotifyWindow { background-color: #070d1c; border: 1px solid #1e90ff; border-radius: 12px; box-shadow: 0 0 18px alpha(#1e90ff, 0.7); }
+
+
+/* ---------- Start menu (Whisker): floating glass panel, round search, soft rows ---------- */
+#whiskermenu-window, window.whiskermenu-window {
+  background-image: linear-gradient(to bottom, alpha(#101a30, 0.97), alpha(#070c1a, 0.98));
+  border: 1px solid alpha(#ffffff, 0.12); border-radius: 18px; box-shadow: 0 18px 50px alpha(#000000, 0.65);
+}
+#whiskermenu-window entry { border-radius: 99px; padding: 2px 12px; min-height: 0; font-size: 10pt; background-color: alpha(#ffffff, 0.07); border-color: alpha(#ffffff, 0.1); }
+#whiskermenu-window entry:focus { border-color: @lmg_neon; box-shadow: 0 0 0 3px alpha(@lmg_neon, 0.3); }
+#whiskermenu-window button { border-radius: 10px; padding: 4px 10px; min-height: 0; background-color: transparent; border-color: transparent; box-shadow: none; }
+#whiskermenu-window button:hover { background-color: alpha(#ffffff, 0.09); border-color: transparent; box-shadow: none; }
+#whiskermenu-window button:checked { background-image: linear-gradient(to right, alpha(@lmg_neon, 0.38), alpha(@lmg_neon, 0.14)); border-color: alpha(@lmg_neon, 0.5); }
+#whiskermenu-window treeview.view, #whiskermenu-window treeview { background-color: transparent; border: none; border-radius: 0; }
+#whiskermenu-window treeview.view:hover { background-color: alpha(#ffffff, 0.08); }
+#whiskermenu-window treeview.view:selected, #whiskermenu-window treeview.view:selected:focus { background-image: linear-gradient(to right, alpha(@lmg_neon, 0.5), alpha(@lmg_neon, 0.22)); color: #ffffff; border-radius: 10px; }
+#whiskermenu-window scrolledwindow, #whiskermenu-window viewport { background-color: transparent; }
+#whiskermenu-window separator { background-color: alpha(#ffffff, 0.06); }
+
+/* ---------- level bars, lists, table headers, tabs, expanders: same soft look everywhere ---------- */
+levelbar trough { background: transparent; border: none; padding: 0; min-height: 8px; }
+levelbar block { min-height: 8px; border: none; border-radius: 99px; }
+levelbar block.empty { background-color: alpha(#ffffff, 0.09); }
+levelbar block.filled { background-image: linear-gradient(to right, #1a62e0, #19d3ff); }
+levelbar block.filled.high { background-image: linear-gradient(to right, #e0a13a, #ffb86b); }
+levelbar block.filled.full { background-image: linear-gradient(to right, #d63a4a, #ff6b7a); }
+list, listbox { background-color: transparent; }
+row, list row, listbox row { border-radius: 10px; padding: 6px 10px; transition: background-color 160ms ease; }
+row:hover, listbox row:hover { background-color: alpha(#ffffff, 0.06); }
+row:selected, listbox row:selected { background-image: linear-gradient(to right, alpha(@lmg_neon, 0.45), alpha(@lmg_neon, 0.2)); color: #fff; }
+treeview.view { border-radius: 12px; }
+treeview.view:hover { background-color: alpha(#ffffff, 0.05); }
+treeview header button { background-image: none; background-color: alpha(#ffffff, 0.05); border: none; border-bottom: 1px solid alpha(#ffffff, 0.08); border-radius: 0; padding: 8px 12px; box-shadow: none; font-weight: 600; color: @lmg_dim; }
+treeview header button:hover { color: @lmg_text; background-color: alpha(#ffffff, 0.09); }
+notebook > header > tabs > tab { border-radius: 10px 10px 0 0; padding: 8px 16px; transition: background-color 160ms ease; }
+notebook > header > tabs > tab:hover { background-color: alpha(#ffffff, 0.06); }
+frame > border { border: 1px solid alpha(#ffffff, 0.08); border-radius: 12px; }
+expander title { padding: 4px 0; }
+infobar, .info-bar { border-radius: 12px; }
+
+/* log / text boxes in LMG apps */
+textview, textview text { background-color: #060d1a; color: #cfe3ff; }
+
+/* v1.2: status numbers and quick-action tiles */
+.lmg-stat { font-size: 22px; font-weight: 700; color: @lmg_cyan; }
+button.lmg-tile {
+  padding: 16px 18px; border-radius: 16px; min-height: 64px;
+  background-image: linear-gradient(160deg, rgba(25,40,70,0.55), rgba(12,18,34,0.75));
+  border: 1px solid rgba(80,150,255,0.18);
+  box-shadow: 0 2px 10px rgba(0,0,0,0.25);
+  transition: all 160ms ease;
+}
+button.lmg-tile:hover {
+  border-color: rgba(45,140,255,0.7);
+  background-image: linear-gradient(160deg, rgba(35,70,125,0.6), rgba(14,24,46,0.8));
+  box-shadow: 0 6px 18px rgba(25,120,255,0.28);
+}
+button.lmg-tile:active { box-shadow: 0 1px 4px rgba(0,0,0,0.4); }

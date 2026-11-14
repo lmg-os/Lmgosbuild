@@ -1,0 +1,191 @@
+#!/usr/bin/python3
+"""LMG USB guard, desktop side: shows what lmg-usb-guard found and mounts the drive only after the check."""
+import json, os, re, subprocess, sys
+sys.path.insert(0, "/usr/lib/lmg")
+from lmgcommon import *
+
+EVENTS = "/run/lmg/usb-events"
+_keep = []          # dialogs must not be garbage collected
+_seen = {}
+
+
+def notify(title, body="", critical=False):
+    subprocess.Popen(["notify-send", "-a", "LMG USB", "-i", "drive-removable-media"] + (["-u", "critical", "-t", "0"] if critical else [])
+                     + [title, body], stderr=subprocess.DEVNULL)
+
+
+def nice(ev):
+    n = (ev.get("label") or ev.get("model") or ev.get("name") or ev.get("id") or "USB").strip()
+    return n or "USB"
+
+
+def finding_text(f):
+    key = f["key"] if isinstance(f, dict) else f
+    detail = f.get("detail", "") if isinstance(f, dict) else ""
+    base, _, extra = key.partition(":")
+    txt = t("usbf_" + base.replace("usb_", ""))
+    extra = extra or detail
+    return f"• {txt}" + (f" ({extra[:120]})" if extra else "")
+
+
+def mount(dev, safe=False, quiet=False):
+    def work():
+        cmd = ["udisksctl", "mount", "-b", dev] + (["-o", "ro,nosuid,nodev,noexec"] if safe else [])
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        out = (r.stdout + r.stderr).strip()
+        m = re.search(r" at (.+?)\.?$", out)
+        if r.returncode == 0 or "already mounted" in out:
+            if not quiet:
+                notify(t("usb_ready") + (" " + t("usb_readonly") if safe else ""), m.group(1) if m else dev)
+        else:
+            notify(t("usb_mount_failed"), out[-200:], True)
+    in_thread(work)
+
+
+def ask(title, body, buttons, on_choice, danger=False):
+    d = Gtk.MessageDialog(message_type=Gtk.MessageType.WARNING if not danger else Gtk.MessageType.ERROR, text=title)
+    d.format_secondary_text(body)
+    for i, (label, _) in enumerate(buttons):
+        d.add_button(label, i)
+    d.set_keep_above(True)
+    d.set_position(Gtk.WindowPosition.CENTER)
+    play_sound("error" if danger else "permission")
+
+    def resp(dlg, rid):
+        dlg.destroy()
+        _keep.remove(dlg)
+        if 0 <= rid < len(buttons):
+            on_choice(buttons[rid][1])
+    d.connect("response", resp)
+    _keep.append(d)
+    d.show_all()
+
+
+def helper(*args, done=None):
+    stream_cmd(admin_cmd(*args), lambda s: None, done or (lambda rc: None))
+
+
+def on_result(ev):
+    dev, level, fs_ok = ev["dev"], ev["level"], ev.get("fs_ok", True)
+    name = nice(ev)
+    finds = "\n".join(finding_text(f) for f in ev.get("findings", []))
+    after = ev.get("after_repair")
+    if fs_ok and level != "danger":
+        # nothing serious: open it. Small remarks only as a notification - never a question for every drive.
+        if after:
+            notify(t("usb_repaired"), name)
+        elif level == "warn" and finds:
+            notify(t("usb_notice_title") + " – " + name, finds)
+        mount(dev, quiet=bool(after))
+        return
+    parts = []
+    if not fs_ok:
+        parts.append(t("usb_repair_failed_body") if after else t("usb_fs_errors_body"))
+    if finds:
+        parts.append(finds)
+    parts.append("\n" + t("usb_note"))
+    body = "\n".join(parts)
+    btns = []
+    if not fs_ok and not after:
+        btns.append((t("usb_repair"), "repair"))
+    btns.append((t("usb_open_ro"), "ro"))
+    if level == "danger":
+        btns.append((t("usb_use_anyway"), "use"))
+    elif not fs_ok:
+        btns.append((t("usb_use_anyway"), "use"))
+    btns.append((t("usb_dont_use"), "no"))
+
+    def choice(c):
+        if c == "repair":
+            notify(t("usb_repairing"), name)
+            helper("usb-repair", dev)
+        elif c == "ro":
+            mount(dev, safe=True)
+        elif c == "use":
+            helper("usb-trust", dev, done=lambda rc: mount(dev))
+    title = (t("usb_danger_title") if level == "danger" else (t("usb_repair_failed_title") if after else t("usb_fs_errors_title"))) + " – " + name
+    ask(title, body, btns, choice, danger=(level == "danger"))
+
+
+def on_device(ev):
+    reasons = [finding_text(r) for r in ev.get("reasons", [])]
+    name = nice(ev)
+    if not ev.get("blocked"):
+        notify(t("usb_warn_title") + " – " + name, "\n".join(reasons))
+        return
+    busid = ev.get("busid", "")
+
+    def choice(c):
+        if c == "allow" and busid:
+            helper("usb-trust", busid)
+    ask(t("usb_blocked_title") + " – " + name, t("usb_blocked_body") + "\n\n" + "\n".join(reasons) + "\n\n" + t("usb_note"),
+        [(t("usb_keep_blocked"), "keep"), (t("usb_allow"), "allow")], choice, danger=True)
+
+
+def on_panic(ev):
+    play_sound("error")
+    why = t("usbf_" + ev.get("reason", "").replace("usb_", ""))
+    if ev.get("action") == "restart":
+        notify(t("usb_panic_title"), why + "\n" + t("usb_panic_restart"), True)
+    else:
+        notify(t("usb_panic_title"), why + "\n" + t("usb_panic_disabled"), True)
+
+
+def handle(ev):
+    ty = ev.get("type")
+    if ty == "checking":
+        notify(t("usb_checking"), nice(ev))
+    elif ty == "result":
+        on_result(ev)
+    elif ty == "device":
+        on_device(ev)
+    elif ty == "panic":
+        on_panic(ev)
+
+
+pos = [None]
+import time
+_state = {"last": time.time()}
+_done = set()
+
+
+def poll():
+    try:
+        size = os.path.getsize(EVENTS)
+        first = pos[0] is None
+        if first or size < pos[0]:
+            pos[0] = 0
+        if size > pos[0]:
+            with open(EVENTS) as f:
+                f.seek(pos[0])
+                data = f.read()
+                pos[0] = f.tell()
+            for line in data.splitlines():
+                try:
+                    ev = json.loads(line)
+                    if first and time.time() - ev.get("ts", 0) > 30:
+                        continue            # started by an event: show only the fresh ones
+                    key = (ev.get("ts"), ev.get("type"), ev.get("dev") or ev.get("busid") or ev.get("reason"))
+                    if key in _done:
+                        continue
+                    _done.add(key)
+                    _state["last"] = time.time()
+                    handle(ev)
+                except Exception as e:
+                    print("usb-ui:", e)
+    except OSError:
+        pass
+    # nothing to show and no question open for a while: quit (it is started again by the next result)
+    if not _keep and time.time() - _state["last"] > 180:
+        Gtk.main_quit()
+    return True
+
+
+def main():
+    s = load_settings(); init_i18n(s); load_css()
+    GLib.timeout_add_seconds(1, poll)
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()

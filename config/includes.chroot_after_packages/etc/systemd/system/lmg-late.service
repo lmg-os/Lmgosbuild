@@ -1,0 +1,8 @@
+[Unit]
+Description=LMG OS: start background services after the desktop is up
+After=graphical.target
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'sleep 12; for u in bluetooth ModemManager avahi-daemon cups cups-browsed smartmontools; do systemctl list-unit-files "$u.service" >/dev/null 2>&1 && systemctl start --no-block "$u.service"; done'
+[Install]
+WantedBy=graphical.target

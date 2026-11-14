@@ -1,0 +1,8 @@
+#!/bin/sh
+# Install the Calamares installer WITH recommends (QML modules etc.) and its Debian settings.
+set -e
+export DEBIAN_FRONTEND=noninteractive
+if [ "$(cat /etc/lmg-variant 2>/dev/null)" = lite ]; then
+  echo 'compact edition: custom LMG installer, no Calamares'; exit 0
+fi
+apt-get install -y --install-recommends calamares calamares-settings-debian

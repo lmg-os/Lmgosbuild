@@ -1,0 +1,10 @@
+[Unit]
+Description=LMG OS unattended install (only when the kernel command line asks for it: used by the VM tests)
+ConditionPathExists=/run/live/medium
+After=lmg-live.service local-fs.target
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'grep -q "lmg-autoinstall=" /proc/cmdline && exec /usr/bin/python3 /usr/lib/lmg/setup_auto.py; exit 0'
+StandardOutput=journal+console
+[Install]
+WantedBy=multi-user.target

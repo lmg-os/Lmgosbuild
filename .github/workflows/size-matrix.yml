@@ -1,0 +1,36 @@
+name: Size matrix of the system
+on:
+  push:
+    branches: [next]
+    paths: ['.github/triggers/size-matrix', '.github/workflows/size-matrix.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  m:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the newest ISO (the one this build made, if it finished) and unpack it
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq squashfs-tools xorriso xz-utils >/dev/null
+          sudo mkdir -p /mnt/w && sudo chown $USER /mnt/w && cd /mnt/w
+          tag=$(gh release list --repo ${{ github.repository }} --limit 1 --json tagName -q '.[0].tagName')
+          echo "using release $tag"
+          gh release download "$tag" --repo ${{ github.repository }} -p 'LMG-OS-amd64.iso' -D .
+          xorriso -osirrox on -indev LMG-OS-amd64.iso -extract /live/filesystem.squashfs fs.squashfs 2>/dev/null
+          echo "squashfs on the ISO: $(stat -c %s fs.squashfs) bytes (release $tag)" > report.md
+          sudo unsquashfs -no-progress -d rootfs fs.squashfs >/dev/null
+          sudo chmod -R a+rX rootfs 2>/dev/null || true
+      - name: Measure
+        run: |
+          cd /mnt/w && sudo python3 $GITHUB_WORKSPACE/tools/size_matrix.py rootfs table.md && cat table.md >> report.md; cat report.md
+      - name: Publish
+        if: always()
+        run: |
+          mkdir -p /tmp/pub && cp /mnt/w/report.md /tmp/pub/ 2>/dev/null || true
+          cd /tmp/pub && git init -q -b r && git config user.name lmg-ci && git config user.email ci@users.noreply.github.com
+          git add . && git commit -q -m "size matrix ${{ github.run_number }}" || true
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" r:size-matrix || true

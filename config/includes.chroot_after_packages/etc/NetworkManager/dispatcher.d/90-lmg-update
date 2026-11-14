@@ -1,0 +1,10 @@
+#!/bin/sh
+# when the internet comes up, look for updates (at most once an hour)
+[ "$2" = "up" ] || [ "$2" = "connectivity-change" ] || exit 0
+[ -e /run/live/medium ] && exit 0
+S=/run/lmg/last-net-check
+mkdir -p /run/lmg
+if [ -f "$S" ] && [ $(( $(date +%s) - $(stat -c %Y "$S") )) -lt 3600 ]; then exit 0; fi
+touch "$S"
+systemctl start --no-block lmg-update-check.service
+exit 0

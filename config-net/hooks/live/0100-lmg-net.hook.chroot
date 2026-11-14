@@ -1,0 +1,100 @@
+#!/bin/sh
+# Online installer image: switch the installer on, then make everything as small as it can be.
+set -e
+echo net > /etc/lmg-variant
+# services: the installer starts on tty7 by itself (no login manager, no desktop, no terminal)
+cat > /etc/systemd/system/lmg-net-installer.service <<'U'
+[Unit]
+Description=LMG OS online installer
+After=NetworkManager.service systemd-user-sessions.service plymouth-quit-wait.service
+Wants=NetworkManager.service
+Conflicts=getty@tty1.service
+ConditionKernelCommandLine=!lmg-autoinstall
+[Service]
+Type=simple
+Environment=HOME=/root
+ExecStart=/usr/bin/xinit /usr/lib/lmg/bin/lmg-installer-session -- /usr/bin/Xorg :0 vt7 -nolisten tcp -dontvtswitch -noreset
+Restart=always
+RestartSec=2
+StandardInput=tty
+TTYPath=/dev/tty7
+[Install]
+WantedBy=multi-user.target
+U
+# unattended test install (VM tests only: runs when the kernel command line carries lmg-autoinstall=...)
+cat > /etc/systemd/system/lmg-autoinstall.service <<'U'
+[Unit]
+Description=LMG OS unattended install (VM tests only)
+After=NetworkManager.service local-fs.target
+Wants=NetworkManager.service
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'grep -q "lmg-autoinstall=" /proc/cmdline && exec /usr/bin/python3 /usr/lib/lmg/setup_auto.py; exit 0'
+StandardOutput=journal+console
+[Install]
+WantedBy=multi-user.target
+U
+systemctl enable lmg-autoinstall.service 2>/dev/null || true
+systemctl enable lmg-net-installer.service NetworkManager.service 2>/dev/null || true
+systemctl set-default multi-user.target
+for n in 1 2 3 4 5 6; do systemctl mask getty@tty$n.service 2>/dev/null || true; done
+systemctl mask systemd-timesyncd.service apt-daily.timer apt-daily-upgrade.timer man-db.timer e2scrub_all.timer fstrim.timer 2>/dev/null || true
+mkdir -p /etc/X11/xorg.conf.d
+printf 'Section "ServerFlags"\n  Option "DontVTSwitch" "true"\n  Option "DontZap" "true"\nEndSection\n' > /etc/X11/xorg.conf.d/50-lmg-kiosk.conf
+printf 'Xwrapper.config' >/dev/null
+echo "root:*" | chpasswd -e 2>/dev/null || true; passwd -l root 2>/dev/null || true
+echo lmg-installer > /etc/hostname
+# fonts of the installer pages
+mkdir -p /usr/share/fonts/truetype; ln -sfn /usr/share/lmg/oobe/fonts /usr/share/fonts/truetype/lmg; fc-cache -f >/dev/null 2>&1 || true
+
+# ---- size: documents, locales, man pages, python bytecode caches
+rm -rf /usr/share/doc /usr/share/man /usr/share/info /usr/share/lintian /usr/share/bug /usr/share/common-licenses/* 2>/dev/null || true
+find /usr/share/locale -mindepth 1 -maxdepth 1 ! -name 'en*' ! -name 'locale.alias' -exec rm -rf {} + 2>/dev/null || true
+find / -xdev -name '__pycache__' -type d -prune -exec rm -rf {} + 2>/dev/null || true
+rm -rf /var/cache/* /var/lib/apt/lists/* /usr/share/pixmaps /usr/share/icons/Adwaita/cursors 2>/dev/null || true
+rm -rf /usr/share/zoneinfo/right /usr/share/zoneinfo/posix 2>/dev/null || true
+# GTK/WebKit extras the installer never uses
+rm -rf /usr/share/gtk-3.0/emoji /usr/share/mime/packages 2>/dev/null || true
+rm -rf /usr/lib/x86_64-linux-gnu/gstreamer-1.0 /usr/lib/x86_64-linux-gnu/gio/modules/libgiognutls* 2>/dev/null || true
+
+# ---- big libraries the installer window can live without. Each one is moved away, the installer's own libraries are tried
+#      (WebKit + GTK must still load); if that fails the file is put back, so the image can never lose what it needs.
+HOLD=/var/tmp/lmg-hold; mkdir -p $HOLD
+LIBD=/usr/lib/x86_64-linux-gnu
+loads() { python3 -c "import gi;gi.require_version('Gtk','3.0');gi.require_version('Gdk','3.0');from gi.repository import Gtk,Gdk,GdkPixbuf;import cairo" >/dev/null 2>&1; }
+if loads; then
+  for pat in "$LIBD/libwebkit2gtk*" "$LIBD/libjavascriptcoregtk*" "$LIBD/libenchant*" "$LIBD/libwoff*" "$LIBD/libhyphen*" "$LIBD/libsoup*" "$LIBD/libgst*" "$LIBD/libgstreamer*" "$LIBD/girepository-1.0/WebKit2*" "$LIBD/girepository-1.0/JavaScriptCore*" "/usr/lib/girepository-1.0/WebKit2*" "/usr/lib/girepository-1.0/JavaScriptCore*" "$LIBD/libasound*" "$LIBD/libpulse*" "$LIBD/libicudata*" "$LIBD/dri" "$LIBD/libLLVM*" "$LIBD/libgallium*" "$LIBD/libz3*" "$LIBD/libSvtAv1Enc*" "$LIBD/librav1e*" "$LIBD/libaom*" "$LIBD/libvpx*" "$LIBD/libjxl*" "$LIBD/libflite*" "$LIBD/libhwy*" "$LIBD/libx265*" "$LIBD/libde265*" "$LIBD/libheif*" "$LIBD/libavif*" "$LIBD/libwebp*" "$LIBD/libopus*" "$LIBD/libvorbis*" "$LIBD/libtheora*" "$LIBD/libsrtp*" "$LIBD/libmanette*" "/usr/lib/aspell" "/usr/share/aspell" "/usr/lib/valgrind"; do
+    for f in $pat; do
+      [ -e "$f" ] || continue
+      n=$(echo "$f" | tr / _); mv "$f" "$HOLD/$n"
+      if loads; then echo "net-size: removed $f"; rm -rf "$HOLD/$n"; else echo "net-size: kept $f (needed)"; mv "$HOLD/$n" "$f"; fi
+    done
+  done
+  ldconfig 2>/dev/null || true
+fi
+rm -rf $HOLD
+
+# ---- kernel modules: keep what a computer needs to show a screen, read disks and reach the network
+KV=$(ls /lib/modules | head -1); M=/lib/modules/$KV/kernel
+for d in sound drivers/media drivers/infiniband drivers/isdn drivers/staging drivers/comedi drivers/iio drivers/gnss drivers/leds drivers/mtd drivers/net/can drivers/net/wan drivers/net/hamradio drivers/net/ppp drivers/net/wireless/marvell drivers/net/wireless/ti drivers/net/wireless/quantenna drivers/net/wireless/silabs drivers/net/wireless/st drivers/net/wireless/zydas drivers/net/wireless/purelifi drivers/net/wireless/microchip net/bluetooth net/can net/rds net/sctp net/tipc net/ax25 net/appletalk net/netrom net/rose net/x25 net/nfc net/6lowpan net/ieee802154 net/mac802154 net/lapb net/llc net/dccp drivers/bluetooth drivers/nfc drivers/accessibility drivers/hwmon drivers/thermal drivers/watchdog drivers/gpu/drm/nouveau drivers/gpu/drm/amd drivers/gpu/drm/radeon fs/nfs fs/nfsd fs/ocfs2 fs/gfs2 fs/cifs fs/smb fs/ceph fs/afs fs/orangefs fs/ubifs fs/jffs2 fs/coda fs/9p fs/ecryptfs fs/hfs fs/hfsplus fs/ufs fs/minix fs/sysv fs/omfs fs/qnx4 fs/qnx6 fs/romfs fs/befs fs/bfs fs/freevxfs fs/nilfs2 fs/reiserfs fs/jfs fs/f2fs fs/ntfs; do
+  rm -rf "$M/$d" 2>/dev/null || true
+done
+depmod -a "$KV" 2>/dev/null || true
+# ---- firmware: only the radios and the most common display parts; each file family keeps its newest versions
+F=/lib/firmware
+for d in amdgpu nvidia mediatek ath11k ath12k ath10k ath9k_htc ar3k qca radeon xe i915 intel/ipu intel/ipu3 intel/vpu intel/ice intel/catpt intel/avs intel/ish intel/qat netronome mellanox liquidio cxgb4 bnx2x bnx2 qed ti-connectivity ti-keystone ti cypress brcm mrvl libertas wfx nxp ueagle-atm tigon tehuti sb16 vxge myri10ge rtl_bt rtw88 mwl8k mwlwifi cirrus cs42l43 sof sof-ipc4 sof-tplg slicoss yamaha dvb-* av7110 ess korg emi26 emi62 ct2fw.bin ctfw.bin ctfw-3.2.5.1.bin edgeport rsi isci ql2* ; do
+  rm -rf $F/$d 2>/dev/null || true
+done
+for f in $F/iwlwifi-*.ucode; do :; done
+# iwlwifi: keep only the newest ucode of every family (iwlwifi-<name>-<number>.ucode)
+ls $F/iwlwifi-*.ucode 2>/dev/null | sed -E 's/-[0-9]+\.ucode$//' | sort -u | while read fam; do
+  ls $fam-*.ucode | sort -V | head -n -1 | xargs -r rm -f
+done
+# the rtw89/rtlwifi/rtw88 families are kept (very common laptop radios), amd/intel microcode is not needed to install
+rm -rf $F/amd-ucode $F/intel-ucode 2>/dev/null || true
+find /lib/firmware -type l ! -exec test -e {} \; -delete 2>/dev/null || true
+
+# ---- a lighter initramfs
+sed -i 's/^COMPRESS=.*/COMPRESS=xz/' /etc/initramfs-tools/initramfs.conf 2>/dev/null || echo "COMPRESS=xz" >> /etc/initramfs-tools/initramfs.conf
+update-initramfs -u -k all 2>&1 | tail -2 || true
+exit 0

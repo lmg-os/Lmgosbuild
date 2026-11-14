@@ -1,0 +1,1 @@
+{ "policies": { "Homepage": { "URL": "file:///usr/share/lmg/start/index.html", "StartPage": "homepage" }, "DisableTelemetry": true, "DontCheckDefaultBrowser": true, "OverrideFirstRunPage": "", "OverridePostUpdatePage": "", "NoDefaultBookmarks": true } }

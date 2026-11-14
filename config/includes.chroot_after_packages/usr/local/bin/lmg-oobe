@@ -1,0 +1,16 @@
+#!/bin/bash
+# Sign-in hook: show the first-run welcome when the marker is there (fresh install or flash upgrade). Never in the live session.
+M="$HOME/.config/lmg/oobe-pending"
+[ -f "$M" ] || exit 0
+grep -qE 'boot=live|lmg\.nooobe' /proc/cmdline && exit 0
+mkdir -p "$HOME/.cache/lmg"
+T="$HOME/.cache/lmg/oobe-tries"
+n=$(cat "$T" 2>/dev/null || echo 0)
+[ "$n" -ge 3 ] && { echo "oobe skipped: failed to start 3 times" >> "$HOME/.cache/lmg/oobe.log"; exit 0; }
+echo $((n+1)) > "$T"
+# let the login splash finish first
+for i in $(seq 1 60); do pgrep -f welcome_splash.py >/dev/null || break; sleep 0.5; done
+sleep 1
+INH=""
+command -v systemd-inhibit >/dev/null && INH="systemd-inhibit --what=handle-power-key:handle-suspend-key:handle-lid-switch --who=LMG-OS --why=First-run-setup"
+exec $INH python3 /usr/lib/lmg/oobe.py >> "$HOME/.cache/lmg/oobe.log" 2>&1

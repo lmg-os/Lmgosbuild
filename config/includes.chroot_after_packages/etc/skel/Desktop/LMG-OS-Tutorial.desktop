@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=LMG OS Tutorial
+Comment=Learn the taskbar, sidebar and Control Panel
+Exec=lmg-tutorial
+Icon=lmg-tutorial
+Terminal=false
+Categories=System;Education;

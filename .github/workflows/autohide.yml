@@ -1,0 +1,58 @@
+name: Taskbar auto-hide after restart
+on:
+  workflow_dispatch:
+  push:
+    branches: [next]
+    paths: ['.github/workflows/autohide.yml']
+permissions:
+  contents: write
+jobs:
+  t:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reproduce
+        run: |
+          mkdir -p out
+          cat > run.sh <<'EOS'
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq xvfb xfwm4 xfce4-panel xfce4-whiskermenu-plugin xfconf xdotool imagemagick dbus-x11 x11-utils fonts-roboto papirus-icon-theme adwaita-icon-theme >/dev/null 2>&1
+          cp -a /work/config/includes.chroot_after_packages/usr/. /usr/
+          cp -a /work/config/includes.chroot_after_packages/etc/. /etc/
+          mkdir -p /root/.config; cp -a /etc/skel/. /root/ 2>/dev/null
+          cat > /work/inner.sh <<'EOI'
+          O=/work/out
+          xfconfd >/dev/null 2>&1 &
+          sleep 1
+          xfwm4 --compositor=off >/dev/null 2>&1 &
+          xfce4-panel >/dev/null 2>&1 &
+          sleep 8
+          xdotool mousemove 600 300; sleep 1
+          echo "behavior before: $(xfconf-query -c xfce4-panel -p /panels/panel-1/autohide-behavior 2>&1)" >> $O/autohide.txt
+          xfconf-query -c xfce4-panel -p /panels/panel-1/autohide-behavior -n -t uint -s 2
+          sleep 3; import -window root $O/1-hidden-live.png
+          pkill -x xfce4-panel; sleep 2
+          (setsid xfce4-panel >/dev/null 2>&1 &)
+          sleep 8
+          echo "position: $(xfconf-query -c xfce4-panel -p /panels/panel-1/position 2>&1)" >> $O/autohide.txt
+          xdotool mousemove 600 300; sleep 2
+          for w in $(xdotool search --class xfce4-panel 2>/dev/null); do echo "win $w $(xdotool getwindowgeometry $w | tr -d '\n')" >> $O/autohide.txt; done
+          xwininfo -root -tree | grep -i panel >> $O/autohide.txt
+          import -window root $O/2-after-restart.png
+          xdotool mousemove 600 767; sleep 3; import -window root $O/3-mouse-bottom.png
+          xdotool mousemove 600 300; sleep 2; xdotool mousemove 600 0; sleep 3; import -window root $O/4-mouse-top.png
+          xdotool mousemove 600 300; sleep 2
+          xfconf-query -c xfce4-panel -l -v | grep "panel-1" >> $O/autohide.txt
+          EOI
+          xvfb-run -a -s "-screen 0 1366x768x24" dbus-run-session -- bash /work/inner.sh > /work/out/inner.log 2>&1
+          chmod -R a+r /work/out
+          EOS
+          docker run --rm -v "$PWD":/work -w /work debian:trixie bash /work/run.sh 2>&1 | tail -20
+      - name: Publish
+        if: always()
+        run: |
+          mkdir -p /tmp/pub && cp out/* /tmp/pub/ 2>/dev/null || true
+          cd /tmp/pub && git init -q -b r && git config user.name lmg-ci && git config user.email ci@users.noreply.github.com
+          git add . && git commit -q -m "autohide ${{ github.run_number }}" || true
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" r:autohide || true
