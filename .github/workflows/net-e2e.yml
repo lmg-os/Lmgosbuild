@@ -47,7 +47,7 @@ jobs:
           print(base64.urlsafe_b64encode(json.dumps(c).encode()).decode().rstrip('='))")
           install -m 666 /dev/null serial.log
           sudo qemu-system-x86_64 -enable-kvm -cpu host -m 4096 -smp 2 $FW -drive file=target.img,if=virtio,format=raw -cdrom LMG-OS-net-amd64.iso \
-            -kernel vmlinuz -initrd initrd.img -append "boot=live components console=ttyS0,115200 systemd.journald.forward_to_console=1 lmg-installer lmg-autoinstall=$B64" \
+            -kernel vmlinuz -initrd initrd.img -append "boot=live components live-media-timeout=30 console=ttyS0,115200 systemd.journald.forward_to_console=1 lmg-installer lmg-autoinstall=$B64" \
             -display none -serial file:serial.log -netdev user,id=n -device virtio-net-pci,netdev=n -monitor unix:/tmp/mon0,server,nowait -daemonize
           for i in $(seq 1 120); do sleep 10; grep -q "LMG-INSTALL-OK\|LMG-INSTALL-FAIL" serial.log 2>/dev/null && break; done
           echo "--- serial tail"; tail -c 5000 serial.log; echo "--- markers"; grep "LMG-" serial.log | tail -30
@@ -98,6 +98,7 @@ jobs:
           gh release download "$tag" -R "${{ github.repository }}" -p 'LMG-OS-net-amd64.iso' -D .
           sudo qemu-system-x86_64 -enable-kvm -cpu host -m 2048 -smp 2 -cdrom LMG-OS-net-amd64.iso -boot d -vga std -display none -serial file:gui-serial.log -monitor unix:/tmp/mon,server,nowait -daemonize
           sleep 3; sudo chmod 666 /tmp/mon; mkdir -p out
-          for t in 30 60 90; do sleep 30; echo "screendump /tmp/s.ppm" | socat - UNIX-CONNECT:/tmp/mon >/dev/null; sleep 1; sudo chmod 644 /tmp/s.ppm; convert /tmp/s.ppm out/gui-$t.png; done
+          sleep 20; echo 'sendkey ret' | socat - UNIX-CONNECT:/tmp/mon >/dev/null
+          for t in 40 80 120; do sleep 40; echo "screendump /tmp/s.ppm" | socat - UNIX-CONNECT:/tmp/mon >/dev/null; sleep 1; sudo chmod 644 /tmp/s.ppm; convert /tmp/s.ppm out/gui-$t.png; done
           echo quit | socat - UNIX-CONNECT:/tmp/mon >/dev/null || true
           mkdir -p /tmp/pub && cp out/* /tmp/pub/ && cd /tmp/pub && git init -q -b r && git config user.name lmg-ci && git config user.email ci@users.noreply.github.com && git add -A . && git commit -q -m gui && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" r:net-e2e-gui

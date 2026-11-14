@@ -15,5 +15,5 @@ lb config noauto \
   --iso-publisher "Minesword Team" \
   --iso-volume "LMG_OS_1" \
   --image-name "lmg-os" \
-  --bootappend-live "boot=live components persistence quiet splash hostname=lmgos locales=en_US.UTF-8 keyboard-layouts=us,ir keyboard-options=grp:alt_shift_toggle apparmor=1 security=apparmor" \
+  --bootappend-live "boot=live components live-media-timeout=15 persistence quiet splash hostname=lmgos locales=en_US.UTF-8 keyboard-layouts=us,ir keyboard-options=grp:alt_shift_toggle apparmor=1 security=apparmor" \
   "${@}"
