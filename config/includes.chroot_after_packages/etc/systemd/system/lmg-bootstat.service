@@ -1,0 +1,10 @@
+[Unit]
+Description=LMG OS boot timing report (only for tests: kernel option lmg-bootstat or the file /etc/lmg-bootstat)
+ConditionKernelCommandLine=|lmg-bootstat
+ConditionPathExists=|/etc/lmg-bootstat
+After=graphical.target
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/lmg/bin/lmg-bootstat
+[Install]
+WantedBy=graphical.target

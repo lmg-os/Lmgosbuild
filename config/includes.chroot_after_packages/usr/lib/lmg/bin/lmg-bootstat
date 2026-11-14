@@ -1,0 +1,11 @@
+#!/bin/sh
+# prints how long each part of the boot took on the serial port (tests only)
+sleep 25
+{
+echo "LMG-BOOTSTAT-BEGIN"
+systemd-analyze 2>&1
+echo "--- blame (slowest 30)"; systemd-analyze blame 2>&1 | head -30
+echo "--- critical chain"; systemd-analyze critical-chain 2>&1 | head -40
+echo "--- autostart + session processes"; ps -eo etimes,pcpu,rss,comm --sort=-pcpu | head -15
+echo "LMG-BOOTSTAT-END"
+} > /dev/ttyS0 2>&1

@@ -192,6 +192,7 @@ passwordRequirements:
 USERS
 systemctl enable lmg-no-autologin.service 2>/dev/null || true
 systemctl enable lmg-autoinstall.service 2>/dev/null || true
+systemctl enable lmg-bootstat.service 2>/dev/null || true
 
 # --- no stale package sources (the install medium must never stay in apt's source list) ---
 rm -f /etc/apt/sources.list.d/*live* 2>/dev/null || true
