@@ -3,7 +3,7 @@
 
 It talks to the same local server (setup_server) that the old web pages used, so disks, partitions, network, install and
 test mode behave exactly the same. Exit code 0 = finished (restart asked)."""
-import json, os, signal, sys, threading, time, urllib.request, urllib.parse, math
+import re, json, os, signal, sys, threading, time, urllib.request, urllib.parse, math
 sys.path.insert(0, "/usr/lib/lmg")
 import gi
 gi.require_version("Gtk", "3.0"); gi.require_version("Gdk", "3.0")
@@ -197,7 +197,7 @@ class App:
         try:
             pb = GdkPixbuf.Pixbuf.new_from_file_at_size(setup_server.LOGO, 44, 44); br.pack_start(Gtk.Image.new_from_pixbuf(pb), False, False, 0)
         except Exception: pass
-        bt = self.box(True, 0); bt.pack_start(self.lab("LMG OS", "rowt"), False, False, 0); bt.pack_start(self.lab(("v" + self.INFO["version"]) if self.INFO.get("version") else "", "dim"), False, False, 0)
+        bt = self.box(True, 0); bt.pack_start(self.lab("LMG OS", "rowt"), False, False, 0); bt.pack_start(self.lab("" if self.INFO.get("variant") == "net" else (("v" + self.INFO["version"]) if self.INFO.get("version") else ""), "dim"), False, False, 0)
         br.pack_start(bt, False, False, 0); side.pack_start(br, False, False, 14)
         self.stepw = {}
         for i, pid in enumerate(ORDER):
@@ -332,7 +332,7 @@ class App:
             if n["msg"]: m = self.box(True, 0, "warn"); m.pack_start(self.lab(n["msg"]), False, False, 0); b.pack_start(m, False, False, 0)
         else:
             i = n["info"]
-            b.pack_start(self.row("✔ " + self.t("net_ok").replace("%s", str(i.get("version", "")))), False, False, 0)
+            b.pack_start(self.row("✔ " + re.sub(r"\s{2,}", " ", re.sub(r"\s+([.,;:!\u060c\u3002\uff0e])", r"\1", self.t("net_ok").replace("%s", ""))).strip()), False, False, 0)
             b.pack_start(self.row(self.t("net_base"), None, self.lab(fmt(i["base_size"]), "rowt", False)), False, False, 0)
             for k, v in i["layers"].items():
                 sw = self.switch(not n["skip"].get(k), lambda on, k=k: (n["skip"].__setitem__(k, not on), self.render_net()))
