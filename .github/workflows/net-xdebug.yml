@@ -22,7 +22,7 @@ jobs:
           sudo unsquashfs -d rootfs -f fs.sq >/dev/null
       - name: look
         run: |
-          mkdir -p out; R=rootfs
+          set +e; mkdir -p out; R=rootfs
           { echo "== binaries"; ls -l $R/usr/bin/xinit $R/usr/bin/Xorg $R/usr/bin/xauth $R/usr/bin/xsetroot $R/usr/lib/xorg/Xorg $R/usr/lib/xorg/Xorg.wrap $R/usr/bin/matchbox-window-manager 2>&1
             echo "== xorg packages"; sudo chroot $R dpkg -l 2>/dev/null | awk '/xserver|xinit|xauth|xorg|libinput|x11-/{print $2,$3}'
             echo "== Xwrapper"; cat $R/etc/X11/Xwrapper.config 2>&1; ls -l $R/etc/X11/xorg.conf.d 2>&1
