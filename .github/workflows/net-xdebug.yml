@@ -33,6 +33,7 @@ jobs:
             echo "== xinit attempt"; sudo chroot $R /bin/sh -c 'HOME=/root timeout 15 /usr/bin/xinit /bin/true -- /usr/bin/Xorg :0 vt7 -nolisten tcp -dontvtswitch -noreset' 2>&1 | tail -25
             echo "== Xorg log"; sudo cat $R/var/log/Xorg.0.log 2>&1 | tail -25
             echo "== sudo"; ls -l $R/usr/bin/sudo 2>&1
+            true
           } > out/xdebug.txt 2>&1
           sudo umount $R/proc $R/dev || true
           cat out/xdebug.txt
