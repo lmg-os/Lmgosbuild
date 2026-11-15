@@ -207,7 +207,7 @@ class App:
             side.pack_start(r, False, False, 3); self.stepw[pid] = (r, dot)
         side.pack_start(Gtk.Box(), True, True, 0)
         side.pack_start(self.lab("%s\n%s" % (self.INFO.get("ram", ""), "UEFI" if self.INFO.get("uefi") else "BIOS"), "dim"), False, False, 0)
-        if self.INFO.get("kiosk"): side.pack_start(self.button("⏻ " + self.t("poweroff"), lambda: self.post("/api/poweroff", {}), "btn ghost small"), False, False, 8)
+        if self.INFO.get("kiosk"): side.pack_start(self.button(self.t("poweroff"), lambda: self.post("/api/poweroff", {}), "btn ghost small"), False, False, 8)
         main = self.box(True, 8)
         self.stack = Gtk.Stack(); self.stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE); self.stack.set_transition_duration(300); self.stack.set_vexpand(True)
         self.pages = {}

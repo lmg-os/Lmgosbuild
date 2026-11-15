@@ -41,6 +41,7 @@ jobs:
             uefi-nowine) SKIP='["wine"]'; UEFI=1 ;;
           esac
           echo "$UEFI" > uefi.txt
+          MACH=""; CDDEV="ide-cd,drive=cd0,bus=ide.1,unit=0"; if [ $UEFI = 1 ]; then MACH="-machine q35"; CDDEV="ide-cd,drive=cd0,bus=ide.2"; fi
           FW=""; if [ $UEFI = 1 ]; then cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd; FW="-drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=vars.fd"; fi
           B64=$(SKIP="$SKIP" python3 -c "
           import json,base64,os
@@ -48,7 +49,7 @@ jobs:
              'net':{'base_url':'http://10.0.2.2:8000','skip':json.loads(os.environ['SKIP'])}}
           print(base64.urlsafe_b64encode(json.dumps(c).encode()).decode().rstrip('='))")
           install -m 666 /dev/null serial.log
-          sudo qemu-system-x86_64 -enable-kvm -cpu host -m 4096 -smp 2 $FW -drive file=target.img,if=virtio,format=raw -drive file=LMG-OS-net-amd64.iso,if=none,id=cd0,media=cdrom,readonly=on -device ide-cd,drive=cd0,bus=ide.1,unit=0 \
+          sudo qemu-system-x86_64 -enable-kvm -cpu host -m 4096 -smp 2 $MACH $FW -drive file=target.img,if=virtio,format=raw -drive file=LMG-OS-net-amd64.iso,if=none,id=cd0,media=cdrom,readonly=on -device $CDDEV \
             -kernel vmlinuz -initrd initrd.img -append "boot=live components live-media-timeout=30 console=ttyS0,115200 systemd.journald.forward_to_console=1 lmg-installer lmg-autoinstall=$B64" \
             -display none -serial file:serial.log -netdev user,id=n -device virtio-net-pci,netdev=n -monitor unix:/tmp/mon0,server,nowait -daemonize
           for i in $(seq 1 120); do sleep 10; grep -q "LMG-INSTALL-OK\|LMG-INSTALL-FAIL" serial.log 2>/dev/null && break; done
