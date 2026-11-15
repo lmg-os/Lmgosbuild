@@ -78,7 +78,7 @@ jobs:
           FW=""; if [ "$(cat uefi.txt)" = 1 ]; then FW="-drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,file=vars.fd"; fi
           sudo qemu-system-x86_64 -enable-kvm -cpu host -m 4096 -smp 2 $FW -drive file=target.img,if=virtio,format=raw -vga std -display none -serial file:boot-serial.log -monitor unix:/tmp/mon,server,nowait -daemonize
           sleep 3; sudo chmod 666 /tmp/mon; mkdir -p out
-          for t in 40 80 120; do sleep 40; echo "screendump /tmp/s.ppm" | socat - UNIX-CONNECT:/tmp/mon >/dev/null; sleep 1; sudo chmod 644 /tmp/s.ppm; convert /tmp/s.ppm out/${{ matrix.case }}-boot-$t.png; done
+          for t in 40 80 120 160; do sleep 40; echo "screendump /tmp/s.ppm" | socat - UNIX-CONNECT:/tmp/mon >/dev/null; sleep 1; sudo chmod 644 /tmp/s.ppm; convert /tmp/s.ppm out/${{ matrix.case }}-boot-$t.png; done
           echo quit | socat - UNIX-CONNECT:/tmp/mon >/dev/null || true
           echo '--- boot timing'; sed -n '/LMG-BOOTSTAT-BEGIN/,/LMG-BOOTSTAT-END/p' boot-serial.log | head -120
       - name: publish
@@ -106,7 +106,7 @@ jobs:
             -kernel vmlinuz -initrd initrd.img -append "boot=live components live-media-timeout=30 console=ttyS0,115200 systemd.journald.forward_to_console=1" \
             -vga std -display none -serial file:gui-serial.log -monitor unix:/tmp/mon,server,nowait -daemonize
           sleep 3; sudo chmod 666 /tmp/mon; mkdir -p out
-          for t in 40 80 120; do sleep 40; echo "screendump /tmp/s.ppm" | socat - UNIX-CONNECT:/tmp/mon >/dev/null; sleep 1; sudo chmod 644 /tmp/s.ppm; convert /tmp/s.ppm out/gui-$t.png; done
+          for t in 40 80 120 160; do sleep 40; echo "screendump /tmp/s.ppm" | socat - UNIX-CONNECT:/tmp/mon >/dev/null; sleep 1; sudo chmod 644 /tmp/s.ppm; convert /tmp/s.ppm out/gui-$t.png; done
           echo quit | socat - UNIX-CONNECT:/tmp/mon >/dev/null || true
           echo "--- serial (installer lines)"; grep -aiE "lmg|xorg|xinit|matchbox|Traceback|Error|Failed|setup_" gui-serial.log | tail -40 | cut -c1-220
           cp gui-serial.log out/

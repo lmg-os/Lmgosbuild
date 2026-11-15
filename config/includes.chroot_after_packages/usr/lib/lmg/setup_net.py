@@ -104,6 +104,13 @@ def install_system(target, net, step, lo=10, hi=78):
     purge = sorted({x for k in skip for x in m.get("layers", {}).get(k, {}).get("purge", [])})
     if purge:
         step(hi, "configure", "")
+        # a library that exists for amd64 and i386 has an ambiguous bare name: dpkg refuses the whole command, so name the architecture
+        try:
+            q = run(["dpkg-query", "--admindir=" + target + "/var/lib/dpkg", "-W", "-f", "${Package}:${Architecture}\\n"], check=False, timeout=120)
+            have = set(q.stdout.split())
+            purge = [x if (":" in x or (x + ":amd64") not in have) else x + ":amd64" for x in purge]
+        except Exception as e:
+            log("could not qualify package names: %r" % (e,))
         r = run(["dpkg", "--root=" + target, "--purge", "--force-depends", "--force-remove-reinstreq"] + purge, check=False, timeout=900)
         log("purge skipped layers rc=%s %s" % (r.returncode, (r.stdout + r.stderr)[-300:]))
         if any(":i386" in x for x in purge):

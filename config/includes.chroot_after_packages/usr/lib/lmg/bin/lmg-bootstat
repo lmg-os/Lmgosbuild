@@ -1,6 +1,6 @@
 #!/bin/sh
 # prints how long each part of the boot took on the serial port (tests only)
-for i in $(seq 1 90); do
+for i in $(seq 1 25); do
   s=$(systemctl is-system-running 2>/dev/null); [ "$s" != "starting" ] && break; sleep 2
 done
 {
