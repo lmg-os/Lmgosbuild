@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      variants: {description: 'JSON list of variants to build', default: '["full","net"]'}
 
 concurrency:
   group: build-iso
@@ -37,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [full, net]
+        variant: ${{ fromJSON(inputs.variants || '["full","net"]') }}
     steps:
       - uses: actions/checkout@v4
       - name: Free disk space
