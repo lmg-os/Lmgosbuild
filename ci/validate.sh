@@ -61,8 +61,8 @@ VT
 xvfb-run -a -s "-screen 0 1280x720x24" bash /tmp/viewtest.sh 2>&1 | tail -5
 echo "== LMG Connector: server end to end + window"
 apt-get install -y -qq openssl python3-qrcode >/dev/null 2>&1
-python3 tests/test_connector.py 2>&1 | tail -4 | tee /tmp/cn.out
-grep -q "^OK" /tmp/cn.out || { echo "LMG CONNECTOR SERVER TEST FAILED"; fail=1; }
+python3 -W ignore tests/test_connector.py 2>&1 | tail -30 | tee /tmp/cn.out
+grep -q "^OK$" /tmp/cn.out || { echo "LMG CONNECTOR SERVER TEST FAILED"; fail=1; }
 xvfb-run -a -s "-screen 0 1280x720x24" python3 tests/smoke_connector_gui.py 2>&1 | tail -3 | tee /tmp/cng.out
 grep -q "connector gui ok" /tmp/cng.out || { echo "LMG CONNECTOR WINDOW FAILED"; fail=1; }
 echo "== first-run welcome"

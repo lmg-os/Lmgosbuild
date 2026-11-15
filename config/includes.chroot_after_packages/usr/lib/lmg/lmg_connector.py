@@ -6,6 +6,7 @@ from lmgcommon import *
 
 SERVER = "/usr/lib/lmg/connector/lmg_connector_server.py"
 sys.path.insert(0, "/usr/lib/lmg/connector")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "connector"))
 import lmg_send
 STATUS = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "lmg-connector-%d.json" % os.getuid())
 AUTOSTART = os.path.expanduser("~/.config/autostart/lmg-connector-server.desktop")
