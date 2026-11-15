@@ -1,5 +1,8 @@
 name: net-xdebug
 on:
+  push:
+    branches: [next]
+    paths: [".github/workflows/net-xdebug.yml"]
   workflow_dispatch:
     inputs:
       tag: {description: "release tag", default: "build-4"}
@@ -14,7 +17,7 @@ jobs:
       - name: unpack
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |
-          gh release download "${{ inputs.tag }}" -R "${{ github.repository }}" -p 'LMG-OS-net-amd64.iso' -D .
+          gh release download "${{ inputs.tag || 'build-4' }}" -R "${{ github.repository }}" -p 'LMG-OS-net-amd64.iso' -D .
           xorriso -osirrox on -indev LMG-OS-net-amd64.iso -extract /live/filesystem.squashfs fs.sq 2>&1 | tail -1
           sudo unsquashfs -d rootfs -f fs.sq >/dev/null
       - name: look
