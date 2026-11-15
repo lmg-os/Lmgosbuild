@@ -1,0 +1,70 @@
+== binaries
+ls: cannot access 'rootfs/usr/lib/xorg/Xorg.wrap': No such file or directory
+-rwxr-xr-x 1 root root     274 Sep  5 05:52 rootfs/usr/bin/Xorg
+-rwxr-xr-x 1 root root  142640 Mar 12  2025 rootfs/usr/bin/matchbox-window-manager
+-rwxr-xr-x 1 root root   52736 Dec  2  2024 rootfs/usr/bin/xauth
+-rwxr-xr-x 1 root root   23248 Nov 14  2023 rootfs/usr/bin/xinit
+-rwxr-xr-x 1 root root   19048 Jan 16  2025 rootfs/usr/bin/xsetroot
+-rwxr-xr-x 1 root root 2625408 Sep  5 05:52 rootfs/usr/lib/xorg/Xorg
+== xorg packages
+libinput-bin 1.28.1-1+deb13u1
+libinput10:amd64 1.28.1-1+deb13u1
+libx11-6:amd64 2:1.8.12-1
+libx11-data 2:1.8.12-1
+libx11-xcb1:amd64 2:1.8.12-1
+x11-common 1:7.7+24+deb13u1
+x11-xkb-utils 7.7+9
+x11-xserver-utils 7.7+11
+xauth 1:1.1.2-1.1
+xinit 1.4.2-1
+xserver-common 2:21.1.16-1.3+deb13u4
+xserver-xorg-core 2:21.1.16-1.3+deb13u4
+xserver-xorg-input-libinput 1.5.0-1
+== Xwrapper
+cat: rootfs/etc/X11/Xwrapper.config: No such file or directory
+total 4
+-rw-r--r-- 1 root root 90 Nov 14 17:47 50-lmg-kiosk.conf
+== missing libs
+-- usr/bin/xinit
+-- usr/bin/Xorg
+-- usr/bin/xauth
+-- usr/bin/xsetroot
+== xorg modules
+rootfs/usr/lib/xorg/modules/drivers:
+modesetting_drv.so
+
+rootfs/usr/lib/xorg/modules/input:
+inputtest_drv.so
+libinput_drv.so
+== python gtk import
+setup_gtk imports OK
+== xinit attempt
+-allowNonLocalXvidtune allow xvidtune to be run as a non-local client
+-allowMouseOpenFail    start server even if the mouse can't be initialized
+-ignoreABI             make module ABI mismatches non-fatal
+-isolateDevice bus_id  restrict device resets to bus_id (PCI only)
+-version               show the server version
+-showDefaultModulePath show the server default module path
+-showDefaultLibPath    show the server default library path
+-novtswitch            don't automatically switch VT at reset & exit
+-sharevts              share VTs with another X server
+vtXX                   use the specified VT number
+-keeptty               don't detach controlling tty (for debugging only)
+-masterfd <fd>         use the specified fd as the DRM master fd (not if setuid/gid)
+
+(EE) 
+Fatal server error:
+(EE) Unrecognized option: -dontvtswitch
+(EE) 
+(EE) 
+Please consult the The X.Org Foundation support 
+	 at http://wiki.x.org
+ for help. 
+(EE) 
+/usr/bin/xinit: giving up
+/usr/bin/xinit: unable to connect to X server: Resource temporarily unavailable
+/usr/bin/xinit: server error
+== Xorg log
+cat: rootfs/var/log/Xorg.0.log: No such file or directory
+== sudo
+ls: cannot access 'rootfs/usr/bin/sudo': No such file or directory
