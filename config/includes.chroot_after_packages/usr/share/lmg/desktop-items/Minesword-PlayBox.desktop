@@ -10,3 +10,4 @@ Terminal=false
 Categories=Game;ArcadeGame;
 Keywords=games;arcade;console;puzzle;retro;minesword;playbox;
 StartupWMClass=minesword-playbox
+StartupNotify=true

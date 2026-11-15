@@ -6,3 +6,4 @@ Exec=lmg-control-panel
 Icon=lmg-control-panel
 Terminal=false
 Categories=Settings;System;
+StartupNotify=true

@@ -5,3 +5,4 @@ Exec=lmg-settings
 Icon=lmg-settings
 Terminal=false
 Categories=Settings;
+StartupNotify=true

@@ -6,3 +6,4 @@ Exec=lmg-control-panel taskmgr
 Icon=lmg-taskmgr
 Terminal=false
 Categories=System;Monitor;
+StartupNotify=true

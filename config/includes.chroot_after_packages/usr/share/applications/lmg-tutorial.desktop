@@ -6,3 +6,4 @@ Exec=lmg-tutorial
 Icon=lmg-tutorial
 Terminal=false
 Categories=System;Education;
+StartupNotify=true

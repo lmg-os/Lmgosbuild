@@ -8,3 +8,4 @@ Exec=lmg-services
 Icon=minesword-services
 Terminal=false
 Categories=System;Settings;
+StartupNotify=true

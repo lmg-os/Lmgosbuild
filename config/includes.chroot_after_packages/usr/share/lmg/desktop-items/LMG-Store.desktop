@@ -11,3 +11,4 @@ Terminal=false
 Categories=System;PackageManager;
 Keywords=store;apps;games;install;flatpak;software;فروشگاه;برنامه;
 StartupWMClass=lmg-store
+StartupNotify=true

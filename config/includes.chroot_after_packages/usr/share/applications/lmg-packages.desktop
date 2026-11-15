@@ -7,3 +7,4 @@ Exec=lmg-packages
 Icon=lmg-packages
 Terminal=false
 Categories=System;Settings;PackageManager;
+StartupNotify=true

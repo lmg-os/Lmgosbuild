@@ -75,7 +75,7 @@ class Sidebar(Gtk.Window):
         self.pin.add(self._icon(["view-pin-symbolic", "starred-symbolic", "emblem-favorite-symbolic"], t("sb_pin")))
         self.pin.set_active(self.pinned); self.pin.connect("toggled", self.on_pin)
         st = Gtk.Button(); st.set_tooltip_text(t("sb_settings")); st.add(Gtk.Image.new_from_icon_name("preferences-system-symbolic", Gtk.IconSize.BUTTON))
-        st.connect("clicked", lambda *_: spawn(["lmg-control-panel", "settings"]))
+        st.connect("clicked", lambda *_: launch_app(["lmg-control-panel", "settings"]))
         top.pack_end(self.pin, False, False, 0); top.pack_end(st, False, False, 0)
         root.pack_start(top, False, False, 0)
         root.pack_start(Gtk.Separator(), False, False, 0)
@@ -85,7 +85,7 @@ class Sidebar(Gtk.Window):
             b = Gtk.Button(); b.get_style_context().add_class("lmg-sbtn"); h = Gtk.Box(spacing=12)
             h.pack_start(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.LARGE_TOOLBAR), False, False, 0)
             l = Gtk.Label(label=label, xalign=0); h.pack_start(l, True, True, 0); b.add(h)
-            b.connect("clicked", lambda _b, c=cmd: spawn(c.split())); apps.pack_start(b, False, False, 0)
+            b.connect("clicked", lambda _b, c=cmd: launch_app(c.split())); apps.pack_start(b, False, False, 0)
         root.pack_start(apps, False, False, 0)
         root.pack_start(Gtk.Separator(), False, False, 0)
 

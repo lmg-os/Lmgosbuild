@@ -6,3 +6,4 @@ Exec=lmg-ultimate
 Icon=security-high
 Terminal=false
 Categories=System;Security;
+StartupNotify=true

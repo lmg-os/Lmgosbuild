@@ -3,7 +3,7 @@ import json, re, os, subprocess, threading
 import gi
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
-from gi.repository import Gtk, Gdk, GLib
+from gi.repository import Gtk, Gdk, GLib, Gio
 
 LIB = "/usr/lib/lmg"
 SHARE = "/usr/share/lmg"
@@ -130,6 +130,34 @@ def spawn(cmd):
         subprocess.Popen(cmd, shell=isinstance(cmd, str), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     except Exception as e:
         print("lmg: spawn failed", cmd, e)
+
+def launch_ctx():
+    """Launch context that sends the startup notification: the desktop shows the busy cursor until the new window appears."""
+    try:
+        disp = Gdk.Display.get_default()
+        ctx = disp.get_app_launch_context() if disp is not None else None
+        if ctx is not None:
+            try: ctx.set_timestamp(Gtk.get_current_event_time())
+            except Exception: pass
+        return ctx
+    except Exception:
+        return None
+
+
+def launch_app(cmd):
+    """Start a graphical program with a startup notification (busy mouse cursor while it opens). Falls back to a plain spawn."""
+    import shlex, shutil
+    try:
+        argv = shlex.split(cmd) if isinstance(cmd, str) else list(cmd)
+        ctx = launch_ctx()
+        if argv and ctx is not None and shutil.which(argv[0]):
+            ai = Gio.AppInfo.create_from_commandline(" ".join(shlex.quote(a) for a in argv), os.path.basename(argv[0]),
+                                                     Gio.AppInfoCreateFlags.SUPPORTS_STARTUP_NOTIFICATION)
+            if ai.launch([], ctx): return True
+    except Exception as e:
+        print("lmg: launch_app fell back", cmd, e)
+    spawn(cmd if isinstance(cmd, list) else cmd.split()); return False
+
 
 def in_thread(fn, done=None):
     def work():

@@ -11,7 +11,7 @@ gi.require_version("Gtk", "3.0"); gi.require_version("Gdk", "3.0"); gi.require_v
 from gi.repository import Gtk, Gdk, GLib, Gio, GdkPixbuf, Pango, PangoCairo
 import cairo
 import dfmodel
-from lmgcommon import load_settings, init_i18n, load_css
+from lmgcommon import load_settings, init_i18n, load_css, launch_ctx, launch_app
 
 CW, CH, ICON, MX, MY = 104, 108, 48, 14, 14
 NEON = (0.15, 0.72, 1.0)
@@ -101,10 +101,10 @@ class Entry:
         return "\n".join(x for x in L if x)
     def launch(self):
         try:
-            if self.app is not None: self.app.launch([], None)
+            if self.app is not None: self.app.launch([], launch_ctx())
             elif getattr(self, "exec", None):
-                import re; GLib.spawn_command_line_async(re.sub(r"%[a-zA-Z]", "", self.exec))
-            else: Gio.AppInfo.launch_default_for_uri(Gio.File.new_for_path(self.path).get_uri(), None)
+                import re; launch_app(re.sub(r"%[a-zA-Z]", "", self.exec).strip())
+            else: Gio.AppInfo.launch_default_for_uri(Gio.File.new_for_path(self.path).get_uri(), launch_ctx())
         except Exception as e: print("launch failed", self.path, e, file=sys.stderr)
 
 def list_entries():
