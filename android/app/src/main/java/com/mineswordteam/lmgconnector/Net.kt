@@ -43,15 +43,22 @@ object Last {
  * The certificate of the computer is self-signed, so it is not checked by a chain. Instead the pairing code is mixed with the
  * certificate fingerprint and a random value from the server (HMAC-SHA256): someone in the middle who does not know the code cannot answer.
  */
-class LmgClient(private val host: String, private val code: String, private val cb: Callback) {
+class LmgClient(val host: String, private val code: String, private val cb: Callback) {
     interface Callback {
         fun onReady(w: Int, h: Int, name: String)
         fun onFrame(jpeg: ByteArray)
         fun onAudio(pcm: ByteArray, offset: Int, length: Int)
         fun onFail(reason: String)   // "code", "locked", "connect", "lost"
+        fun onOffer(id: String, name: String, size: Long) {}   // the computer wants to send a file
+        fun onClip(text: String) {}                              // the computer sent a text
     }
 
     @Volatile private var fp = ""
+    /** SHA-256 of the computer's certificate, as seen in this connection; the file channel must show the same one. */
+    val fingerprint: String get() = fp
+    /** One-session key for the file channel, given by the computer after the code was accepted. */
+    @Volatile var xtoken = ""
+        private set
     @Volatile private var socket: WebSocket? = null
     @Volatile private var closing = false
     @Volatile var ready = false
@@ -86,9 +93,12 @@ class LmgClient(private val host: String, private val code: String, private val 
                             webSocket.send(JSONObject().put("t", "auth").put("mac", mac).toString())
                         }
                         "ok" -> {
+                            xtoken = m.optString("xtoken")
                             ready = true
                             cb.onReady(m.optInt("w", 1280), m.optInt("h", 720), m.optString("name"))
                         }
+                        "offer" -> cb.onOffer(m.optString("id"), m.optString("name"), m.optLong("size", -1))
+                        "clip" -> cb.onClip(m.optString("s"))
                         "fail" -> {
                             closing = true
                             cb.onFail(if (m.optString("why") == "locked") "locked" else "code")
@@ -140,6 +150,7 @@ class LmgClient(private val host: String, private val code: String, private val 
     fun scroll(n: Int) = send(JSONObject().put("t", "scroll").put("n", n))
     fun audio(on: Boolean) = send(JSONObject().put("t", "audio").put("on", on))
     fun text(s: String) = send(JSONObject().put("t", "text").put("s", s))
+    fun clip(s: String) = send(JSONObject().put("t", "clip").put("s", s))
     fun key(k: String, mods: List<String> = emptyList()) {
         val o = JSONObject().put("t", "key").put("k", k)
         if (mods.isNotEmpty()) o.put("m", org.json.JSONArray(mods))

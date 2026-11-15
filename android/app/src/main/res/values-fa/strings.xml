@@ -26,4 +26,15 @@
     <string name="q_high">بالا</string>
     <string name="q_max">حداکثر</string>
     <string name="disconnect">بستن</string>
+    <string name="send_files">ارسال فایل</string>
+    <string name="send_text">ارسال متن</string>
+    <string name="sent_n">%1$d فایل به رایانه فرستاده شد</string>
+    <string name="xfer_failed">انتقال ناموفق بود: %1$s</string>
+    <string name="got_file">دریافت شد: %1$s (در Downloads/LMG Connector)</string>
+    <string name="clip_got">متن رایانه در کلیپ‌بورد گوشی گذاشته شد</string>
+    <string name="clip_sent">متن کلیپ‌بورد گوشی به رایانه فرستاده شد</string>
+    <string name="clip_empty">کلیپ‌بورد خالی است</string>
+    <string name="share_need_connection">اول در LMG Connector به رایانه وصل شوید، بعد دوباره به اشتراک بگذارید.</string>
+    <string name="share_label">ارسال به رایانه LMG</string>
+    <string name="xfer_progress">%1$s  %2$d/%3$d  %4$d%%</string>
 </resources>

@@ -1,7 +1,15 @@
 package com.mineswordteam.lmgconnector
 
 import android.app.Activity
+import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.widget.Toast
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
@@ -32,6 +40,8 @@ class ControlActivity : Activity(), LmgClient.Callback {
     private val mods = LinkedHashSet<String>()
     private val modButtons = HashMap<String, Button>()
     private var q = 1
+    private lateinit var progress: TextView
+    private val PICK = 71
     private val presets = listOf(Triple(640, 8, 10), Triple(960, 12, 6), Triple(1280, 15, 4), Triple(1600, 20, 3))
     private val qNames = listOf(R.string.q_low, R.string.q_mid, R.string.q_high, R.string.q_max)
 
@@ -60,6 +70,8 @@ class ControlActivity : Activity(), LmgClient.Callback {
         modeBtn = add(bar, getString(R.string.mode_pad)) { toggleMode() }
         soundBtn = add(bar, getString(R.string.sound)) { toggleSound() }
         style(soundBtn, soundOn)
+        add(bar, getString(R.string.send_files)) { pickFiles() }
+        add(bar, getString(R.string.send_text)) { sendClipboard() }
         add(bar, getString(R.string.right_click)) { client?.click(3) }
         add(bar, "Esc") { sendKey("Escape") }
         add(bar, "Tab") { sendKey("Tab") }
@@ -84,6 +96,13 @@ class ControlActivity : Activity(), LmgClient.Callback {
         root.orientation = LinearLayout.VERTICAL
         root.setBackgroundColor(DARK)
         root.addView(stage, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        progress = TextView(this)
+        progress.setTextColor(NEON)
+        progress.textSize = 13f
+        progress.setPadding(dp(10), dp(4), dp(10), dp(4))
+        progress.setBackgroundColor(PANEL)
+        progress.visibility = View.GONE
+        root.addView(progress, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.keepInsideSystemBars()
         setContentView(root)
@@ -92,6 +111,9 @@ class ControlActivity : Activity(), LmgClient.Callback {
         val code = intent.getStringExtra("code") ?: ""
         client = LmgClient(host, code, this)
         screen.client = client
+        Session.client = client
+        if (Build.VERSION.SDK_INT < 29 && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
+            requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), 72)
         client?.connect()
     }
 
@@ -173,6 +195,81 @@ class ControlActivity : Activity(), LmgClient.Callback {
         qualityBtn.text = getString(R.string.quality) + ": " + getString(qNames[q])
     }
 
+    // ---- files and text
+    private fun say(msg: String) = runOnUiThread { Toast.makeText(this, msg, Toast.LENGTH_LONG).show() }
+
+    private fun showProgress(t: String?) = runOnUiThread {
+        if (t == null) progress.visibility = View.GONE else { progress.text = t; progress.visibility = View.VISIBLE }
+    }
+
+    private fun pickFiles() {
+        val i = Intent(Intent.ACTION_OPEN_DOCUMENT)
+        i.addCategory(Intent.CATEGORY_OPENABLE)
+        i.type = "*/*"
+        i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+        @Suppress("DEPRECATION")
+        startActivityForResult(i, PICK)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != PICK || resultCode != RESULT_OK || data == null) return
+        val uris = ArrayList<Uri>()
+        val cd = data.clipData
+        if (cd != null) for (k in 0 until cd.itemCount) uris.add(cd.getItemAt(k).uri) else data.data?.let { uris.add(it) }
+        sendUris(uris)
+    }
+
+    private fun sendUris(uris: List<Uri>) {
+        val c = client ?: return
+        if (uris.isEmpty()) return
+        Thread {
+            try {
+                val n = Transfers.send(this, c, uris) { i, cnt, done, size, name ->
+                    showProgress(getString(R.string.xfer_progress, name, i + 1, cnt, if (size > 0) (done * 100 / size).toInt() else 100))
+                }
+                showProgress(null)
+                say(getString(R.string.sent_n, n))
+            } catch (e: Exception) {
+                showProgress(null)
+                say(getString(R.string.xfer_failed, e.message ?: e.javaClass.simpleName))
+            }
+        }.start()
+    }
+
+    private fun sendClipboard() {
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val t = cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString() ?: ""
+        if (t.isEmpty()) { say(getString(R.string.clip_empty)); return }
+        client?.clip(t)
+        say(getString(R.string.clip_sent))
+    }
+
+    override fun onOffer(id: String, name: String, size: Long) {
+        val c = client ?: return
+        Thread {
+            try {
+                val got = Transfers.receive(this, c, id) { done, total ->
+                    showProgress(getString(R.string.xfer_progress, name, 1, 1, if (total > 0) (done * 100 / total).toInt() else 100))
+                }
+                showProgress(null)
+                say(getString(R.string.got_file, got))
+            } catch (e: Exception) {
+                showProgress(null)
+                say(getString(R.string.xfer_failed, e.message ?: e.javaClass.simpleName))
+            }
+        }.start()
+    }
+
+    override fun onClip(text: String) {
+        runOnUiThread {
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cm.setPrimaryClip(ClipData.newPlainText("LMG", text))
+            Toast.makeText(this, getString(R.string.clip_got), Toast.LENGTH_SHORT).show()
+        }
+    }
+
     // ---- connection callbacks (called on a network thread)
     override fun onReady(w: Int, h: Int, name: String) {
         runOnUiThread {
@@ -208,6 +305,7 @@ class ControlActivity : Activity(), LmgClient.Callback {
 
     override fun onDestroy() {
         finished = true
+        if (Session.client === client) Session.client = null
         client?.close()
         player.stop()
         super.onDestroy()

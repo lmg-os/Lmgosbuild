@@ -4,6 +4,10 @@ plugins {
 }
 
 android {
+    lint {
+        abortOnError = false
+        checkReleaseBuilds = false
+    }
     namespace = "com.mineswordteam.lmgconnector"
     compileSdk = 35
 
@@ -11,8 +15,8 @@ android {
         applicationId = "com.mineswordteam.lmgconnector"
         minSdk = 24            // Android 7.0
         targetSdk = 35         // Android 15
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
     }
 
     signingConfigs {

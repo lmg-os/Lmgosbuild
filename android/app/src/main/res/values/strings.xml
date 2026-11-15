@@ -26,4 +26,15 @@
     <string name="q_high">High</string>
     <string name="q_max">Max</string>
     <string name="disconnect">Close</string>
+    <string name="send_files">Send files</string>
+    <string name="send_text">Send text</string>
+    <string name="sent_n">Sent %1$d file(s) to the computer</string>
+    <string name="xfer_failed">Transfer failed: %1$s</string>
+    <string name="got_file">Received: %1$s (saved in Downloads/LMG Connector)</string>
+    <string name="clip_got">Text from the computer is now in your clipboard</string>
+    <string name="clip_sent">Your clipboard text was sent to the computer</string>
+    <string name="clip_empty">The clipboard is empty</string>
+    <string name="share_need_connection">Connect to your computer in LMG Connector first, then share again.</string>
+    <string name="share_label">Send to LMG computer</string>
+    <string name="xfer_progress">%1$s  %2$d/%3$d  %4$d%%</string>
 </resources>
