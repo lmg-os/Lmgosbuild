@@ -3,6 +3,7 @@ Description=LMG OS boot timing report (only for tests: kernel option lmg-bootsta
 ConditionKernelCommandLine=|lmg-bootstat
 ConditionPathExists=|/etc/lmg-bootstat
 After=graphical.target
+Wants=lmg-late.service
 [Service]
 Type=oneshot
 ExecStart=/usr/lib/lmg/bin/lmg-bootstat

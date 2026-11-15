@@ -1,11 +1,15 @@
 #!/bin/sh
 # prints how long each part of the boot took on the serial port (tests only)
-sleep 25
+for i in $(seq 1 90); do
+  s=$(systemctl is-system-running 2>/dev/null); [ "$s" != "starting" ] && break; sleep 2
+done
 {
-echo "LMG-BOOTSTAT-BEGIN"
+echo "LMG-BOOTSTAT-BEGIN (state: $s after $((i*2))s of waiting)"
 systemd-analyze 2>&1
-echo "--- blame (slowest 30)"; systemd-analyze blame 2>&1 | head -30
-echo "--- critical chain"; systemd-analyze critical-chain 2>&1 | head -40
-echo "--- autostart + session processes"; ps -eo etimes,pcpu,rss,comm --sort=-pcpu | head -15
+echo "--- critical chain to the login screen"; systemd-analyze critical-chain lightdm.service 2>&1 | head -30
+echo "--- critical chain to graphical.target"; systemd-analyze critical-chain graphical.target 2>&1 | head -30
+echo "--- blame (slowest 25)"; systemd-analyze blame 2>&1 | head -25
+echo "--- jobs still running"; systemctl list-jobs 2>&1 | head -10
+echo "--- busiest processes"; ps -eo etimes,pcpu,rss,comm --sort=-pcpu | head -12
 echo "LMG-BOOTSTAT-END"
 } > /dev/ttyS0 2>&1
