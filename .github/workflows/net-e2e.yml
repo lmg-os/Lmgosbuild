@@ -66,7 +66,8 @@ jobs:
           if [ "${{ matrix.case }}" = bios-wine ]; then
             test -x /mnt/r/usr/bin/wine || ls /mnt/r/usr/bin | grep -i wine | head; sudo test -d /mnt/r/usr/lib/wine && echo "WINE PRESENT" || { echo "WINE MISSING"; exit 1; }
           else
-            sudo test -d /mnt/r/usr/lib/wine && { echo "WINE SHOULD BE ABSENT"; exit 1; } || echo "no wine, as chosen"
+            if sudo test -d /mnt/r/usr/lib/wine; then echo "--- usr/lib/wine content"; sudo find /mnt/r/usr/lib/wine | head -15; sudo du -sh /mnt/r/usr/lib/wine; echo "--- wine packages in dpkg"; sudo grep -A1 '^Package: .*wine' /mnt/r/var/lib/dpkg/status | head -20; echo "--- installer log"; sudo grep -h -i "purge\|i386" /mnt/r/var/log/lmg-*.log /mnt/r/var/log/lmg/*.log /mnt/r/tmp/*.log 2>/dev/null | head; fi
+          sudo test -d /mnt/r/usr/lib/wine && { echo "WINE SHOULD BE ABSENT"; exit 1; } || echo "no wine, as chosen"
             sudo grep -c '^Package: wine' /mnt/r/var/lib/dpkg/status || true
           fi
           sudo touch /mnt/r/etc/lmg-bootstat; sudo ls /mnt/r/boot | head; sudo grep -E "^menuentry" /mnt/r/boot/grub/grub.cfg | head -5
