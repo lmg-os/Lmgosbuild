@@ -1,0 +1,40 @@
+name: net-xdebug
+on:
+  workflow_dispatch:
+    inputs:
+      tag: {description: "release tag", default: "build-4"}
+permissions:
+  contents: write
+jobs:
+  x:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq squashfs-tools xorriso >/dev/null
+      - name: unpack
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          gh release download "${{ inputs.tag }}" -R "${{ github.repository }}" -p 'LMG-OS-net-amd64.iso' -D .
+          xorriso -osirrox on -indev LMG-OS-net-amd64.iso -extract /live/filesystem.squashfs fs.sq 2>&1 | tail -1
+          sudo unsquashfs -d rootfs -f fs.sq >/dev/null
+      - name: look
+        run: |
+          mkdir -p out; R=rootfs
+          { echo "== binaries"; ls -l $R/usr/bin/xinit $R/usr/bin/Xorg $R/usr/bin/xauth $R/usr/bin/xsetroot $R/usr/lib/xorg/Xorg $R/usr/lib/xorg/Xorg.wrap $R/usr/bin/matchbox-window-manager 2>&1
+            echo "== xorg packages"; sudo chroot $R dpkg -l 2>/dev/null | awk '/xserver|xinit|xauth|xorg|libinput|x11-/{print $2,$3}'
+            echo "== Xwrapper"; cat $R/etc/X11/Xwrapper.config 2>&1; ls -l $R/etc/X11/xorg.conf.d 2>&1
+            echo "== missing libs"; for b in usr/bin/xinit usr/bin/Xorg usr/bin/xauth usr/bin/xsetroot; do echo "-- $b"; sudo chroot $R ldd /$b 2>&1 | grep -i "not found"; done
+            echo "== xorg modules"; ls $R/usr/lib/xorg/modules/drivers $R/usr/lib/xorg/modules/input 2>&1 | head -20
+            echo "== python gtk import"; sudo mount --bind /proc $R/proc; sudo mount --bind /dev $R/dev
+            sudo chroot $R /usr/bin/python3 -c "import sys; sys.path.insert(0,'/usr/lib/lmg'); import gi; gi.require_version('Gtk','3.0'); from gi.repository import Gtk, Gdk, GdkPixbuf; import cairo; import setup_gtk; print('setup_gtk imports OK')" 2>&1 | tail -6
+            echo "== xinit attempt"; sudo chroot $R /bin/sh -c 'HOME=/root timeout 15 /usr/bin/xinit /bin/true -- /usr/bin/Xorg :0 vt7 -nolisten tcp -dontvtswitch -noreset' 2>&1 | tail -25
+            echo "== Xorg log"; sudo cat $R/var/log/Xorg.0.log 2>&1 | tail -25
+            echo "== sudo"; ls -l $R/usr/bin/sudo 2>&1
+          } > out/xdebug.txt 2>&1
+          sudo umount $R/proc $R/dev || true
+          cat out/xdebug.txt
+      - name: publish
+        if: always()
+        run: |
+          cd out && git init -q -b r && git config user.name lmg-ci && git config user.email ci@users.noreply.github.com && git add -A . && git commit -q -m xdebug --allow-empty
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" r:net-xdebug
