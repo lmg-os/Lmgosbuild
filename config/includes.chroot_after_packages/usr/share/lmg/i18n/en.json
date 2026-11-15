@@ -490,5 +490,16 @@
  "set_off": "Off",
  "set_side1": "Welcome",
  "set_side2": "Your choices",
- "set_side3": "Install"
+ "set_side3": "Install",
+ "cn_files_title": "Files and text between the computer and the phone",
+ "cn_files_hint": "Drop files here, or use the buttons. The phone saves them in its Downloads folder; files from the phone arrive in the folder below.",
+ "cn_send_files": "Send files to the phone…",
+ "cn_send_clip": "Send the copied text",
+ "cn_nophone": "Connect the phone first.",
+ "cn_sent_n": "Sent to the phone: {}",
+ "cn_not_sent": "Not sent: {}",
+ "cn_recv": "Received from the phone",
+ "cn_recv_none": "Nothing received yet.",
+ "cn_open_dl": "Open the folder",
+ "cn_pick": "Choose files to send"
 }

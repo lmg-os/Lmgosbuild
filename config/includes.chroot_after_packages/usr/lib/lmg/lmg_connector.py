@@ -5,6 +5,8 @@ sys.path.insert(0, "/usr/lib/lmg")
 from lmgcommon import *
 
 SERVER = "/usr/lib/lmg/connector/lmg_connector_server.py"
+sys.path.insert(0, "/usr/lib/lmg/connector")
+import lmg_send
 STATUS = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "lmg-connector-%d.json" % os.getuid())
 AUTOSTART = os.path.expanduser("~/.config/autostart/lmg-connector-server.desktop")
 
@@ -67,6 +69,18 @@ class Win(Gtk.Window):
         bar = Gtk.Box(spacing=8); root.pack_start(bar, False, False, 0)
         self.btn = Gtk.Button(label=t("cn_start")); self.btn.get_style_context().add_class("suggested-action"); self.btn.connect("clicked", self.toggle); bar.pack_start(self.btn, False, False, 0)
         self.btn_new = Gtk.Button(label=t("cn_newcode")); self.btn_new.connect("clicked", self.newcode); bar.pack_start(self.btn_new, False, False, 0)
+        ft = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        h = Gtk.Label(label=t("cn_files_title"), xalign=0); h.get_style_context().add_class("lmg-title"); ft.pack_start(h, False, False, 0)
+        ft.pack_start(Gtk.Label(label=t("cn_files_hint"), xalign=0, wrap=True), False, False, 0)
+        fb = Gtk.Box(spacing=8); ft.pack_start(fb, False, False, 0)
+        b1 = Gtk.Button(label=t("cn_send_files")); b1.connect("clicked", self.pick_files); fb.pack_start(b1, False, False, 0)
+        b2 = Gtk.Button(label=t("cn_send_clip")); b2.connect("clicked", self.send_clip); fb.pack_start(b2, False, False, 0)
+        self.sendmsg = Gtk.Label(label="", xalign=0, wrap=True); ft.pack_start(self.sendmsg, False, False, 0)
+        rh = Gtk.Box(spacing=8); rh.pack_start(Gtk.Label(label=t("cn_recv"), xalign=0), True, True, 0)
+        b3 = Gtk.Button(label=t("cn_open_dl")); b3.connect("clicked", self.open_dl); rh.pack_end(b3, False, False, 0); ft.pack_start(rh, False, False, 0)
+        self.recv = Gtk.Label(label="", xalign=0, wrap=True, selectable=True); ft.pack_start(self.recv, False, False, 0)
+        root.pack_start(card(ft), False, False, 0)
+        self.drag_dest_set(Gtk.DestDefaults.ALL, [Gtk.TargetEntry.new("text/uri-list", 0, 0)], Gdk.DragAction.COPY); self.connect("drag-data-received", self.dropped)
         r = Gtk.Box(spacing=12); r.pack_start(Gtk.Label(label=t("cn_autostart"), xalign=0), True, True, 0)
         self.auto = Gtk.Switch(active=os.path.exists(AUTOSTART)); self.auto.connect("notify::active", self.set_auto); r.pack_end(self.auto, False, False, 0)
         root.pack_start(card(r), False, False, 0)
@@ -91,7 +105,50 @@ class Win(Gtk.Window):
         else:
             self.state.set_text(t("cn_stopped")); self.btn.set_label(t("cn_start")); self.btn_new.set_sensitive(False)
             self.code.set_markup("<span size='xx-large' weight='bold'>------</span>"); self.addr.set_text(""); self.client.set_text(""); self.audio.set_text(""); self.app.set_text(""); self.qr.set_visible(False); self.qr_title.set_visible(False)
-        return True
+        self.show_received(); return True
+
+    def report(self, n, msg):
+        self.sendmsg.set_text(t("cn_sent_n").format(n) if n else t("cn_not_sent").format(msg))
+
+    def sent_done(self, r):
+        if isinstance(r, tuple): self.report(*r)
+        else: self.report(0, str(r))
+
+    def send_paths(self, paths):
+        if not read_status() or not (read_status() or {}).get("client"): self.sendmsg.set_text(t("cn_nophone")); return
+        in_thread(lambda: lmg_send.send(paths), self.sent_done)
+
+    def pick_files(self, *_):
+        dlg = Gtk.FileChooserDialog(title=t("cn_pick"), parent=self, action=Gtk.FileChooserAction.OPEN)
+        dlg.add_buttons(Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL, Gtk.STOCK_OPEN, Gtk.ResponseType.OK); dlg.set_select_multiple(True)
+        if dlg.run() == Gtk.ResponseType.OK: files = dlg.get_filenames()
+        else: files = []
+        dlg.destroy()
+        if files: self.send_paths(files)
+
+    def send_clip(self, *_):
+        txt = lmg_send.clipboard_text()
+        if not txt: return
+        if not (read_status() or {}).get("client"): self.sendmsg.set_text(t("cn_nophone")); return
+        in_thread(lambda: lmg_send.send([], txt), self.sent_done)
+
+    def dropped(self, _w, _ctx, _x, _y, data, _info, _time):
+        from urllib.parse import urlparse, unquote
+        paths = [unquote(urlparse(u).path) for u in data.get_uris() if u.startswith("file://")]
+        if paths: self.send_paths(paths)
+
+    def open_dl(self, *_):
+        d = os.path.join(os.path.expanduser("~/Downloads"), "LMG Connector")
+        try:
+            d = (json.load(open(STATUS + ".received")) or {}).get("dir", d)
+        except Exception: pass
+        os.makedirs(d, exist_ok=True); subprocess.Popen(["xdg-open", d], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def show_received(self):
+        try:
+            names = [f["name"] for f in json.load(open(STATUS + ".received")).get("files", [])[:6]]
+        except Exception: names = []
+        self.recv.set_text("\n".join(names) if names else t("cn_recv_none"))
 
     def toggle(self, *_):
         d = read_status()

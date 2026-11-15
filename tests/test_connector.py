@@ -52,8 +52,8 @@ class Client:
 class T(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.d = tempfile.mkdtemp(); cls.port = free_port(); cls.log = cls.d + "/input.log"; cls.status = cls.d + "/status.json"
-        env = dict(os.environ, LMG_CONNECTOR_FAKE="1", LMG_CONNECTOR_DIR=cls.d + "/state", LMG_CONNECTOR_STATUS=cls.status, LMG_CONNECTOR_LOG=cls.log)
+        cls.d = tempfile.mkdtemp(); cls.port = free_port();  cls.log = cls.d + "/input.log"; cls.status = cls.d + "/status.json"
+        env = dict(os.environ, LMG_CONNECTOR_FAKE="1", LMG_CONNECTOR_DIR=cls.d + "/state", LMG_CONNECTOR_STATUS=cls.status, LMG_CONNECTOR_LOG=cls.log, LMG_CONNECTOR_DOWNLOADS=cls.d + "/dl")
         cls.p = subprocess.Popen([sys.executable, SRV, "--port", str(cls.port), "--udp", str(free_port()), "--http", str(free_port())], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(100):
             if os.path.exists(cls.status): break
@@ -101,6 +101,89 @@ class T(unittest.TestCase):
         self.assertIn("mousemove 639 179", log)
         self.assertFalse([l for l in log if "rm" in l])                       # an invalid key name is dropped
         self.assertEqual(json.load(open(self.status))["client"], "127.0.0.1")
+
+    # ---------------------------------------------------------------- files
+    def xconn(self, token):
+        ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
+        x = ctx.wrap_socket(socket.create_connection(("127.0.0.1", self.port), timeout=20), server_hostname="x")
+        x.sendall(("GET /xfer HTTP/1.1\r\nHost: x\r\nX-Token: %s\r\n\r\n" % token).encode()); return x
+
+    @staticmethod
+    def line(x):
+        b = b""
+        if getattr(x, "_head", None) is None:                        # first answer of a new connection: HTTP/1.1 200 / 403 up to the blank line
+            h = b""
+            while not h.endswith(b"\r\n\r\n"):
+                c = x.recv(1)
+                if not c: break
+                h += c
+            x._head = h.split(b"\r\n")[0]
+            return "OK" if b" 200 " in x._head else "NO"
+        while not b.endswith(b"\n"):
+            c = x.recv(1)
+            if not c: break
+            b += c
+        return b.decode().strip()
+
+    def fresh_session(self):
+        open(self.status + ".newcode", "w").close()
+        for _ in range(60):
+            time.sleep(0.1)
+            if not os.path.exists(self.status + ".newcode"): break
+        code = json.load(open(self.status))["code"]; c = Client(self.port); ok = c.auth(code)
+        self.assertEqual(ok["t"], "ok"); return c, ok
+
+    def test_3_files(self):
+        from urllib.parse import quote, unquote
+        c, ok = self.fresh_session(); self.assertEqual(len(ok["xtoken"]), 32)
+        dl = self.d + "/dl"
+        bad = self.xconn("0" * 32); self.assertEqual(self.line(bad), "NO"); bad.close()                 # wrong token: refused
+        x = self.xconn(ok["xtoken"]); self.assertEqual(self.line(x), "OK")
+        small = b"hello \xd8\xb3\xd9\x84\xd8\xa7\xd9\x85"; big = os.urandom(6 * 1024 * 1024 + 123)
+        for name, data in (("../../etc/evil.txt", small), ("photo.jpg", big), ("photo.jpg", small), ("", b"x")):
+            x.sendall(("PUT %d %s\n" % (len(data), quote(name))).encode()); x.sendall(data)
+            r = self.line(x); self.assertTrue(r.startswith("OK "), r)
+        x.sendall(b"BYE\n"); x.close(); time.sleep(0.3)
+        files = sorted(os.listdir(dl)); self.assertEqual(files, ["evil.txt", "file", "photo (2).jpg", "photo.jpg"])     # no path escape, no overwrite, no .part left
+        self.assertEqual(open(dl + "/photo.jpg", "rb").read(), big); self.assertEqual(open(dl + "/evil.txt", "rb").read(), small)
+        self.assertFalse(os.path.exists(self.d + "/etc"))
+        rec = json.load(open(self.status + ".received")); self.assertEqual(rec["files"][0]["name"], "file")
+        # the computer offers a file, the phone fetches it
+        src = self.d + "/from-pc.bin"; data = os.urandom(3 * 1024 * 1024 + 7); open(src, "wb").write(data)
+        sd = self.status + ".send"; open(sd + "/a.tmp", "w").write(json.dumps({"paths": [src, "/nonexistent"], "text": "نوشته test"})); os.rename(sd + "/a.tmp", sd + "/a.json")
+        got = []
+        c.s.settimeout(10)
+        while len(got) < 2:
+            op, d = c.recv()
+            if op == 1: got.append(json.loads(d))
+        offer = [m for m in got if m["t"] == "offer"][0]; self.assertEqual(offer["name"], "from-pc.bin"); self.assertEqual(offer["size"], len(data))
+        self.assertEqual([m for m in got if m["t"] == "clip"][0]["s"], "نوشته test")
+        res = None
+        for _ in range(30):
+            if os.path.exists(sd + "/a.result"): res = json.load(open(sd + "/a.result")); break
+            time.sleep(0.1)
+        self.assertEqual(res["ok"], 2)
+        x = self.xconn(ok["xtoken"]); self.assertEqual(self.line(x), "OK")
+        x.sendall(("GET %s\n" % offer["id"]).encode()); h = self.line(x).split(" "); self.assertEqual((h[0], int(h[1]), unquote(h[2])), ("OK", len(data), "from-pc.bin"))
+        buf = b""
+        while len(buf) < len(data): buf += x.recv(1 << 20)
+        self.assertEqual(buf, data)
+        x.sendall(b"GET nope\n"); self.assertEqual(self.line(x), "NO"); x.close()
+        # text from the phone goes to the clipboard
+        c.send({"t": "clip", "s": "from phone \u2764"}); time.sleep(0.5)
+        self.assertIn("clip from phone \u2764", open(self.log, encoding="utf8").read())
+        c.s.close(); time.sleep(0.4)
+        x = self.xconn(ok["xtoken"]); self.assertEqual(self.line(x), "NO")                      # the token dies with the session
+
+    def test_4_speed(self):
+        c, ok = self.fresh_session(); x = self.xconn(ok["xtoken"]); self.assertEqual(self.line(x), "OK")
+        n = 256 * 1024 * 1024; blk = os.urandom(1 << 20); t0 = time.time()
+        x.sendall(("PUT %d speed.bin\n" % n).encode())
+        for _ in range(n >> 20): x.sendall(blk)
+        self.assertTrue(self.line(x).startswith("OK")); dt = time.time() - t0
+        print("\nspeed test (loopback, TLS): %d MB in %.1f s = %d MB/s" % (n >> 20, dt, (n >> 20) / dt)); x.close()
+        self.assertEqual(os.path.getsize(self.d + "/dl/speed.bin"), n); os.remove(self.d + "/dl/speed.bin")
+        self.assertGreater((n >> 20) / dt, 40)                                                      # far above what Wi-Fi gives, so the server is never the bottleneck
 
 if __name__ == "__main__":
     unittest.main()

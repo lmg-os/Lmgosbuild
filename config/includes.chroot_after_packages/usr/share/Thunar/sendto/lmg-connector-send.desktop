@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Phone (LMG Connector)
+Name[fa]=گوشی (LMG Connector)
+Icon=lmg-connector
+Exec=lmg-connector-send %F
+MimeType=application/octet-stream;

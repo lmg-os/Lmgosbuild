@@ -10,14 +10,24 @@ Protocol (version 1), over wss://<ip>:47111/ws (TLS, self-signed certificate):
   client -> {"t":"move","dx":,"dy":} {"t":"abs","x":0..1,"y":0..1} {"t":"click","b":1|2|3} {"t":"down","b":} {"t":"up","b":}
             {"t":"scroll","n":int} {"t":"key","k":"Return","m":["ctrl","alt","shift","super"]} {"t":"text","s":"..."} {"t":"quality","w":px,"fps":n,"q":2..31}
 The pairing code is shown on the desktop; binding the HMAC to the certificate fingerprint stops a man in the middle who does not know the code.
+Files (fast path: same port and certificate, no WebSocket framing, 1 MB chunks). The "ok" message carries a one-session "xtoken".
+  open a new TLS connection to the same port and send  GET /xfer HTTP/1.1  with the header  X-Token: <xtoken>   ->  HTTP/1.1 200 (or 403)
+  then any number of commands on that connection:
+  PUT <size> <name, url-encoded>\n + <size> bytes  ->  OK <saved name url-encoded>\n     (phone sends a file; saved in ~/Downloads/LMG Connector)
+  GET <id>\n  ->  OK <size> <name url-encoded>\n + <size> bytes   (phone fetches a file the computer offered)       BYE\n  ->  closes
+  WebSocket: server -> {"t":"offer","id","name","size"} (the computer wants to send a file), {"t":"clip","s":text}; client -> {"t":"clip","s":text} (sets the computer's clipboard).
 UDP 47110: answer to b"LMGCONNECTOR?" so the phone can find the computer.  HTTP 47112: serves the Android app (.apk) if it is installed."""
-import asyncio, base64, hashlib, hmac, json, os, re, secrets, signal, socket, ssl, struct, subprocess, sys, time
+import asyncio, base64, hashlib, hmac, json, os, re, secrets, shutil, signal, socket, ssl, struct, subprocess, sys, time
+from urllib.parse import quote, unquote
 
 PORT, UDP_PORT, HTTP_PORT = 47111, 47110, 47112
 APK = os.environ.get("LMG_CONNECTOR_APK", "/usr/share/lmg/connector/lmg-connector.apk")
 FAKE = os.environ.get("LMG_CONNECTOR_FAKE") == "1"          # tests: no screen, no input, events go to a log file
 STATE_DIR = os.environ.get("LMG_CONNECTOR_DIR", os.path.expanduser("~/.config/lmg/connector"))
 STATUS = os.environ.get("LMG_CONNECTOR_STATUS") or os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "lmg-connector-%d.json" % os.getuid())
+DL_DIR = os.environ.get("LMG_CONNECTOR_DOWNLOADS") or os.path.join(os.path.expanduser("~/Downloads"), "LMG Connector")
+SEND_DIR = STATUS + ".send"          # the "send to phone" tools drop a small JSON file here: {"paths":[...], "text": "..."}
+MAX_NAME = 180
 GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 KEYSYM = re.compile(r"^[A-Za-z0-9_]{1,40}$")
 MODS = {"ctrl": "ctrl", "alt": "alt", "shift": "shift", "super": "super"}
@@ -58,6 +68,7 @@ async def ws_handshake(r, w):
     head = await asyncio.wait_for(r.readuntil(b"\r\n\r\n"), 10)
     lines = head.decode("latin1").split("\r\n"); req = lines[0].split()
     h = {l.split(":", 1)[0].strip().lower(): l.split(":", 1)[1].strip() for l in lines[1:] if ":" in l}
+    if len(req) >= 2 and req[1].split("?")[0] == "/xfer": return ("xfer", h.get("x-token", ""))        # file channel on the same port
     if len(req) < 2 or req[1].split("?")[0] != "/ws" or "websocket" not in h.get("upgrade", "").lower() or "sec-websocket-key" not in h:
         w.write(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"); await w.drain(); return False
     acc = base64.b64encode(hashlib.sha1((h["sec-websocket-key"] + GUID).encode()).digest()).decode()
@@ -201,16 +212,48 @@ class Input:
             if s: await self._x("type", "--delay", 4, "--", s)
 
 
+# ------------------------------------------------------------------ files
+def safe_name(n):
+    n = os.path.basename(str(n).replace("\\", "/")); n = re.sub(r"[\x00-\x1f\x7f]", "", n).strip().lstrip(".") or "file"
+    while len(n.encode()) > MAX_NAME: n = n[:-1]
+    return n
+
+
+def unique_path(d, name):
+    base, ext = os.path.splitext(name); p = os.path.join(d, name); i = 1
+    while os.path.exists(p) or os.path.exists(p + ".part"):
+        i += 1; p = os.path.join(d, "%s (%d)%s" % (base, i, ext))
+    return p
+
+
+def notify(text):
+    try: subprocess.Popen(["notify-send", "-a", "LMG Connector", "-i", "lmg-connector", "LMG Connector", text], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    except Exception: pass
+
+
+def set_clipboard(text):
+    if FAKE:
+        with open(os.environ.get("LMG_CONNECTOR_LOG", "/dev/null"), "a") as f: f.write("clip %s\n" % text[:200].replace("\n", " "))
+        return
+    for cmd in (["xclip", "-selection", "clipboard", "-i"], ["xsel", "--clipboard", "--input"]):
+        if shutil.which(cmd[0]):
+            try:
+                subprocess.run(cmd, input=text.encode(), timeout=5, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); return
+            except Exception: pass
+
+
 # ------------------------------------------------------------------ server
 class Server:
     def __init__(self):
         self.crt, self.key, self.fp = ensure_cert()
         self.code = new_code(); self.fails = {}; self.client = None; self.session = None; self.name = socket.gethostname()
         self.started = int(time.time()); self.audio_msg = "off"
+        self.xtoken = ""; self.out = None; self.offers = {}; self.received = []
 
     def status(self):
         d = {"pid": os.getpid(), "code": self.code, "ips": local_ips(), "port": PORT, "name": self.name, "client": self.client,
-             "http": HTTP_PORT if os.path.exists(APK) else 0, "fp": self.fp[:16], "started": self.started, "audio": self.audio_msg}
+             "http": HTTP_PORT if os.path.exists(APK) else 0, "fp": self.fp[:16], "started": self.started, "audio": self.audio_msg,
+             "downloads": DL_DIR, "offers": len(self.offers)}
         tmp = STATUS + ".tmp"
         with open(tmp, "w") as f: json.dump(d, f)
         os.replace(tmp, STATUS)
@@ -224,7 +267,9 @@ class Server:
     async def handle(self, r, w):
         peer = w.get_extra_info("peername") or ("?", 0); ip = peer[0]
         try:
-            if not await ws_handshake(r, w): return
+            hs = await ws_handshake(r, w)
+            if not hs: return
+            if isinstance(hs, tuple): await self.xfer(r, w, hs[1]); return          # file channel
             nonce = secrets.token_hex(16)
             await self.send_text(w, {"t": "hello", "nonce": nonce, "name": self.name, "v": 1})
             if self.locked(ip):
@@ -237,14 +282,15 @@ class Server:
             if self.session: self.session.cancel()                      # a new phone replaces the old session
             self.session = asyncio.current_task(); self.client = ip; self.status()
             sw, sh = screen_size()
-            await self.send_text(w, {"t": "ok", "w": sw, "h": sh, "name": self.name})
+            self.xtoken = secrets.token_hex(16); self.offers = {}
+            await self.send_text(w, {"t": "ok", "w": sw, "h": sh, "name": self.name, "xtoken": self.xtoken})
             log("connected:", ip)
             await self.run_session(r, w)
         except (asyncio.IncompleteReadError, ConnectionError, asyncio.TimeoutError, asyncio.CancelledError, ssl.SSLError, ValueError, json.JSONDecodeError) as e:
             pass
         except Exception as e: log("session error:", repr(e))
         finally:
-            if self.client == ip and self.session is asyncio.current_task(): self.client = None; self.session = None; self.status(); log("disconnected:", ip)
+            if self.client == ip and self.session is asyncio.current_task(): self.client = None; self.session = None; self.xtoken = ""; self.out = None; self.offers = {}; self.status(); log("disconnected:", ip)
             try: w.close()
             except Exception: pass
 
@@ -252,7 +298,7 @@ class Server:
         w.write(ws_frame(1, json.dumps(obj).encode())); await w.drain()
 
     async def run_session(self, r, w):
-        cap, inp = Capture(), Input(); latest = [None]; ev = asyncio.Event(); wlock = asyncio.Lock()
+        cap, inp = Capture(), Input(); latest = [None]; ev = asyncio.Event(); wlock = asyncio.Lock(); self.out = (w, wlock)
         async def grab():
             while True:
                 async for f in cap.frames(): latest[0] = f; ev.set()
@@ -287,6 +333,9 @@ class Server:
                     if m.get("t") == "audio":
                         if m.get("on") and audio_task[0] is None: audio_task[0] = asyncio.create_task(sound())
                         elif not m.get("on") and audio_task[0] is not None: audio_task[0].cancel(); audio_task[0] = None; aud.stop()
+                    elif m.get("t") == "clip":
+                        txt = str(m.get("s", ""))[:1000000]
+                        if txt: set_clipboard(txt); notify("Text copied from the phone / متن از گوشی کپی شد")
                     elif m.get("t") == "quality":
                         cap.width = int(max(320, min(1920, int(m.get("w", cap.width))))); cap.fps = int(max(2, min(30, int(m.get("fps", cap.fps))))); cap.q = int(max(2, min(31, int(m.get("q", cap.q)))))
                         cap.stop()
@@ -295,6 +344,102 @@ class Server:
             for t in tasks: t.cancel()
             if audio_task[0] is not None: audio_task[0].cancel()
             cap.stop(); aud.stop()
+
+    async def push(self, obj):
+        """Send a message to the phone that is connected now (False if none)."""
+        if not self.out: return False
+        w, lk = self.out
+        try:
+            async with lk: w.write(ws_frame(1, json.dumps(obj).encode())); await w.drain()
+            return True
+        except Exception: return False
+
+    def remember(self, name, size):
+        self.received = ([{"name": name, "size": size, "t": int(time.time())}] + self.received)[:20]
+        try:
+            with open(STATUS + ".received", "w") as f: json.dump({"dir": DL_DIR, "files": self.received}, f)
+        except OSError: pass
+
+    async def xfer(self, r, w, token):
+        """File channel: see the module doc. Many files can follow each other on one connection."""
+        peer = w.get_extra_info("peername") or ("?", 0); ip = peer[0]
+        try:
+            sk = w.get_extra_info("socket")
+            if sk is not None:
+                for opt in (socket.SO_RCVBUF, socket.SO_SNDBUF):
+                    try: sk.setsockopt(socket.SOL_SOCKET, opt, 4 << 20)
+                    except OSError: pass
+                try: sk.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+                except OSError: pass
+            if not self.xtoken or ip != self.client or not hmac.compare_digest(token, self.xtoken):
+                w.write(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"); await w.drain(); return
+            w.write(b"HTTP/1.1 200 OK\r\nConnection: keep-alive\r\n\r\n"); await w.drain()
+            got = []
+            while True:
+                raw = await r.readline()
+                if not raw: break
+                cmd = raw.decode("latin1").rstrip("\r\n").split(" ")
+                if cmd[0] == "PUT" and len(cmd) == 3:
+                    name, size = safe_name(unquote(cmd[2])), int(cmd[1])
+                    os.makedirs(DL_DIR, exist_ok=True)
+                    if size < 0 or size > shutil.disk_usage(DL_DIR).free - (64 << 20):
+                        w.write(b"NO full\n"); await w.drain(); return
+                    dest = unique_path(DL_DIR, name); part = dest + ".part"; left = size
+                    with open(part, "wb") as f:
+                        while left > 0:
+                            chunk = await r.read(min(1 << 20, left))
+                            if not chunk: raise ConnectionError("cut")
+                            f.write(chunk); left -= len(chunk)
+                    os.replace(part, dest); got.append(os.path.basename(dest)); self.remember(os.path.basename(dest), size)
+                    w.write(b"OK " + quote(os.path.basename(dest)).encode() + b"\n"); await w.drain()
+                elif cmd[0] == "GET" and len(cmd) == 2:
+                    path = self.offers.get(cmd[1])
+                    if not path or not os.path.isfile(path): w.write(b"NO\n"); await w.drain(); continue
+                    size = os.path.getsize(path)
+                    w.write(("OK %d %s\n" % (size, quote(os.path.basename(path)))).encode())
+                    with open(path, "rb") as f:
+                        while True:
+                            chunk = f.read(1 << 20)
+                            if not chunk: break
+                            w.write(chunk); await w.drain()
+                elif cmd[0] == "BYE": break
+                else: break
+            if got: notify(("Received %d file(s) / %d فایل دریافت شد: %s" % (len(got), len(got), ", ".join(got[:3]))) + "  →  " + DL_DIR)
+        except (asyncio.IncompleteReadError, ConnectionError, asyncio.TimeoutError, asyncio.CancelledError, ssl.SSLError, ValueError, OSError):
+            pass
+        except Exception as e: log("transfer error:", repr(e))
+        finally:
+            try: w.close()
+            except Exception: pass
+
+    async def send_queue(self):
+        """Files and text that the computer wants to send to the phone arrive as small JSON files in SEND_DIR."""
+        while True:
+            await asyncio.sleep(0.4)
+            try: names = sorted(n for n in os.listdir(SEND_DIR) if n.endswith(".json"))
+            except OSError: continue
+            for n in names:
+                f = os.path.join(SEND_DIR, n); res = f[:-5] + ".result"
+                try:
+                    req = json.load(open(f)); os.remove(f)
+                except Exception:
+                    try: os.remove(f)
+                    except OSError: pass
+                    continue
+                ok = 0
+                if not self.out: msg = "no phone is connected"
+                else:
+                    msg = "sent"
+                    for p in req.get("paths", []):
+                        p = os.path.realpath(str(p))
+                        if not os.path.isfile(p) or not os.access(p, os.R_OK): continue
+                        fid = secrets.token_hex(6); self.offers[fid] = p
+                        if await self.push({"t": "offer", "id": fid, "name": os.path.basename(p), "size": os.path.getsize(p)}): ok += 1
+                    if req.get("text"):
+                        if await self.push({"t": "clip", "s": str(req["text"])[:1000000]}): ok += 1
+                try: open(res, "w").write(json.dumps({"ok": ok, "msg": msg}))
+                except OSError: pass
+                self.status()
 
     async def http(self, r, w):
         try:
@@ -335,8 +480,9 @@ async def main():
         if a == "--http": HTTP_PORT = int(sys.argv[i + 1])
     srv = Server()
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); ctx.minimum_version = ssl.TLSVersion.TLSv1_2; ctx.load_cert_chain(srv.crt, srv.key)
-    s1 = await asyncio.start_server(srv.handle, "0.0.0.0", PORT, ssl=ctx)
+    s1 = await asyncio.start_server(srv.handle, "0.0.0.0", PORT, ssl=ctx, limit=1 << 22)
     s2 = await asyncio.start_server(srv.http, "0.0.0.0", HTTP_PORT)
+    os.makedirs(SEND_DIR, exist_ok=True); os.chmod(SEND_DIR, 0o700)
     loop = asyncio.get_running_loop()
     try: await loop.create_datagram_endpoint(lambda: Discovery(srv), local_addr=("0.0.0.0", UDP_PORT), allow_broadcast=True)
     except OSError as e: log("discovery off:", e)
@@ -354,7 +500,7 @@ async def main():
                 try: os.remove(f)
                 except OSError: pass
                 srv.code = new_code(); srv.fails.clear(); srv.status()
-    t = [asyncio.create_task(refresher()), asyncio.create_task(newcode())]
+    t = [asyncio.create_task(refresher()), asyncio.create_task(newcode()), asyncio.create_task(srv.send_queue())]
     await stop.wait()
     for x in t: x.cancel()
     s1.close(); s2.close()
