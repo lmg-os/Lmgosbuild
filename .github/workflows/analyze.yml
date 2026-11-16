@@ -1,0 +1,76 @@
+name: Analyze why the delta is large
+
+on:
+  push:
+    branches: [analyze]
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xdelta3 squashfs-tools p7zip-full
+      - name: Download both ISOs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          gh release download build-10 -R ${{ github.repository }} -p 'LMG-OS-amd64.iso' -O old.iso
+          gh release download build-11 -R ${{ github.repository }} -p 'LMG-OS-amd64.iso' -O new.iso
+          ls -l old.iso new.iso
+      - name: Find and extract squashfs
+        run: |
+          set -e
+          7z l old.iso | grep -iE "squashfs|initrd|vmlinuz|\.efi|boot" | head -20
+          mkdir x_old x_new
+          7z x -ox_old old.iso '*.squashfs' -y > /dev/null
+          7z x -ox_new new.iso '*.squashfs' -y > /dev/null
+          find x_old x_new -type f -exec ls -l {} \;
+      - name: Analyze
+        run: |
+          python3 - <<'PY'
+          import os,glob,subprocess,hashlib
+          o=glob.glob("x_old/**/*.squashfs",recursive=True); n=glob.glob("x_new/**/*.squashfs",recursive=True)
+          print("squashfs old/new:",o,n)
+          def blockdiff(a,b,bs=65536):
+              fa,fb=open(a,"rb"),open(b,"rb"); i=0; diff=0; tot=0; runs=[]; cur=None; first=[]
+              while True:
+                  x=fa.read(bs); y=fb.read(bs)
+                  if not x and not y: break
+                  tot+=1
+                  if x!=y:
+                      diff+=1
+                      if cur is None: cur=[i,i]
+                      else: cur[1]=i
+                      if len(first)<12: first.append(i*bs)
+                  else:
+                      if cur: runs.append(cur); cur=None
+                  i+=1
+              if cur: runs.append(cur)
+              return tot,diff,runs,first
+          print("== whole ISO 64K-block compare ==")
+          tot,diff,runs,first=blockdiff("old.iso","new.iso")
+          print("blocks",tot,"differ",diff,"(%.1f%%)"%(100*diff/tot),"runs",len(runs))
+          big=sorted(runs,key=lambda r:r[1]-r[0],reverse=True)[:6]
+          print("largest differing runs (offset MB, length MB):",[(round(r[0]*65536/1048576,1),round((r[1]-r[0]+1)*65536/1048576,1)) for r in big])
+          print("first differing offsets:",first)
+          if o and n:
+              a,b=o[0],n[0]
+              print("== squashfs only ==", os.path.getsize(a), os.path.getsize(b))
+              tot,diff,runs,first=blockdiff(a,b)
+              print("blocks",tot,"differ",diff,"(%.1f%%)"%(100*diff/max(tot,1)),"runs",len(runs))
+              subprocess.run(["xdelta3","-e","-9","-f","-B","1073741824","-I","0","-s",a,b,"sq.xd"])
+              print("xdelta of squashfs only:",os.path.getsize("sq.xd")//1048576,"MB")
+              for p in (a,b):
+                  print(subprocess.run(["unsquashfs","-s",p],capture_output=True,text=True).stdout[:700])
+              for tag,p in (("old",a),("new",b)):
+                  with open(tag+".ll","w") as f: subprocess.run(["unsquashfs","-ll",p],stdout=f)
+              ol=open("old.ll").read().splitlines(); nl=open("new.ll").read().splitlines()
+              so,sn=set(ol),set(nl)
+              print("files listed old/new:",len(ol),len(nl),"| lines only in old:",len(so-sn),"only in new:",len(sn-so))
+              for l in list(so-sn)[:25]: print("  -",l)
+              for l in list(sn-so)[:25]: print("  +",l)
+          PY
