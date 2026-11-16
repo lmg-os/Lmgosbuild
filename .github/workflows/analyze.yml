@@ -5,7 +5,7 @@ on:
     branches: [analyze]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   analyze:
@@ -31,7 +31,7 @@ jobs:
           find x_old x_new -type f -exec ls -l {} \;
       - name: Analyze
         run: |
-          python3 - <<'PY'
+          python3 - <<'PY' 2>&1 | tee report.txt
           import os,glob,subprocess,hashlib
           o=glob.glob("x_old/**/*.squashfs",recursive=True); n=glob.glob("x_new/**/*.squashfs",recursive=True)
           print("squashfs old/new:",o,n)
@@ -74,3 +74,9 @@ jobs:
               for l in list(so-sn)[:25]: print("  -",l)
               for l in list(sn-so)[:25]: print("  +",l)
           PY
+      - name: Publish report as release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp report.txt analysis-report.txt
+          gh release upload build-11 analysis-report.txt -R ${{ github.repository }} --clobber
