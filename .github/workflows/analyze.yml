@@ -1,4 +1,4 @@
-name: Analyze ISO layout
+name: Analyze ISO parts
 
 on:
   push:
@@ -12,23 +12,35 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Tools
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq xdelta3 squashfs-tools p7zip-full xorriso zstd xz-utils erofs-utils file
-      - name: Download both ISOs
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xdelta3 squashfs-tools p7zip-full zstd xz-utils cpio file
+      - name: Download both ISOs and extract parts
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
           gh release download build-10 -R ${{ github.repository }} -p 'LMG-OS-amd64.iso' -O old.iso
           gh release download build-11 -R ${{ github.repository }} -p 'LMG-OS-amd64.iso' -O new.iso
-          ls -l old.iso new.iso
-      - name: Explore layout
+          mkdir xo xn
+          7z x -oxo old.iso live/filesystem.squashfs live/initrd.img live/vmlinuz -y > /dev/null
+          7z x -oxn new.iso live/filesystem.squashfs live/initrd.img live/vmlinuz -y > /dev/null
+          ls -l xo/live xn/live
+      - name: Measure each part
         run: |
           {
-          echo "== xorriso listing (old) =="
-          xorriso -indev old.iso -find / -type f -exec lsl -- 2>/dev/null | awk '{print $5, $9, $10, $11}' | sort -n | tail -40
+          echo "== per-part xdelta sizes (bytes) =="
+          for f in filesystem.squashfs initrd.img vmlinuz; do
+            xdelta3 -e -9 -f -B 1073741824 -I 0 -s xo/live/$f xn/live/$f part.xd
+            echo "$f: old=$(stat -c %s xo/live/$f) new=$(stat -c %s xn/live/$f) delta=$(stat -c %s part.xd) same=$(cmp -s xo/live/$f xn/live/$f && echo yes || echo no)"
+          done
           echo
-          echo "== 7z listing (old), biggest =="
-          7z l old.iso | sort -k4 -n | tail -15
+          echo "== initrd type =="
+          file xo/live/initrd.img
+          echo
+          echo "== squashfs info (new) =="
+          unsquashfs -s xn/live/filesystem.squashfs | head -20
+          echo
+          echo "== squashfs info (old) =="
+          unsquashfs -s xo/live/filesystem.squashfs | head -20
           } > report.txt 2>&1
           cat report.txt
       - name: Publish report
