@@ -1,4 +1,4 @@
-name: Analyze why the delta is large
+name: Analyze ISO layout
 
 on:
   push:
@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Tools
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq xdelta3 squashfs-tools p7zip-full erofs-utils zstd
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xdelta3 squashfs-tools p7zip-full xorriso zstd xz-utils erofs-utils file
       - name: Download both ISOs
         env:
           GH_TOKEN: ${{ github.token }}
@@ -21,56 +21,17 @@ jobs:
           gh release download build-10 -R ${{ github.repository }} -p 'LMG-OS-amd64.iso' -O old.iso
           gh release download build-11 -R ${{ github.repository }} -p 'LMG-OS-amd64.iso' -O new.iso
           ls -l old.iso new.iso
-      - name: Analyze
+      - name: Explore layout
         run: |
-          python3 - <<'PY' 2>&1 | tee report.txt
-          import subprocess,os,re,glob
-          def lst(iso):
-              out=subprocess.run(["7z","l","-slt",iso],capture_output=True,text=True).stdout
-              ents=[]; cur={}
-              for line in out.splitlines():
-                  if line.startswith("Path = "):
-                      if cur.get("Path") and "Size" in cur: ents.append(cur)
-                      cur={"Path":line[7:]}
-                  elif line.startswith("Size = "): cur["Size"]=int(line[7:] or 0)
-                  elif line.startswith("Folder = "): cur["Folder"]=line[9:]
-              if cur.get("Path") and "Size" in cur: ents.append(cur)
-              return [e for e in ents if e.get("Folder")!="+"]
-          eo=lst("old.iso"); en=lst("new.iso")
-          print("files in ISO old/new:",len(eo),len(en))
-          top=sorted(eo,key=lambda e:-e["Size"])[:12]
-          print("largest entries (old):")
-          for e in top: print("  %12d  %s"%(e["Size"],e["Path"]))
-          so={e["Path"]:e["Size"] for e in eo}; sn={e["Path"]:e["Size"] for e in en}
-          print("size changes between builds (path: old -> new):")
-          n=0
-          for p in sorted(set(so)|set(sn)):
-              if so.get(p)!=sn.get(p):
-                  print("  ",p,so.get(p),"->",sn.get(p)); n+=1
-                  if n>40: break
-          big=top[0]["Path"]
-          print("extracting largest:",big)
-          for tag,iso in (("old","old.iso"),("new","new.iso")):
-              os.makedirs("x_"+tag,exist_ok=True)
-              subprocess.run(["7z","x","-ox_"+tag,iso,big,"-y"],capture_output=True)
-          a=glob.glob("x_old/**/"+os.path.basename(big),recursive=True)[0]
-          b=glob.glob("x_new/**/"+os.path.basename(big),recursive=True)[0]
-          print("file type:",subprocess.run(["file","-b",a],capture_output=True,text=True).stdout.strip()[:200])
-          print("sizes:",os.path.getsize(a),os.path.getsize(b))
-          r=subprocess.run(["xdelta3","-e","-9","-f","-B","1073741824","-I","0","-s",a,b,"big.xd"],capture_output=True,text=True)
-          print("xdelta of that single file:",os.path.getsize("big.xd")//1048576,"MB")
-          ft=subprocess.run(["file","-b",a],capture_output=True,text=True).stdout.lower()
-          if "squashfs" in ft:
-              for p in (a,b): print(subprocess.run(["unsquashfs","-s",p],capture_output=True,text=True).stdout[:800])
-              for tag,p in (("old",a),("new",b)):
-                  with open(tag+".ll","w") as f: subprocess.run(["unsquashfs","-ll",p],stdout=f)
-              ol=open("old.ll").read().splitlines(); nl=open("new.ll").read().splitlines()
-              s1,s2=set(ol),set(nl)
-              print("squashfs entries old/new:",len(ol),len(nl),"only old:",len(s1-s2),"only new:",len(s2-s1))
-              for l in sorted(s1-s2)[:25]: print("  -",l[:200])
-              for l in sorted(s2-s1)[:25]: print("  +",l[:200])
-          PY
-      - name: Publish report as release asset
+          {
+          echo "== xorriso listing (old) =="
+          xorriso -indev old.iso -find / -type f -exec lsl -- 2>/dev/null | awk '{print $5, $9, $10, $11}' | sort -n | tail -40
+          echo
+          echo "== 7z listing (old), biggest =="
+          7z l old.iso | sort -k4 -n | tail -15
+          } > report.txt 2>&1
+          cat report.txt
+      - name: Publish report
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
