@@ -9,9 +9,9 @@ permissions:
   contents: write
 
 env:
-  NEW_TAG: build-10
-  OLD_REPO: mineswordteam/lmgos1
-  OLD_TAG: build-64
+  NEW_TAG: build-11
+  OLD_REPO: lmg-os/Lmgosbuild
+  OLD_TAG: build-10
 
 jobs:
   delta:
@@ -23,7 +23,7 @@ jobs:
       - name: Build patch and upload it to the new release
         env:
           NEW_GH_TOKEN: ${{ github.token }}
-          OLD_GH_TOKEN: ${{ secrets.OLD_REPO_TOKEN }}
+          OLD_GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           NEW_REPO="${{ github.repository }}"
@@ -38,7 +38,7 @@ jobs:
           fetch "$OLD_REPO" "$OLD_TAG" "$OLD_GH_TOKEN" old.iso
           fetch "$NEW_REPO" "$NEW_TAG" "$NEW_GH_TOKEN" new.iso
           sha256sum old.iso new.iso | tee -a "$GITHUB_STEP_SUMMARY"
-          OUT="LMG-OS-update-from-lmgos1-${OLD_TAG}-to-${NEW_TAG}.xdelta"
+          OUT="LMG-OS-update-from-${OLD_TAG}-to-${NEW_TAG}.xdelta"
           xdelta3 -e -9 -f -B 1073741824 -I 0 -s old.iso new.iso "$OUT"
           xdelta3 -d -f -B 1073741824 -s old.iso "$OUT" check.iso
           cmp check.iso new.iso && echo "VERIFIED"
