@@ -185,6 +185,7 @@ winetricks
 cabextract
 libnotify-bin
 xclip
+libxres1
 firefox-esr-l10n-fa
 
 # ===== bootloader of the installed system (BIOS). Calamares needs grub-pc inside the ISO (offline install) =====
