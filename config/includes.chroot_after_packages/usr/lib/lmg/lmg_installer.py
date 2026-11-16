@@ -457,10 +457,7 @@ def main():
     s = load_settings(); init_i18n(s); load_css()
     def open_main():
         w = Win(); w.connect("destroy", Gtk.main_quit)
-    if "--no-wizard" in sys.argv or os.path.exists(CHOICES):
-        open_main()
-    else:
-        sw = Setup(open_main); sw.connect("destroy", lambda *_: Gtk.main_quit() if sw.step != 2 or not os.path.exists(CHOICES) else None)
+    open_main()          # no questions before the installer (animations, sidebar, light mode): defaults apply; they can be changed in Settings later
     Gtk.main()
 
 
