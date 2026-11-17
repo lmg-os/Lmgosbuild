@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Repairs dpkg's file-trigger list when the same package is listed twice for one directory (once bare, once with an architecture),
+which makes dpkg stop with "duplicate file trigger interest". This happens when a second architecture (i386, for Wine) is added to a system
+whose Wine libraries were installed before. Safe by construction: only a bare name is touched, and only when the architecture-qualified
+entry for the same directory exists (then the bare one is redundant) or the package exists in several architectures (then the bare name is
+replaced by one entry per installed architecture). A backup is kept. Usage: lmg-dpkg-triggerfix [--check] [admindir]"""
+import os, subprocess, sys, time
+
+
+def installed_archs(admin, name):
+    try:
+        r = subprocess.run(["dpkg-query", "--admindir=" + admin, "-W", "-f", "${Package}:${Architecture}:${db:Status-Status}\n", name + ":*"],
+                           capture_output=True, text=True, timeout=60).stdout
+    except Exception: return []
+    return sorted({l.split(":")[1] for l in r.splitlines() if l.count(":") >= 2 and l.rsplit(":", 1)[1] in ("installed", "half-configured", "unpacked", "triggers-awaited", "triggers-pending")})
+
+
+def fix_lines(lines, archs_of):
+    """pure: lines of triggers/File -> (new lines, number of changes)"""
+    qual = {}                                        # directory -> {bare package names that have a qualified entry}
+    for ln in lines:
+        f = ln.split()
+        if len(f) == 2 and "/" in f[1]:
+            nm = f[1].split("/")[0]
+            if ":" in nm: qual.setdefault(f[0], set()).add(nm.split(":")[0])
+    out, seen, n = [], set(), 0
+    for ln in lines:
+        f = ln.split()
+        if len(f) != 2 or "/" not in f[1]: out.append(ln); continue
+        d, rest = f; nm, opt = rest.split("/", 1)
+        if ":" in nm:
+            if (d, nm) in seen: n += 1; continue
+            seen.add((d, nm)); out.append(ln); continue
+        if nm in qual.get(d, ()): n += 1; continue    # redundant bare entry
+        arch = archs_of(nm)
+        if len(arch) > 1:                              # ambiguous bare name: one entry per installed architecture
+            n += 1
+            for a in arch:
+                if (d, nm + ":" + a) not in seen: seen.add((d, nm + ":" + a)); out.append("%s %s:%s/%s" % (d, nm, a, opt))
+            continue
+        if (d, nm) in seen: n += 1; continue
+        seen.add((d, nm)); out.append(ln)
+    return out, n
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]; check = "--check" in sys.argv
+    admin = args[0] if args else "/var/lib/dpkg"
+    p = os.path.join(admin, "triggers", "File")
+    try: lines = open(p).read().splitlines()
+    except OSError: return 0
+    cache = {}
+    def archs_of(nm):
+        if nm not in cache: cache[nm] = installed_archs(admin, nm)
+        return cache[nm]
+    out, n = fix_lines(lines, archs_of)
+    if not n: return 0
+    print("lmg-dpkg-triggerfix: %d duplicate trigger entries" % n)
+    if check: return 1
+    bak = p + ".lmg-%d" % int(time.time())
+    try:
+        open(bak, "w").write("\n".join(lines) + "\n"); tmp = p + ".lmg-new"
+        open(tmp, "w").write("\n".join(out) + "\n"); os.replace(tmp, p)
+    except OSError as e:
+        print("lmg-dpkg-triggerfix: cannot write:", e, file=sys.stderr); return 2
+    print("fixed; backup:", bak); return 0
+
+
+if __name__ == "__main__": sys.exit(main())

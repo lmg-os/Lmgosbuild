@@ -82,12 +82,23 @@ class X:
         self.res.XResGetClientPid.restype = ctypes.c_int; self.res.XResGetClientPid.argtypes = [ctypes.POINTER(IdValue)]
         self.res.XResClientIdsDestroy.argtypes = [ctypes.c_long, ctypes.POINTER(IdValue)]
         self.cur.XcursorLibraryLoadCursor.restype = ctypes.c_ulong; self.cur.XcursorLibraryLoadCursor.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+        self.cur.XcursorGetDefaultSize.restype = ctypes.c_int; self.cur.XcursorGetDefaultSize.argtypes = [ctypes.c_void_p]
+        self.cur.XcursorGetTheme.restype = ctypes.c_char_p; self.cur.XcursorGetTheme.argtypes = [ctypes.c_void_p]
+        self.cur.XcursorLibraryLoadImages.restype = ctypes.c_void_p; self.cur.XcursorLibraryLoadImages.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int]
+        self.cur.XcursorImagesLoadCursor.restype = ctypes.c_ulong; self.cur.XcursorImagesLoadCursor.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
         self.fx.XFixesChangeCursorByName.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_char_p]
         self.d = x.XOpenDisplay(None)
         if not self.d: raise RuntimeError("no display")
         self.root = x.XDefaultRootWindow(self.d)
         self.a_list = x.XInternAtom(self.d, b"_NET_CLIENT_LIST", 0)
-        self.arrow = self.cur.XcursorLibraryLoadCursor(self.d, b"left_ptr")
+        # The arrow must be an UNNAMED copy: changing cursors "by name" also changes any cursor that carries that name, including a
+        # named arrow we kept for the way back, and then the loading cursor would never go away.
+        self.arrow = 0
+        try:
+            im = self.cur.XcursorLibraryLoadImages(b"left_ptr", self.cur.XcursorGetTheme(self.d), self.cur.XcursorGetDefaultSize(self.d))
+            if im: self.arrow = self.cur.XcursorImagesLoadCursor(self.d, im)
+        except Exception: self.arrow = 0
+        if not self.arrow: raise RuntimeError("cannot copy the arrow cursor")
         self.busy = self.cur.XcursorLibraryLoadCursor(self.d, b"left_ptr_watch") or self.cur.XcursorLibraryLoadCursor(self.d, b"watch")
         self.shown = False
 

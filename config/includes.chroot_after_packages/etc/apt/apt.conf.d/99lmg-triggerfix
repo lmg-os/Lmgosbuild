@@ -1,0 +1,3 @@
+// Keeps dpkg's trigger list free of duplicate Wine entries (see /usr/lib/lmg/bin/lmg-dpkg-triggerfix). Never fails apt.
+DPkg::Pre-Invoke  { "/usr/lib/lmg/bin/lmg-dpkg-triggerfix >/dev/null 2>&1 || true"; };
+DPkg::Post-Invoke { "/usr/lib/lmg/bin/lmg-dpkg-triggerfix >/dev/null 2>&1 || true"; };
