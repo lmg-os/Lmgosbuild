@@ -5,7 +5,7 @@ sent to it piles up in the socket (Recv-Q in `ss -x`). Only the program that own
 stays big for HANG seconds, and only for your own programs. Nothing is judged while the screen is locked or the window is minimised."""
 import os, re, signal, subprocess, sys, time
 
-HANG = 6.0            # seconds the pile must stay big
+HANG = 10.0           # seconds the pile must stay big
 PILE = 16384          # bytes waiting in the program's screen socket
 TICK = 1.0
 SKIP = {"xfwm4", "xfdesktop", "xfce4-panel", "lmg-hangwatch", "lmg-busycursor", "Xorg", "Xwayland", "xfce4-session"}
@@ -60,6 +60,11 @@ def front_pid():
 def comm(pid):
     try: return open(f"/proc/{pid}/comm").read().strip()
     except Exception: return ""
+
+
+def skipped(c):
+    """Windows programs and games under Wine freeze for a long time while loading and are fine afterwards: never judged."""
+    c = c.lower(); return c in SKIP or c.startswith("wine") or c.endswith(".exe") or c in ("services.exe", "explorer.exe") or "proton" in c
 
 
 def mine(pid):
@@ -119,7 +124,7 @@ def main():
                     dlg.terminate(); dlg = None; j.shown = None
             continue
         pid, title = front_pid()
-        if not pid or comm(pid) in SKIP or not mine(pid): j.feed(time.time(), None, 0); continue
+        if not pid or skipped(comm(pid)) or not mine(pid): j.feed(time.time(), None, 0); continue
         piles = parse_ss(run("ss", "-xpH"))
         v = j.feed(time.time(), pid, piles.get(pid, 0))
         if DEBUG: print("hang:", pid, piles.get(pid, 0), v, file=sys.stderr, flush=True)

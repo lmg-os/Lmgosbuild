@@ -59,7 +59,13 @@ class Sidebar(Gtk.Window):
         if self.strut_on:  # workarea already excludes our own strut width; fine for height
             pass
     def cur_w(self):
-        return W  # fixed width: a wider preferred size used to push the panel past the screen edge
+        # the window can end up wider than W when some content needs more room (long labels, a bigger font): place it by its REAL width,
+        # otherwise its right part falls beyond the screen edge
+        try:
+            pw = self.get_preferred_width()[0] if self.get_child() else W
+            aw = self.get_allocated_width() if self.get_realized() else 0
+        except Exception: pw = aw = 0
+        return max(W, pw, aw) if self.sw > 3 * W else max(W, min(max(pw, aw), self.sw))
     def x_shown(self): return max(self.sx, self.sx + self.sw - self.cur_w())
     def x_hidden(self): return self.sx + self.sw
 
@@ -161,9 +167,16 @@ class Sidebar(Gtk.Window):
         self.geom(); self.show_all(); w = self.cur_w(); self.set_size_request(w, self.hgt); self.resize(w, self.hgt)
         self.move(self.x_hidden(), self.y0); self.shown = True
         GLib.idle_add(self.apply_strut)
-        if animate: self.animate_to(self.x_shown())
+        GLib.idle_add(self.fit_edge)
+        if animate: self.animate_to(self.x_shown(), self.fit_edge)
         else: self.move(self.x_shown(), self.y0)
         self.sample()
+
+    def fit_edge(self):
+        """After the window got its real size, put its right edge exactly on the screen edge."""
+        if self.shown and not self.anim:
+            w = self.cur_w(); self.set_size_request(w, self.hgt); self.resize(w, self.hgt); self.move(self.x_shown(), self.y0)
+        return False
 
     def hide_panel(self):
         if not self.shown: return
