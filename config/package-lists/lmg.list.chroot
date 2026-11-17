@@ -244,3 +244,5 @@ openssl
 python3-qrcode
 fonts-droid-fallback
 fonts-unfonts-core
+iproute2
+tlp

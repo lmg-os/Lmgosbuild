@@ -62,6 +62,7 @@ xvfb-run -a -s "-screen 0 1280x720x24" bash /tmp/viewtest.sh 2>&1 | tail -5
 echo "== LMG Connector: server end to end + window"
 apt-get install -y -qq openssl python3-qrcode >/dev/null 2>&1
 python3 tests/test_busycursor.py 2>&1 | tail -3 | grep -q "^OK$" || { echo "busy cursor logic test failed"; python3 tests/test_busycursor.py; exit 1; }
+python3 tests/test_hangwatch.py 2>&1 | tail -3 | grep -q "^OK$" || { echo "hang watch logic test failed"; python3 tests/test_hangwatch.py; exit 1; }
 python3 -W ignore tests/test_connector.py 2>&1 | tail -30 | tee /tmp/cn.out
 grep -q "^OK$" /tmp/cn.out || { echo "LMG CONNECTOR SERVER TEST FAILED"; fail=1; }
 xvfb-run -a -s "-screen 0 1280x720x24" python3 tests/smoke_connector_gui.py 2>&1 | tail -3 | tee /tmp/cng.out

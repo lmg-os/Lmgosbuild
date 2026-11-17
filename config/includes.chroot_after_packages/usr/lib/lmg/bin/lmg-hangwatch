@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""LMG hang watch: when the program you are using stops answering, a small window offers "Wait" or "Close the program".
+How it decides: a program that is alive reads its screen connection at once; a frozen one stops reading, so the data the screen server
+sent to it piles up in the socket (Recv-Q in `ss -x`). Only the program that owns the window in front is judged, only after the pile
+stays big for HANG seconds, and only for your own programs. Nothing is judged while the screen is locked or the window is minimised."""
+import os, re, signal, subprocess, sys, time
+
+HANG = 6.0            # seconds the pile must stay big
+PILE = 16384          # bytes waiting in the program's screen socket
+TICK = 1.0
+SKIP = {"xfwm4", "xfdesktop", "xfce4-panel", "lmg-hangwatch", "lmg-busycursor", "Xorg", "Xwayland", "xfce4-session"}
+DEBUG = bool(os.environ.get("LMG_HANG_DEBUG"))
+
+
+class Judge:
+    """Decision part (no X, testable). feed(now, pid, pile) is called once per tick for the program in front; returns 'hang', 'ok' or None."""
+    def __init__(self): self.pid = None; self.since = None; self.shown = None; self.asked = set()
+
+    def feed(self, now, pid, pile):
+        if pid != self.pid:
+            self.pid = pid; self.since = None
+        if pile < PILE:
+            self.since = None
+            if self.shown == pid: self.shown = None; return "ok"
+            return None
+        if self.since is None: self.since = now
+        if now - self.since >= HANG and self.shown != pid and pid not in self.asked:
+            self.shown = pid; return "hang"
+        return None
+
+    def waited(self, pid): self.asked.add(pid)          # the user chose Wait: do not ask again for this process
+
+
+def parse_ss(text):
+    """ss -xpH output -> {pid: biggest Recv-Q}. Line: Netid State Recv-Q Send-Q Local Peer users:(("name",pid=N,fd=M))"""
+    out = {}
+    for ln in text.splitlines():
+        f = ln.split()
+        if len(f) < 6 or not f[2].isdigit(): continue
+        for pm in re.finditer(r"pid=(\d+)", ln):
+            pid = int(pm.group(1)); out[pid] = max(out.get(pid, 0), int(f[2]))
+    return out
+
+
+def run(*a):
+    try: return subprocess.run(a, capture_output=True, text=True, timeout=3).stdout
+    except Exception: return ""
+
+
+def front_pid():
+    wid = run("xdotool", "getactivewindow").strip()
+    if not wid.isdigit(): return None, ""
+    st = run("xprop", "-id", wid, "_NET_WM_STATE", "_NET_WM_PID", "WM_NAME")
+    if "_NET_WM_STATE_HIDDEN" in st: return None, ""
+    m = re.search(r"_NET_WM_PID\(CARDINAL\) = (\d+)", st)
+    n = re.search(r'WM_NAME\(\w+\) = "(.*)"', st)
+    return (int(m.group(1)) if m else None), (n.group(1) if n else "")
+
+
+def comm(pid):
+    try: return open(f"/proc/{pid}/comm").read().strip()
+    except Exception: return ""
+
+
+def mine(pid):
+    try: return os.stat(f"/proc/{pid}").st_uid == os.getuid()
+    except Exception: return False
+
+
+def ask(pid, title):
+    """Show the window; returns 'wait' or 'close'. Runs in its own process so the watch never freezes with the program."""
+    code = r'''
+import sys, gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk, GLib
+fa = sys.argv[3] == "fa"
+name = sys.argv[1]
+d = Gtk.MessageDialog(message_type=Gtk.MessageType.WARNING, text=(f"«{name}» پاسخ نمی‌دهد" if fa else f"“{name}” is not responding"))
+d.format_secondary_text("می‌توانید کمی صبر کنید یا برنامه را ببندید. کارِ ذخیره‌نشدهٔ آن برنامه از دست می‌رود." if fa else "You can wait a little, or close the program. Unsaved work in it will be lost.")
+d.add_button("صبر می‌کنم" if fa else "Wait", Gtk.ResponseType.CANCEL)
+b = d.add_button("بستن برنامه" if fa else "Close the program", Gtk.ResponseType.OK)
+b.get_style_context().add_class("destructive-action")
+d.set_keep_above(True)
+r = d.run(); print("close" if r == Gtk.ResponseType.OK else "wait")
+'''
+    lang = "fa" if (os.environ.get("LANG", "").startswith("fa") or os.path.exists(os.path.expanduser("~/.config/lmg/lang-fa"))) else "en"
+    name = title or comm(pid) or str(pid)
+    try:
+        p = subprocess.Popen([sys.executable, "-c", code, name[:60], str(pid), lang], stdout=subprocess.PIPE, text=True)
+        return p, lang
+    except Exception:
+        return None, lang
+
+
+def close_program(pid):
+    try: os.kill(pid, signal.SIGTERM)
+    except Exception: return
+    for _ in range(20):
+        time.sleep(0.2)
+        if not os.path.exists(f"/proc/{pid}"): return
+    try: os.kill(pid, signal.SIGKILL)
+    except Exception: pass
+
+
+def main():
+    j = Judge(); dlg = None; dpid = None
+    while True:
+        time.sleep(TICK)
+        if dlg is not None:
+            r = dlg.poll()
+            if r is not None:
+                ans = (dlg.stdout.read() or "").strip(); dlg = None
+                if ans == "close" and dpid: close_program(dpid)
+                else: j.waited(dpid)
+            else:
+                pid, _ = front_pid()
+                piles = parse_ss(run("ss", "-xpH"))
+                if dpid and piles.get(dpid, 0) < PILE:          # it woke up by itself
+                    dlg.terminate(); dlg = None; j.shown = None
+            continue
+        pid, title = front_pid()
+        if not pid or comm(pid) in SKIP or not mine(pid): j.feed(time.time(), None, 0); continue
+        piles = parse_ss(run("ss", "-xpH"))
+        v = j.feed(time.time(), pid, piles.get(pid, 0))
+        if DEBUG: print("hang:", pid, piles.get(pid, 0), v, file=sys.stderr, flush=True)
+        if v == "hang":
+            dlg, _ = ask(pid, title); dpid = pid
+
+
+if __name__ == "__main__": main()

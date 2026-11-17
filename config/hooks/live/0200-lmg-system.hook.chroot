@@ -44,6 +44,8 @@ systemctl enable lmg-live.service 2>/dev/null || true
 systemctl enable ufw.service 2>/dev/null || true
 # fast boot: do not wait for the network, no background timers delaying start-up
 systemctl enable bluetooth.service 2>/dev/null || true
+systemctl enable tlp.service 2>/dev/null || true
+systemctl mask power-profiles-daemon.service 2>/dev/null || true
 systemctl disable ModemManager.service avahi-daemon.service cups.service cups-browsed.service smartmontools.service 2>/dev/null || true
 systemctl enable lmg-offline-update.service 2>/dev/null || true
 systemctl enable lmg-late.service 2>/dev/null || true
