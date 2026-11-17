@@ -1,3 +1,4 @@
+import os
 from lmgcommon import *
 from settings_more import L
 
@@ -28,6 +29,18 @@ class Page(PageBase):
         self.upd_box.pack_start(self.upd_lbl, True, True, 0); self.upd_box.pack_start(ub, False, False, 0)
         self.upd_box.set_no_show_all(True)
         self.box.pack_start(self.upd_box, False, False, 0)
+        # drivers and gaming tools: shown until the person has searched and installed what fits this computer
+        self.drv_box = Gtk.Box(spacing=12); self.drv_box.get_style_context().add_class("lmg-card")
+        dt = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        a1 = Gtk.Label(label=L("Drivers and Windows Gaming", "درایورها و Windows Gaming"), xalign=0); a1.get_style_context().add_class("lmg-title")
+        a2 = Gtk.Label(label=L("Find the drivers and gaming tools that fit this computer. Nothing is installed without asking.",
+                               "درایورها و ابزارهای بازیِ مناسب این رایانه را پیدا کنید. بدون پرسیدن چیزی نصب نمی‌شود."), xalign=0, wrap=True); a2.get_style_context().add_class("lmg-sub")
+        dt.pack_start(a1, False, False, 0); dt.pack_start(a2, False, False, 0)
+        db = Gtk.Button(label=L("Open LMG Check", "باز کردن LMG Check")); db.get_style_context().add_class("suggested-action")
+        db.connect("clicked", lambda *_: win and win.show_page("test"))
+        self.drv_box.pack_start(dt, True, True, 0); self.drv_box.pack_start(db, False, False, 0)
+        self.drv_box.set_no_show_all(True)
+        self.box.pack_start(self.drv_box, False, False, 0)
         self.revealers = []
         # live status strip
         self.stats = {}
@@ -92,8 +105,19 @@ class Page(PageBase):
         except Exception: pass
         return True
 
+    def _drv_banner(self):
+        if is_live(): self.drv_box.hide(); return
+        def work():
+            import driverui
+            if not os.path.exists(driverui.INFO): return True           # never searched: offer it
+            return bool(driverui.pending_items())
+        def done(show):
+            if isinstance(show, Exception): return
+            (self.drv_box.show_all if show else self.drv_box.hide)()
+        in_thread(work, done)
+
     def on_show(self):
-        self._update_banner(); self._stats()
+        self._update_banner(); self._stats(); self._drv_banner()
         if not getattr(self, "_st", 0): self._st = GLib.timeout_add_seconds(4, self._stats)
         for i, rv in enumerate(getattr(self, "revealers", [])):
             rv.set_reveal_child(False)

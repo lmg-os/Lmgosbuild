@@ -225,6 +225,35 @@ def do_update():
     U.write_result("update", True, "")
 
 
+def do_driver():
+    """Drivers chosen in LMG Driver: install them from the downloaded files. A failure never restores an old backup (nothing else changed)."""
+    import lmgdriver as D
+    t = time.monotonic()
+    ui.set("files", "Preparing")
+    ok, err = D.install(cb())
+    hold(t, T_FILES)
+    if ok:
+        t = time.monotonic()
+        ui.set("circle", "")
+        ok, err = U.verify(cb())
+        hold(t, T_CIRCLE)
+    if not ok:
+        U.log("DRIVER INSTALL FAILED: " + err)
+        t = time.monotonic()
+        ui.set("lmg", "")
+        hold(t, T_LOGO)
+        U.write_result("update", False, "The drivers did not install correctly: " + err + " Your system was not otherwise changed.")
+        return
+    t = time.monotonic()
+    ui.set("gears", "")
+    U.finalize(lambda p, x: None)
+    hold(t, T_GEARS)
+    t = time.monotonic()
+    ui.set("lmg", "")
+    hold(t, T_LOGO)
+    U.write_result("update", True, "Drivers installed.")
+
+
 def _lang():
     try:
         return "fa" if "fa_" in open("/etc/default/locale").read() else "en"
@@ -294,7 +323,7 @@ def do_rollback():
 
 def main():
     mode = read(VAR + "/offline-mode")
-    if mode not in ("update", "rollback", "upgrade"):
+    if mode not in ("update", "rollback", "upgrade", "driver"):
         U.log("update screen started without a job; leaving")
         return finish()
     n = int(read(VAR + "/offline-attempts") or 0) + 1
@@ -316,6 +345,11 @@ def main():
     try:
         if mode == "upgrade":
             do_upgrade()
+        elif mode == "driver":
+            if not os.path.exists(U.PLAN):
+                U.write_result("update", False, "There was no prepared driver installation.")
+            else:
+                do_driver()
         elif mode == "update":
             if not os.path.exists(U.PLAN):
                 failed("There was no prepared update.")
@@ -326,7 +360,9 @@ def main():
     except Exception as e:
         U.log(f"unexpected error: {e!r}")
         try:
-            if mode == "upgrade":
+            if mode in ("driver",):
+                U.write_result("update", False, f"Unexpected error: {e}")
+            elif mode == "upgrade":
                 U.write_result("upgrade", False, f"Unexpected error: {e}")
             elif mode == "update":
                 failed(f"Unexpected error: {e}")

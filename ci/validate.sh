@@ -66,6 +66,12 @@ python3 -W ignore tests/test_connector.py 2>&1 | tail -30 | tee /tmp/cn.out
 grep -q "^OK$" /tmp/cn.out || { echo "LMG CONNECTOR SERVER TEST FAILED"; fail=1; }
 xvfb-run -a -s "-screen 0 1280x720x24" python3 tests/smoke_connector_gui.py 2>&1 | tail -3 | tee /tmp/cng.out
 grep -q "connector gui ok" /tmp/cng.out || { echo "LMG CONNECTOR WINDOW FAILED"; fail=1; }
+echo "== LMG Driver"
+python3 tests/test_driver.py 2>&1 | tail -3 | tee /tmp/drv.out
+grep -q "^OK$" /tmp/drv.out || { echo "LMG DRIVER LOGIC TEST FAILED"; fail=1; }
+python3 tests/test_wine_drives.py 2>&1 | tail -3 | grep -q "^OK$" || { echo "WINE DRIVE MAPPING TEST FAILED"; fail=1; }
+xvfb-run -a -s "-screen 0 1280x720x24" python3 tests/smoke_driver_ui.py 2>&1 | tail -6 | tee /tmp/drvui.out
+grep -q "driver ui ok" /tmp/drvui.out || { echo "LMG DRIVER WINDOWS FAILED"; fail=1; }
 echo "== first-run welcome"
 python3 tests/test_oobe.py 2>&1 | tail -3 | tee /tmp/oobe.out
 grep -q "^oobe ok" /tmp/oobe.out || { echo "FIRST-RUN WELCOME SERVER TEST FAILED"; fail=1; }

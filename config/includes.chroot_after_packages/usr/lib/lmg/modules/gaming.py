@@ -1,5 +1,6 @@
 import os, psutil, signal
 from lmgcommon import *
+from settings_more import L
 
 PROTECTED = ["xfdesktop", "xfwm4", "xfce4", "xfsettingsd", "xfconf", "whisker", "/usr/lib/lmg/", "lmg-", "picom",
              "thunar --daemon", "tumbler", "nm-applet", "lxpolkit", "polkit", "pipewire", "wireplumber", "pulse", "dbus",
@@ -29,16 +30,27 @@ class Page(PageBase):
         g.pack_start(r, False, False, 0)
         pick = Gtk.Button(label=t("gaming_run_pick")); pick.connect("clicked", self.run_program); g.pack_start(pick, False, False, 0)
         self.box.pack_start(card(g), False, False, 0)
+        from driverui import DriverCard
+        self.wg = DriverCard("gaming", L("Windows Gaming", "Windows Gaming"),
+                             L("Everything this computer needs to play Windows games well: the right graphics libraries for your graphics card, Wine for 32-bit games, GameMode and the FPS counter.",
+                               "هر چیزی که این رایانه برای اجرای خوب بازی‌های ویندوز لازم دارد: کتابخانه‌های گرافیکی مناسب کارت گرافیک شما، Wine برای بازی‌های ۳۲ بیتی، GameMode و نمایش FPS."))
+        self.box.pack_start(self.wg, False, False, 0)
         self.refresh_state()
+
+    def on_show(self): self.wg.start()
+    def on_hide(self): self.wg.stop()
 
     def _fps(self, w, _p):
         self.s["gaming_fps"] = w.get_active(); save_settings(self.s)
+        if w.get_active() and not os.path.exists("/usr/bin/mangohud"):
+            self.info.set_text(L("The FPS counter (MangoHud) is not installed yet. Use Windows Gaming below to download it.",
+                                 "نمایشگر FPS (MangoHud) هنوز نصب نیست. از Windows Gaming پایین آن را دانلود کنید."))
 
     def run_program(self, *_):
         d = Gtk.FileChooserNative(title=t("gaming_run_pick"), action=Gtk.FileChooserAction.OPEN, transient_for=self.get_toplevel())
         if d.run() == Gtk.ResponseType.ACCEPT:
             path = d.get_filename(); cmd = [path]
-            if path.lower().endswith(".exe"): cmd = ["lmg-wine-run", path]
+            if path.lower().endswith(".exe"): cmd = ["env", "LMG_FPS=1" if self.fps.get_active() else "LMG_FPS=0", "lmg-wine-run", path]
             if self.fps.get_active() and os.path.exists("/usr/bin/mangohud"): cmd = ["mangohud"] + cmd
             if os.path.exists("/usr/bin/gamemoderun"): cmd = ["gamemoderun"] + cmd
             spawn(cmd)

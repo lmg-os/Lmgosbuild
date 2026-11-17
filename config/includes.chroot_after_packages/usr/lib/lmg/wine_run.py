@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 """Open a Windows program (.exe/.msi/.bat/.lnk) like a native one. Log: ~/.cache/lmg/wine.log"""
 import os, subprocess, sys, shutil, resource
+sys.path.insert(0, "/usr/lib/lmg")
 PREFIX = os.path.expanduser("~/.wine")
 LOGDIR = os.path.expanduser("~/.cache/lmg"); os.makedirs(LOGDIR, exist_ok=True)
 LOG = LOGDIR + "/wine.log"
@@ -74,6 +75,31 @@ def make_prefix():
             shutil.rmtree(PREFIX, ignore_errors=True); open(LOG, "w").close(); run(["wineboot", "-u"], env, timeout=900)
     run(["winecfg", "/v", "win10"], env, timeout=120)
 
+def have_pkg(name):
+    return subprocess.run(["dpkg-query", "-W", "-f", "${db:Status-Abbrev}", name], capture_output=True, text=True).stdout.strip().startswith("ii")
+
+def vulkan_gpu():
+    try:
+        o = subprocess.run(["vulkaninfo", "--summary"], capture_output=True, text=True, timeout=20).stdout
+        return any("deviceName" in l and "llvmpipe" not in l for l in o.splitlines())
+    except Exception: return False
+
+def ensure_dxvk():
+    """Windows Gaming was installed and this computer has Vulkan: games should use DXVK (DirectX over Vulkan), much faster than Wine's own DirectX.
+    Done once per Wine folder, at the first launch after Windows Gaming was installed."""
+    mark = PREFIX + "/.lmg-dxvk"
+    try:
+        if os.path.exists(mark) or not have_pkg("libvulkan1:i386") or not vulkan_gpu(): return
+        note("Setting up graphics for games (first time, internet may be needed)...")
+        for cmd in (["setup_dxvk", "install"], ["winetricks", "-q", "dxvk"]):
+            if shutil.which(cmd[0]) and run(cmd, timeout=900) == 0:
+                open(mark, "w").write("ok\n"); return
+        n = int(open(mark + ".try").read() or 0) + 1 if os.path.exists(mark + ".try") else 1
+        open(mark + ".try", "w").write(str(n))
+        if n >= 3: open(mark, "w").write("gave up\n")        # do not ask again and again
+    except Exception as e:
+        open(LOG, "a").write("dxvk setup: %r\n" % (e,))
+
 def main():
     if len(sys.argv) < 2: return 1
     path = os.path.abspath(sys.argv[1]); low = path.lower()
@@ -81,6 +107,10 @@ def main():
         if not install_wine32(): note("Could not install the 32-bit runtime. See ~/.cache/lmg/wine.log"); return 1
     raise_limits(); check_prefix()
     if not os.path.isfile(PREFIX + "/system.reg"): make_prefix()
+    try:
+        import wine_drives; wine_drives.sync(PREFIX)           # the computer's disks as drive letters (the installers can browse them)
+    except Exception as e: open(LOG, "a").write("drive sync: %r\n" % (e,))
+    ensure_dxvk()
     os.chdir(os.path.dirname(path))
     cmd = ["wine", "msiexec", "/i", path] if low.endswith(".msi") else ["wine", "start", "/unix", path]
     env = ENV
@@ -88,7 +118,11 @@ def main():
     if low.endswith(".exe") and is_pe32(path) and os.path.exists(cap) and not os.environ.get("LMG_NO_STATFS_CAP"):
         # old 32-bit games overflow when they read a big free disk space ("less than 5 MB of storage"): report at most ~1.9 GB
         env = dict(ENV, LD_PRELOAD=cap + (":" + ENV["LD_PRELOAD"] if ENV.get("LD_PRELOAD") else ""))
+    env = dict(env, mesa_glthread="true")                      # helps Wine's OpenGL path (games on graphics cards without Vulkan)
+    if os.environ.get("LMG_FPS") == "1" and "MangoHud" not in env.get("LD_PRELOAD", ""):
+        env["DXVK_HUD"] = "fps"                                # FPS counter when MangoHud is not there (works with DXVK)
     rc = run(cmd, env)
     if rc != 0: note("The Windows program reported an error. Details: ~/.cache/lmg/wine.log")
     return rc
-sys.exit(main())
+if __name__ == "__main__":
+    sys.exit(main())

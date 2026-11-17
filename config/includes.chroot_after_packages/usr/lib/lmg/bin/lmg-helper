@@ -161,6 +161,38 @@ def cmd_update_download():
 def cmd_update_download_run():
     return _eng().download()
 
+def _drv():
+    import lmgdriver
+    return lmgdriver
+
+def cmd_driver_scan():
+    """LMG Driver: search online for what this computer needs. Prints one JSON line."""
+    srv = sys.argv[2] if len(sys.argv) > 2 else None
+    info = _drv().scan(srv or None)
+    print(json.dumps(info), flush=True)
+    return 1 if info.get("error") else 0
+
+def cmd_driver_download():
+    """Download the chosen driver groups in the background (keeps going when the Control Panel is closed)."""
+    if _live(): print("Drivers can only be installed on an installed system."); return 3
+    ids = sys.argv[2:]
+    _drv().set_state(phase="downloading", percent=0, error=None)
+    r = sh(["systemd-run", "--unit=lmg-driver-download", "--collect", "--no-block", "--description=LMG Driver download",
+            "/usr/lib/lmg/bin/lmg-helper", "driver-download-run"] + ids, capture_output=True, text=True)
+    if r.returncode != 0:
+        return _drv().download(ids)
+    return 0
+
+def cmd_driver_download_run():
+    return _drv().download(sys.argv[2:])
+
+def cmd_driver_apply():
+    rc, msg = _drv().prepare()
+    if rc != 0:
+        print(msg); return rc
+    print("Restarting to install the drivers...", flush=True)
+    return _arm("driver")
+
 def cmd_auto_download():
     on = len(sys.argv) > 2 and sys.argv[2] == "on"
     os.makedirs(LMGVAR, exist_ok=True)
@@ -732,7 +764,8 @@ CMDS = {
     "autoremove": cmd_autoremove, "drop-caches": cmd_drop_caches, "smart": cmd_smart,
     "update-check": cmd_update_check, "update-auto": cmd_update_auto, "update-download": cmd_update_download,
     "update-download-run": cmd_update_download_run, "auto-download": cmd_auto_download, "apt-clean": cmd_apt_clean,
-    "update-apply": cmd_update_apply,
+    "update-apply": cmd_update_apply, "driver-scan": cmd_driver_scan, "driver-download": cmd_driver_download,
+    "driver-download-run": cmd_driver_download_run, "driver-apply": cmd_driver_apply,
     "rollback-apply": cmd_rollback_apply, "wine32": cmd_wine32, "usb-repair": cmd_usb_repair, "usb-rescan": cmd_usb_rescan, "usb-trust": cmd_usb_trust, "usb-config": cmd_usb_config, "autologin": cmd_autologin, "fix-home": cmd_fix_home, "fastboot-on": cmd_fastboot_on, "fastboot-off": cmd_fastboot_off,
     "upgrade-check": cmd_upgrade_check, "upgrade-download": cmd_upgrade_download, "upgrade-apply": cmd_upgrade_apply, "locale-set": cmd_locale_set, "pkg-update": cmd_pkg_update, "pkg-install": cmd_pkg_install, "pkg-remove": cmd_pkg_remove, "pkg-plan": cmd_pkg_plan,
     "persist-create": cmd_persist_create, "persist-remove": cmd_persist_remove, "usb-write": cmd_usb_write, "boot-repair": cmd_boot_repair, "driver-install": cmd_driver_install, "repos-enable": cmd_repos_enable, "firewall": cmd_firewall, "service-set": cmd_service_set, "connector-fw": cmd_connector_fw,

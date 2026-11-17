@@ -13,4 +13,12 @@ for i in $(seq 1 60); do pgrep -f welcome_splash.py >/dev/null || break; sleep 0
 sleep 1
 INH=""
 command -v systemd-inhibit >/dev/null && INH="systemd-inhibit --what=handle-power-key:handle-suspend-key:handle-lid-switch --who=LMG-OS --why=First-run-setup"
-exec $INH python3 /usr/lib/lmg/oobe.py >> "$HOME/.cache/lmg/oobe.log" 2>&1
+$INH python3 /usr/lib/lmg/oobe.py >> "$HOME/.cache/lmg/oobe.log" 2>&1
+rc=$?
+# the person chose "look for drivers and gaming tools": open LMG Driver (asks before installing anything)
+if [ -f "$HOME/.config/lmg/driver-offer" ]; then
+  rm -f "$HOME/.config/lmg/driver-offer"
+  sleep 4
+  lmg-control-panel test >/dev/null 2>&1 &
+fi
+exit $rc

@@ -60,6 +60,9 @@ def apply_choices(d):
     if lang in LAYOUTS:
         lay = LAYOUTS[lang]; open(os.path.join(CONF, "keyboard.sh"), "w").write("#!/bin/sh\nsetxkbmap -layout %s -option grp:alt_shift_toggle\n" % lay)
         os.chmod(os.path.join(CONF, "keyboard.sh"), 0o755)
+    if d.get("drivers"):          # optional: after the welcome closes, LMG Driver opens and looks for what this computer needs
+        try: open(os.path.join(CONF, "driver-offer"), "w").close()
+        except Exception: pass
     jobs = []
     if lang in LOCALES: jobs.append(["pkexec", "/usr/lib/lmg/bin/lmg-helper", "locale-set", lang])
     if d.get("fastboot"): jobs.append(["pkexec", "/usr/lib/lmg/bin/lmg-helper", "fastboot-on"])
