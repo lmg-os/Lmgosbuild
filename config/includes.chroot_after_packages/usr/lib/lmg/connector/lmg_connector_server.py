@@ -437,7 +437,9 @@ class Server:
                         if await self.push({"t": "offer", "id": fid, "name": os.path.basename(p), "size": os.path.getsize(p)}): ok += 1
                     if req.get("text"):
                         if await self.push({"t": "clip", "s": str(req["text"])[:1000000]}): ok += 1
-                try: open(res, "w").write(json.dumps({"ok": ok, "msg": msg}))
+                try:
+                    with open(res + ".tmp", "w") as rf: rf.write(json.dumps({"ok": ok, "msg": msg}))
+                    os.replace(res + ".tmp", res)
                 except OSError: pass
                 self.status()
 

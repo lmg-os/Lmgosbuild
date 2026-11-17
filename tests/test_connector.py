@@ -160,7 +160,8 @@ class T(unittest.TestCase):
         self.assertEqual([m for m in got if m["t"] == "clip"][0]["s"], "نوشته test")
         res = None
         for _ in range(30):
-            if os.path.exists(sd + "/a.result"): res = json.load(open(sd + "/a.result")); break
+            try: res = json.load(open(sd + "/a.result")); break
+            except (OSError, ValueError): pass                      # not there yet, or still being written
             time.sleep(0.1)
         self.assertEqual(res["ok"], 2)
         x = self.xconn(ok["xtoken"]); self.assertEqual(self.line(x), "OK")
