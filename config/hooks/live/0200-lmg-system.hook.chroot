@@ -3,7 +3,7 @@
 set -e
 
 # --- window theme (recolour stock xfwm4 theme) ---
-/usr/lib/lmg/bin/lmg-make-xfwm-theme /usr/share/themes/Default/xfwm4 /usr/share/themes/LMG-Neon/xfwm4
+# the LMG-Neon window frame is shipped ready-made (drawn by tools/gen_xfwm_theme.py); nothing to generate here
 
 # --- Calamares: use LMG branding, enable LUKS option ---
 if [ -f /etc/calamares/settings.conf ]; then
