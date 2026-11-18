@@ -87,6 +87,10 @@ jobs:
           for t in 40 80 120 160; do sleep 40; echo "screendump /tmp/s.ppm" | socat - UNIX-CONNECT:/tmp/mon >/dev/null; sleep 1; sudo chmod 644 /tmp/s.ppm; convert /tmp/s.ppm out/${{ matrix.case }}-boot-$t.png; done
           echo quit | socat - UNIX-CONNECT:/tmp/mon >/dev/null || true
           echo '--- boot timing'; sed -n '/LMG-BOOTSTAT-BEGIN/,/LMG-BOOTSTAT-END/p' boot-serial.log | head -120
+          echo '--- health report'; sed -n '/LMG-HEALTH-BEGIN/,/LMG-HEALTH-END/p' boot-serial.log | tr -d '\r' > health.txt; cat health.txt
+          grep -q LMG-HEALTH-END health.txt || { echo "no health report (system did not finish booting?)"; exit 1; }
+          if grep -E '^MISSING ' health.txt; then echo "launchers or files are missing"; exit 1; fi
+          sed -n '/python modules that do not/,/LMG daemons/p' health.txt | grep -vE '^---|^$' | grep -q . && { echo "python modules broken"; exit 1; } || true
       - name: publish
         if: always()
         run: |
