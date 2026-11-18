@@ -1,7 +1,9 @@
 #!/bin/sh
 # prints how long each part of the boot took on the serial port (tests only)
 for i in $(seq 1 25); do
-  s=$(systemctl is-system-running 2>/dev/null); [ "$s" != "starting" ] && break; sleep 2
+  s=$(systemctl is-system-running 2>/dev/null); [ "$s" != "starting" ] && break
+  # this report is itself a running job, so "starting" never ends by itself: done when nothing else is queued
+  [ "$(systemctl list-jobs --no-legend 2>/dev/null | grep -vc lmg-bootstat)" = 0 ] && break; sleep 2
 done
 {
 echo "LMG-BOOTSTAT-BEGIN (state: $s after $((i*2))s of waiting)"
@@ -24,7 +26,7 @@ for f in /usr/share/applications/*.desktop /etc/xdg/autostart/*.desktop; do
 done 2>&1 | head -40
 echo "--- python modules that do not compile"; python3 -m compileall -q -f /usr/lib/lmg /usr/local/bin 2>&1 | head -10
 echo "--- python modules that do not import"
-for m in lmgdriver lmgupdate wine_drives wine_run lmgchoices; do (cd /usr/lib/lmg && python3 -c "import $m" 2>&1 | tail -1 | sed "s/^/$m: /"); done
+for m in lmgdriver lmgupdate wine_drives wine_run lmg_connector; do (cd /usr/lib/lmg && python3 -c "import $m" 2>&1 | tail -1 | sed "s/^/$m: /"); done
 echo "--- LMG daemons running"; for d in lmg-busycursor lmg-hangwatch lmg-sidebar lmg-connector xfce4-panel xfwm4; do pgrep -f "$d" >/dev/null && echo "up   $d" || echo "DOWN $d"; done
 echo "--- services"; for u in tlp.service lmg-bootstat.service plymouth-poweroff.service plymouth-reboot.service; do echo "$u: $(systemctl is-enabled $u 2>&1) / $(systemctl is-active $u 2>&1)"; done
 echo "--- plymouth theme"; plymouth-set-default-theme 2>&1; ls /usr/share/plymouth/themes/lmg | wc -l

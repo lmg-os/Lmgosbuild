@@ -19,3 +19,13 @@ if [ -f /etc/lmg-variant ] && grep -qx lite /etc/lmg-variant; then
   # translations of Qt / Firefox / LibreOffice-like data that apt put elsewhere
   rm -rf /usr/share/i18n/charmaps/*.gz.bak 2>/dev/null || true
 fi
+
+# Menu entries whose program is not on this system (vim.desktop with only vim-tiny, KDE helpers): clicking them does nothing.
+# Launchers of LMG itself are never touched.
+for f in /usr/share/applications/*.desktop; do
+  case "$(basename "$f")" in lmg*|org.lmg*) continue;; esac
+  c=$(grep -m1 '^Exec=' "$f" 2>/dev/null | sed 's/^Exec=//; s/^env \([A-Za-z_]*=[^ ]* \)*//'); c=${c%% *}; c=${c#\"}
+  [ -z "$c" ] && continue
+  case "$c" in /*) [ -x "$c" ] && continue;; *) command -v "$c" >/dev/null 2>&1 && continue;; esac
+  echo "removing launcher without a program: $f -> $c"; rm -f "$f"
+done
