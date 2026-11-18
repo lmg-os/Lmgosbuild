@@ -18,11 +18,30 @@ bar = Image("bar.png");
 bar_s = Sprite();
 bar_s.SetX(track_s.GetX());
 bar_s.SetY(track_s.GetY());
+mode = Plymouth.GetMode();
+shutting = 0;
+if (mode == "shutdown") shutting = 1;
+if (mode == "reboot") shutting = 1;
+SD_FRAMES = 78;
+sd_s = Sprite();
+if (shutting) {
+  for (i = 0; i < SD_FRAMES; i++) sd[i] = Image("sd-" + i + ".png");
+  sd_s.SetX(W / 2 - 110);
+  sd_s.SetY(H / 2 - 110 - 20);
+  logo_s.SetOpacity(0);
+  track_s.SetOpacity(0);
+}
 progress = 0;
 t = 0;
 pp = 0;
 fun refresh() {
   t++;
+  if (shutting) {
+    k = Math.Int(t / 2);
+    if (k < SD_FRAMES) sd_s.SetImage(sd[k]);
+    else sd_s.SetOpacity(0);
+    return;
+  }
   fake = t / (t + 700);
   f = pp;
   if (fake > f) f = fake;

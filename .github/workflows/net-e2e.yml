@@ -70,6 +70,12 @@ jobs:
           sudo test -d /mnt/r/usr/lib/wine && { echo "WINE SHOULD BE ABSENT"; exit 1; } || echo "no wine, as chosen"
             sudo grep -c '^Package: wine' /mnt/r/var/lib/dpkg/status || true
           fi
+          echo "--- package database of the installed system must be healthy"
+          sudo dpkg --root=/mnt/r --audit > audit.txt 2>&1 || { echo "dpkg --audit failed:"; cat audit.txt; exit 1; }
+          test ! -s audit.txt || { echo "broken packages:"; cat audit.txt; exit 1; }
+          sudo dpkg-query --admindir=/mnt/r/var/lib/dpkg -W > /dev/null || { echo "dpkg cannot read its database"; exit 1; }
+          sudo python3 config/includes.chroot_after_packages/usr/lib/lmg/bin/lmg-dpkg-triggerfix --check /mnt/r/var/lib/dpkg || { echo "duplicate file triggers in the installed system"; exit 1; }
+          echo "package database ok"
           sudo touch /mnt/r/etc/lmg-bootstat; sudo ls /mnt/r/boot | head; sudo grep -E "^menuentry" /mnt/r/boot/grub/grub.cfg | head -5
           df -h /mnt/r | tail -1; sudo umount /mnt/r; sudo losetup -d $L
       - name: boot the installed system
