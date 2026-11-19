@@ -56,39 +56,54 @@ def read_status():
 
 class Win(Gtk.Window):
     def __init__(self):
-        super().__init__(title=t("cn_title")); self.set_default_size(560, 520); self.set_icon_name("lmg-connector")
-        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12); root.set_border_width(20); self.add(root)
+        super().__init__(title=t("cn_title")); self.set_icon_name("lmg-connector")
+        # wide, not tall: three columns side by side (pairing | phone app | files), so nothing falls below the bottom of the screen
+        try:
+            g = Gdk.Display.get_default().get_primary_monitor().get_workarea(); sw, sh = g.width, g.height
+        except Exception: sw, sh = 1366, 768
+        self.set_default_size(min(980, sw - 40), min(470, sh - 60))
+        scroll = Gtk.ScrolledWindow(); scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC); self.add(scroll)
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12); root.set_border_width(18); scroll.add(root)
         root.pack_start(heading(t("cn_title"), t("cn_sub")), False, False, 0)
-        self.state = Gtk.Label(label="", xalign=0); self.state.get_style_context().add_class("lmg-title"); root.pack_start(card(self.state), False, False, 0)
+        cols = Gtk.Box(spacing=14, homogeneous=False); root.pack_start(cols, True, True, 0)
+        def column(w):
+            c = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10); c.set_size_request(w, -1); cols.pack_start(c, True, True, 0); return c
+        def lab(**k):
+            l = Gtk.Label(xalign=0, wrap=True, **k); l.set_max_width_chars(38); return l
+        left, mid, right = column(300), column(250), column(300)
+        # --- left: state, code, buttons, autostart
+        self.state = Gtk.Label(label="", xalign=0); self.state.get_style_context().add_class("lmg-title"); left.pack_start(card(self.state), False, False, 0)
         c = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         c.pack_start(Gtk.Label(label=t("cn_code"), xalign=0), False, False, 0)
         self.code = Gtk.Label(xalign=0); self.code.set_markup("<span size='xx-large' weight='bold'>------</span>"); self.code.set_selectable(True); c.pack_start(self.code, False, False, 0)
-        self.addr = Gtk.Label(label="", xalign=0, wrap=True, selectable=True); c.pack_start(self.addr, False, False, 0)
-        self.client = Gtk.Label(label="", xalign=0); c.pack_start(self.client, False, False, 0)
-        self.audio = Gtk.Label(label="", xalign=0, wrap=True); c.pack_start(self.audio, False, False, 0)
-        root.pack_start(card(c), False, False, 0)
-        bar = Gtk.Box(spacing=8); root.pack_start(bar, False, False, 0)
+        self.addr = lab(label="", selectable=True); c.pack_start(self.addr, False, False, 0)
+        self.client = lab(label=""); c.pack_start(self.client, False, False, 0)
+        self.audio = lab(label=""); c.pack_start(self.audio, False, False, 0)
+        left.pack_start(card(c), False, False, 0)
+        bar = Gtk.Box(spacing=8); left.pack_start(bar, False, False, 0)
         self.btn = Gtk.Button(label=t("cn_start")); self.btn.get_style_context().add_class("suggested-action"); self.btn.connect("clicked", self.toggle); bar.pack_start(self.btn, False, False, 0)
         self.btn_new = Gtk.Button(label=t("cn_newcode")); self.btn_new.connect("clicked", self.newcode); bar.pack_start(self.btn_new, False, False, 0)
+        r = Gtk.Box(spacing=12); r.pack_start(lab(label=t("cn_autostart")), True, True, 0)
+        self.auto = Gtk.Switch(active=os.path.exists(AUTOSTART)); self.auto.connect("notify::active", self.set_auto); r.pack_end(self.auto, False, False, 0)
+        left.pack_start(card(r), False, False, 0)
+        # --- middle: the phone app (QR)
+        self.qr_title = lab(label=t("cn_qr")); mid.pack_start(self.qr_title, False, False, 0)
+        self.qr = QrArea(210); self.qr.set_halign(Gtk.Align.START); mid.pack_start(self.qr, False, False, 0); self.qr_text = None
+        self.app = lab(label="", selectable=True); mid.pack_start(self.app, False, False, 0)
+        tip = lab(label=t("cn_tip")); tip.get_style_context().add_class("lmg-sub"); mid.pack_end(tip, False, False, 0)
+        # --- right: files
         ft = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         h = Gtk.Label(label=t("cn_files_title"), xalign=0); h.get_style_context().add_class("lmg-title"); ft.pack_start(h, False, False, 0)
-        ft.pack_start(Gtk.Label(label=t("cn_files_hint"), xalign=0, wrap=True), False, False, 0)
+        ft.pack_start(lab(label=t("cn_files_hint")), False, False, 0)
         fb = Gtk.Box(spacing=8); ft.pack_start(fb, False, False, 0)
         b1 = Gtk.Button(label=t("cn_send_files")); b1.connect("clicked", self.pick_files); fb.pack_start(b1, False, False, 0)
         b2 = Gtk.Button(label=t("cn_send_clip")); b2.connect("clicked", self.send_clip); fb.pack_start(b2, False, False, 0)
-        self.sendmsg = Gtk.Label(label="", xalign=0, wrap=True); ft.pack_start(self.sendmsg, False, False, 0)
+        self.sendmsg = lab(label=""); ft.pack_start(self.sendmsg, False, False, 0)
         rh = Gtk.Box(spacing=8); rh.pack_start(Gtk.Label(label=t("cn_recv"), xalign=0), True, True, 0)
         b3 = Gtk.Button(label=t("cn_open_dl")); b3.connect("clicked", self.open_dl); rh.pack_end(b3, False, False, 0); ft.pack_start(rh, False, False, 0)
-        self.recv = Gtk.Label(label="", xalign=0, wrap=True, selectable=True); ft.pack_start(self.recv, False, False, 0)
-        root.pack_start(card(ft), False, False, 0)
+        self.recv = lab(label="", selectable=True); ft.pack_start(self.recv, False, False, 0)
+        right.pack_start(card(ft), False, False, 0)
         self.drag_dest_set(Gtk.DestDefaults.ALL, [Gtk.TargetEntry.new("text/uri-list", 0, 0)], Gdk.DragAction.COPY); self.connect("drag-data-received", self.dropped)
-        r = Gtk.Box(spacing=12); r.pack_start(Gtk.Label(label=t("cn_autostart"), xalign=0), True, True, 0)
-        self.auto = Gtk.Switch(active=os.path.exists(AUTOSTART)); self.auto.connect("notify::active", self.set_auto); r.pack_end(self.auto, False, False, 0)
-        root.pack_start(card(r), False, False, 0)
-        self.qr_title = Gtk.Label(label=t("cn_qr"), xalign=0, wrap=True); root.pack_start(self.qr_title, False, False, 0)
-        self.qr = QrArea(); self.qr.set_halign(Gtk.Align.START); root.pack_start(self.qr, False, False, 0); self.qr_text = None
-        self.app = Gtk.Label(label="", xalign=0, wrap=True, selectable=True); root.pack_start(self.app, False, False, 0)
-        tip = Gtk.Label(label=t("cn_tip"), xalign=0, wrap=True); tip.get_style_context().add_class("lmg-sub"); root.pack_start(tip, False, False, 0)
         self.s = load_settings(); self.show_all(); self.qr.set_visible(False); self.qr_title.set_visible(False); self.refresh(); GLib.timeout_add(1000, self.refresh)
 
     def refresh(self):
