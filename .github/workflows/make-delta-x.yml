@@ -9,9 +9,9 @@ permissions:
   contents: write
 
 env:
-  NEW_TAG: build-18
+  NEW_TAG: build-20
   OLD_REPO: lmg-os/Lmgosbuild
-  OLD_TAG: build-13
+  OLD_TAG: build-18
 
 jobs:
   delta:
