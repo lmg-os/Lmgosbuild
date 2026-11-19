@@ -12,7 +12,7 @@ try:
 except Exception:
     GdkX11 = None
 
-W = 300
+W = 250
 TASKBAR_FALLBACK = 0
 
 class Graph(Gtk.DrawingArea):

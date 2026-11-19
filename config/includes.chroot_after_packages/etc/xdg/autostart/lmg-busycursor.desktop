@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=LMG Busy Cursor
-Exec=/usr/lib/lmg/bin/lmg-busycursor
-OnlyShowIn=XFCE;
-NoDisplay=true
-X-GNOME-Autostart-Delay=2

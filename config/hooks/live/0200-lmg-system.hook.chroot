@@ -5,6 +5,15 @@ set -e
 # --- window theme (recolour stock xfwm4 theme) ---
 # the LMG-Neon window frame is shipped ready-made (drawn by tools/gen_xfwm_theme.py); nothing to generate here
 
+# --- wallpaper: whatever fallback xfdesktop reaches for (a monitor name we did not foresee), it must never be the stock Xfce mouse ---
+WALL=/usr/share/backgrounds/lmg/lmg-mountain.jpg
+for d in /usr/share/backgrounds/xfce /usr/share/xfce4/backdrops; do
+  [ -d "$d" ] || continue
+  for f in "$d"/*; do [ -f "$f" ] && cp -f "$WALL" "$f"; done
+done
+mkdir -p /etc/xdg/xfce4/xfconf/xfce-perchannel-xml
+cp -f /etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml 2>/dev/null || true
+
 # --- Calamares: use LMG branding, enable LUKS option ---
 if [ -f /etc/calamares/settings.conf ]; then
   sed -i 's/^branding:.*/branding: lmgos/' /etc/calamares/settings.conf

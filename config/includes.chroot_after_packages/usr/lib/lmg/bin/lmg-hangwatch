@@ -8,7 +8,7 @@ import os, re, signal, subprocess, sys, time
 HANG = 10.0           # seconds the pile must stay big
 PILE = 16384          # bytes waiting in the program's screen socket
 TICK = 1.0
-SKIP = {"xfwm4", "xfdesktop", "xfce4-panel", "lmg-hangwatch", "lmg-busycursor", "Xorg", "Xwayland", "xfce4-session"}
+SKIP = {"xfwm4", "xfdesktop", "xfce4-panel", "lmg-hangwatch", "Xorg", "Xwayland", "xfce4-session"}
 DEBUG = bool(os.environ.get("LMG_HANG_DEBUG"))
 
 
