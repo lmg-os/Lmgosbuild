@@ -1,0 +1,89 @@
+LMG-BOOTSTAT-BEGIN (state: starting after 8s of waiting)
+Bootup is not yet finished (org.freedesktop.systemd1.Manager.FinishTimestampMonotonic=0).
+Please try again later.
+Hint: Use 'systemctl list-jobs' to see active jobs
+--- critical chain to the login screen
+Bootup is not yet finished (org.freedesktop.systemd1.Manager.FinishTimestampMonotonic=0).
+Please try again later.
+Hint: Use 'systemctl list-jobs' to see active jobs
+--- critical chain to graphical.target
+Bootup is not yet finished (org.freedesktop.systemd1.Manager.FinishTimestampMonotonic=0).
+Please try again later.
+Hint: Use 'systemctl list-jobs' to see active jobs
+--- blame (slowest 25)
+5.642s lmg-update-check.service
+2.571s apparmor.service
+1.910s console-setup.service
+1.802s blueman-mechanism.service
+1.597s dev-vda2.device
+ 813ms ufw.service
+ 756ms accounts-daemon.service
+ 753ms udisks2.service
+ 644ms NetworkManager.service
+ 631ms systemd-binfmt.service
+ 624ms lm-sensors.service
+ 608ms lmg-apt-clean.service
+ 592ms networking.service
+ 517ms systemd-logind.service
+ 438ms ldconfig.service
+ 434ms user@104.service
+ 416ms systemd-udevd.service
+ 381ms grub-common.service
+ 364ms zramswap.service
+ 344ms e2scrub_reap.service
+ 305ms systemd-udev-trigger.service
+ 305ms lightdm.service
+ 293ms switcheroo-control.service
+ 284ms plymouth-quit-wait.service
+ 277ms polkit.service
+--- jobs still running
+JOB UNIT                 TYPE  STATE
+148 lmg-bootstat.service start running
+
+1 jobs listed.
+--- busiest processes
+ELAPSED %CPU   RSS COMMAND
+     16 10.6 14632 systemd
+      9  8.3 46988 blueman-mechani
+      7  7.2 101964 Xorg
+      5  7.1 99504 lightdm-gtk-gre
+     16  4.4     0 kworker/u8:1-events_unbound
+      6  2.1 12400 systemd
+     15  1.9     0 kworker/1:2-events
+      6  1.6 16068 wireplumber
+      8  1.4  9292 polkitd
+     11  1.2 10136 systemd-udevd
+      8  1.2 19768 NetworkManager
+LMG-BOOTSTAT-END
+LMG-HEALTH-BEGIN
+--- failed units
+--- journal errors of this boot (unique, first 60)
+      1 /usr/lib/udev/rules.d/90-alsa-restore.rules:22 GOTO="alsa_restore_std" has no matching label, ignoring.
+      1 /usr/lib/udev/rules.d/90-alsa-restore.rules:18 GOTO="alsa_restore_std" has no matching label, ignoring.
+      1 I/O error, dev fd0, sector 0 op 0x0:(READ) flags 0x0 phys_seg 1 prio class 2
+--- crashed programs
+--- packages: dpkg --audit
+--- desktop and autostart launchers whose program is missing
+--- python modules that do not compile
+--- python modules that do not import
+--- LMG daemons running
+DOWN lmg-hangwatch
+DOWN lmg-sidebar
+DOWN lmg-connector
+DOWN xfce4-panel
+up   xfwm4
+--- services
+tlp.service: enabled / active
+lmg-bootstat.service: enabled / activating
+plymouth-poweroff.service: static / inactive
+plymouth-reboot.service: static / inactive
+--- plymouth theme
+lmg
+84
+--- files that must exist
+--- apt sanity
+Reading package lists...
+Building dependency tree...
+Reading state information...
+i386
+LMG-HEALTH-END
