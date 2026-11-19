@@ -1,0 +1,91 @@
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01HBdsDxe: loading Boot0001 "LMG" from HD(1,GPT,7DBC1146-025D-4A29-96D6-3522A81B61C2,0x800,0x100000)/\EFI\LMG\grubx64.efi
+BdsDxe: starting Boot0001 "LMG" from HD(1,GPT,7DBC1146-025D-4A29-96D6-3522A81B61C2,0x800,0x100000)/\EFI\LMG\grubx64.efi
+LMG-BOOTSTAT-BEGIN (state: starting after 8s of waiting)
+Bootup is not yet finished (org.freedesktop.systemd1.Manager.FinishTimestampMonotonic=0).
+Please try again later.
+Hint: Use 'systemctl list-jobs' to see active jobs
+--- critical chain to the login screen
+Bootup is not yet finished (org.freedesktop.systemd1.Manager.FinishTimestampMonotonic=0).
+Please try again later.
+Hint: Use 'systemctl list-jobs' to see active jobs
+--- critical chain to graphical.target
+Bootup is not yet finished (org.freedesktop.systemd1.Manager.FinishTimestampMonotonic=0).
+Please try again later.
+Hint: Use 'systemctl list-jobs' to see active jobs
+--- blame (slowest 25)
+5.516s lmg-update-check.service
+1.883s apparmor.service
+1.778s blueman-mechanism.service
+1.374s console-setup.service
+ 905ms dev-vda2.device
+ 903ms udisks2.service
+ 819ms accounts-daemon.service
+ 701ms NetworkManager.service
+ 701ms ufw.service
+ 692ms lm-sensors.service
+ 612ms lmg-apt-clean.service
+ 510ms networking.service
+ 492ms systemd-logind.service
+ 436ms zramswap.service
+ 403ms grub-common.service
+ 306ms switcheroo-control.service
+ 297ms polkit.service
+ 292ms systemd-udev-trigger.service
+ 288ms lightdm.service
+ 285ms plymouth-quit-wait.service
+ 236ms e2scrub_reap.service
+ 230ms user@104.service
+ 223ms systemd-journald.service
+ 223ms tlp.service
+ 216ms ldconfig.service
+--- jobs still running
+JOB UNIT                 TYPE  STATE
+167 lmg-bootstat.service start running
+
+1 jobs listed.
+--- busiest processes
+ELAPSED %CPU   RSS COMMAND
+      6 11.5 100876 lightdm-gtk-gre
+     17 11.2 14608 systemd
+      9  8.1 47108 blueman-mechani
+      7  6.2 100092 Xorg
+     17  4.4     0 kworker/u8:0-kvfree_rcu_reclaim
+      6  1.5 16188 wireplumber
+     17  1.5     0 kworker/1:1-events
+      8  1.5  9252 polkitd
+      6  1.5 12444 systemd
+      8  1.3 19740 NetworkManager
+     12  1.2 12804 systemd-journal
+LMG-BOOTSTAT-END
+LMG-HEALTH-BEGIN
+--- failed units
+--- journal errors of this boot (unique, first 60)
+      1 /usr/lib/udev/rules.d/90-alsa-restore.rules:22 GOTO="alsa_restore_std" has no matching label, ignoring.
+      1 /usr/lib/udev/rules.d/90-alsa-restore.rules:18 GOTO="alsa_restore_std" has no matching label, ignoring.
+      1 I/O error, dev fd0, sector 0 op 0x0:(READ) flags 0x0 phys_seg 1 prio class 2
+--- crashed programs
+--- packages: dpkg --audit
+--- desktop and autostart launchers whose program is missing
+--- python modules that do not compile
+--- python modules that do not import
+--- LMG daemons running
+DOWN lmg-hangwatch
+DOWN lmg-sidebar
+DOWN lmg-connector
+DOWN xfce4-panel
+up   xfwm4
+--- services
+tlp.service: enabled / active
+lmg-bootstat.service: enabled / activating
+plymouth-poweroff.service: static / inactive
+plymouth-reboot.service: static / inactive
+--- plymouth theme
+lmg
+84
+--- files that must exist
+--- apt sanity
+ libgcc-s1:i386 : Depends: gcc-14-base:i386 (= 14.2.0-19) but it is not installed
+                  Depends: libc6:i386 (>= 2.35) but it is not installed
+E: Unmet dependencies. Try 'apt --fix-broken install' with no packages (or specify a solution).
+i386
+LMG-HEALTH-END
