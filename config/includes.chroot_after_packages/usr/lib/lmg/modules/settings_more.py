@@ -1,4 +1,4 @@
-"""More LMG Settings pages: About, Display, Taskbar, Desktop, Windows, Power. Everything is written through xfconf, so it applies at once and survives updates."""
+"""More LMG Settings pages: About, Display, Taskbar, Desktop, Windows, Power, Screenshot. Everything is written through xfconf, so it applies at once and survives updates."""
 import os, platform, re, shutil, subprocess
 from lmgcommon import *
 import lmgcommon
@@ -225,7 +225,41 @@ def page_power():
         combo_row(L("When I close the lid (battery)", "وقتی درب را می‌بندم (باتری)"), act, xint(ch, X + "lid-action-on-battery", 1), lambda v: xset(ch, X + "lid-action-on-battery", "uint", int(v)))),
         group(L("More", "بیشتر"), button_row(L("Battery levels and brightness", "سطح باتری و روشنایی"), L("Open power settings", "باز کردن تنظیمات برق"), ["xfce4-power-manager-settings"]))]
 
-PAGES = {"about": page_about, "display": page_display, "taskbar": page_taskbar, "desktop": page_desktop, "windows": page_windows, "power": page_power}
+def page_screenshot():
+    import shotlib
+    cur = shotlib.settings()
+    def put(k, v):
+        d = load_settings(); d[k] = v; save_settings(d)
+    folder_btn = Gtk.Button(label=shotlib.target_dir(cur))
+    def pick(b):
+        dlg = Gtk.FileChooserNative(title=L("Where to save screenshots", "محل ذخیرهٔ اسکرین‌شات‌ها"), action=Gtk.FileChooserAction.SELECT_FOLDER, transient_for=b.get_toplevel())
+        dlg.set_current_folder(shotlib.target_dir(shotlib.settings()))
+        if dlg.run() == Gtk.ResponseType.ACCEPT:
+            f = dlg.get_filename(); put("shot_dir", f); b.set_label(f)
+    folder_btn.connect("clicked", pick)
+    reset = Gtk.Button(label=L("Pictures folder", "پوشهٔ Pictures"))
+    reset.connect("clicked", lambda b: (put("shot_dir", ""), folder_btn.set_label(shotlib.target_dir(shotlib.settings()))))
+    fb = Gtk.Box(spacing=8); fb.pack_start(folder_btn, False, False, 0); fb.pack_start(reset, False, False, 0)
+    test = Gtk.Button(label=L("Take a screenshot now", "همین حالا اسکرین‌شات بگیر"))
+    test.connect("clicked", lambda b: spawn(["lmg-shot", "--delay", "3"]))
+    return [group(L("Screenshot", "اسکرین‌شات"),
+        note(L("Press PrtSc anywhere to take a screenshot at once. It is saved in your Pictures folder and copied so you can paste it.",
+               "در هر جا PrtSc را بزنید تا اسکرین‌شات فوراً گرفته شود. در پوشهٔ Pictures ذخیره و کپی هم می‌شود تا بتوانید جایگذاری کنید.")),
+        row(L("Save screenshots in", "ذخیره اسکرین‌شات‌ها در"), fb),
+        combo_row(L("File type", "نوع فایل"), [("png", "PNG"), ("jpg", "JPEG")], cur["shot_format"], lambda v: put("shot_format", v),
+                  L("PNG is sharper, JPEG is smaller.", "PNG واضح‌تر است و JPEG کم‌حجم‌تر.")),
+        combo_row(L("PrtSc takes", "PrtSc می‌گیرد"), [("full", L("The whole screen", "کل صفحه")), ("window", L("The window in front", "پنجرهٔ جلو")), ("region", L("An area I choose", "ناحیه‌ای که انتخاب می‌کنم"))],
+                  cur["shot_mode"], lambda v: put("shot_mode", v)),
+        combo_row(L("Wait before taking it", "تأخیر پیش از گرفتن"), [(0, L("No wait", "بدون تأخیر")), (3, L("3 seconds", "۳ ثانیه")), (5, L("5 seconds", "۵ ثانیه")), (10, L("10 seconds", "۱۰ ثانیه"))],
+                  cur["shot_delay"], lambda v: put("shot_delay", int(v))),
+        sw_row(L("Copy to the clipboard", "کپی در کلیپ‌بورد"), cur["shot_clipboard"], lambda v: put("shot_clipboard", v)),
+        sw_row(L("Show a message when it is saved", "نمایش پیام پس از ذخیره"), cur["shot_notify"], lambda v: put("shot_notify", v)),
+        row(L("Try it", "امتحان کنید"), test)),
+        group(L("Shortcuts", "میان‌برها"),
+        note(L("PrtSc: as chosen above   |   Alt+PrtSc: the window in front   |   Shift+PrtSc or Win+Shift+S: pick an area (Esc cancels)",
+               "PrtSc: طبق انتخاب بالا   |   Alt+PrtSc: پنجرهٔ جلو   |   Shift+PrtSc یا Win+Shift+S: انتخاب ناحیه (Esc لغو می‌کند)")))]
+
+PAGES = {"screenshot": page_screenshot, "about": page_about, "display": page_display, "taskbar": page_taskbar, "desktop": page_desktop, "windows": page_windows, "power": page_power}
 
 class Page(PageBase):
     def __init__(self, win=None, section="about"):

@@ -1,0 +1,26 @@
+[Desktop Entry]
+Type=Application
+Name=LMG Screenshot
+Name[fa]=اسکرین‌شات LMG
+Comment=Take a screenshot (PrtSc)
+Comment[fa]=گرفتن اسکرین‌شات (PrtSc)
+Exec=lmg-shot
+Icon=lmg-shot
+Terminal=false
+Categories=Utility;
+Actions=Region;Window;Settings;
+
+[Desktop Action Region]
+Name=Pick an area
+Name[fa]=انتخاب ناحیه
+Exec=lmg-shot --region
+
+[Desktop Action Window]
+Name=Window in front
+Name[fa]=پنجرهٔ جلو
+Exec=lmg-shot --window
+
+[Desktop Action Settings]
+Name=Screenshot settings
+Name[fa]=تنظیمات اسکرین‌شات
+Exec=lmg-settings screenshot

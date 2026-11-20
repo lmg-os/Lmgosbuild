@@ -5,7 +5,7 @@ sys.path.insert(0, "/usr/lib/lmg"); sys.path.insert(0, "/usr/lib/lmg/modules")
 from lmgcommon import *
 
 from settings_more import L
-MORE = ("about", "display", "taskbar", "desktop", "windows", "power")
+MORE = ("about", "display", "taskbar", "desktop", "windows", "power", "screenshot")
 # key, icon, label, search words
 CATS = [("about", "computer-symbolic", L("System", "سیستم"), "about system version device name memory cpu"),
         ("display", "video-display-symbolic", L("Display", "نمایشگر"), "display screen resolution scale dpi font cursor size"),
@@ -15,6 +15,7 @@ CATS = [("about", "computer-symbolic", L("System", "سیستم"), "about system 
         ("windows", "window-new-symbolic", L("Windows", "پنجره‌ها"), "windows snap tile buttons title focus workspaces"),
         ("sidebar", "view-sidebar-symbolic", t("sidebar"), "sidebar dock pin"),
         ("power", "battery-symbolic", L("Power and sleep", "برق و خواب"), "power sleep battery lid screen off button"),
+        ("screenshot", "applets-screenshooter-symbolic", L("Screenshot", "اسکرین‌شات"), "screenshot print screen prtsc capture picture folder"),
         ("startup", "system-run-symbolic", t("set_startup"), "startup fast boot login automatic sign in"),
         ("keyboard", "input-keyboard-symbolic", t("keyboard"), "keyboard layout language persian"),
         ("tools", "preferences-system-symbolic", t("system_tools"), "tools sound network display default apps bottles")]
