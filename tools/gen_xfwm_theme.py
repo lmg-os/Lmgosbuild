@@ -85,6 +85,7 @@ def button(name, state, st, w=21):
     elif state in ("prelight", "pressed"):
         d = ImageDraw.Draw(im); d.rounded_rectangle([2, 6, w - 3, 23], radius=4, fill=(mix(st["bot"], (255, 255, 255), 0.14 if state == "prelight" else 0.07)) + (255,))
     return im
+AL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"   # safe XPM colour codes (a quote or backslash would break the file)
 def save(im, name):
     im.save(os.path.join(OUT, name + ".png"))
     # xpm for old loaders (1-bit transparency)
@@ -95,7 +96,7 @@ def save(im, name):
             p = px[x, y]
             if p[3] < 128: key = None
             else: key = p[:3]
-            if key not in cols: cols[key] = "%c%c" % (33 + len(cols) % 90, 33 + len(cols) // 90)
+            if key not in cols: n = len(cols); cols[key] = AL[n % 62] + AL[(n // 62) % 62]
             r += cols[key]
         rows.append(r)
     with open(os.path.join(OUT, name + ".xpm"), "w") as f:
