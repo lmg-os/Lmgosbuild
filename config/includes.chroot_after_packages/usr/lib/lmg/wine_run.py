@@ -119,8 +119,11 @@ def main():
         # old 32-bit games overflow when they read a big free disk space ("less than 5 MB of storage"): report at most ~1.9 GB
         env = dict(ENV, LD_PRELOAD=cap + (":" + ENV["LD_PRELOAD"] if ENV.get("LD_PRELOAD") else ""))
     env = dict(env, mesa_glthread="true")                      # helps Wine's OpenGL path (games on graphics cards without Vulkan)
-    if os.environ.get("LMG_FPS") == "1" and "MangoHud" not in env.get("LD_PRELOAD", ""):
-        env["DXVK_HUD"] = "fps"                                # FPS counter when MangoHud is not there (works with DXVK)
+    try:
+        import lmg_hud                                            # the "show FPS and temperatures" switches of the Gaming page apply to every Windows program
+        force = {"1": True, "0": False}.get(os.environ.get("LMG_FPS"))
+        env = dict(env, **lmg_hud.env(force))
+    except Exception as e: open(LOG, "a").write("hud: %r\n" % (e,))
     rc = run(cmd, env)
     if rc != 0: note("The Windows program reported an error. Details: ~/.cache/lmg/wine.log")
     return rc
