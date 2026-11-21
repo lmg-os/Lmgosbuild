@@ -10,6 +10,7 @@ light=$(python3 -c "import json;print(json.load(open('$CONF')).get('light_mode',
 
 fancy=$(python3 -c "import json;print(json.load(open('$CONF')).get('fancy_animations',False))" 2>/dev/null || echo False)
 cfgs="picom.conf picom-fade.conf picom-safe.conf"
+[ -f "$HOME/.config/lmg/look/look.json" ] && [ -f "$HOME/.config/picom/picom-look.conf" ] && cfgs="picom-look.conf $cfgs"
 [ "$fancy" = "True" ] && cfgs="picom-fancy.conf $cfgs"
 # no GPU driver (virtual machine, very old graphics): OpenGL is software-rendered, slow and ~100 MB of RAM, so use the xrender backend there
 hw=no

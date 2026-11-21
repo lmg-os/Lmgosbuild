@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=LMG OS
+Description=LMG OS neon boot splash
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/lmg-green
+ScriptFile=/usr/share/plymouth/themes/lmg-green/lmg.script

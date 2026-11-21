@@ -1,0 +1,16 @@
+#!/bin/sh
+# Runs as the very last step before the machine powers off / restarts.
+# Keeps the Plymouth shutdown animation (about 3.2 s) on screen until it has played completely;
+# a fast shutdown used to cut it short. Never waits more than 5 s and never fails.
+NEED=4   # seconds the animation needs (78 frames at 25 fps + a short hold on the last frame)
+pid=$(pidof plymouthd 2>/dev/null | cut -d' ' -f1)
+[ -n "$pid" ] || exit 0
+up=$(cut -d. -f1 /proc/uptime 2>/dev/null) || exit 0
+st=$(awk '{print $22}' "/proc/$pid/stat" 2>/dev/null) || exit 0
+hz=$(getconf CLK_TCK 2>/dev/null || echo 100)
+age=$(( up - st / hz ))
+[ "$age" -lt 0 ] && age=0
+left=$(( NEED - age ))
+[ "$left" -gt 5 ] && left=5
+[ "$left" -gt 0 ] && sleep "$left"
+exit 0

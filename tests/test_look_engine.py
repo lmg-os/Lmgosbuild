@@ -1,0 +1,70 @@
+#!/usr/bin/python3
+import json, os, re, sys, tempfile
+LIB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "config/includes.chroot_after_packages/usr/lib/lmg")
+sys.path.insert(0, LIB)
+import look_engine as E, lmg_tile as T
+
+n = E.normalize({"radius": 999, "accent": "nope", "panel_style": "x", "custom": "red", "cursor": "../../etc", "start_icon": "relative.png", "gaps_in": -5})
+assert n["radius"] == 24 and n["accent"] == "blue" and n["panel_style"] == "bar" and n["custom"] == "#2d8cff" and n["gaps_in"] == 0
+assert "/" not in n["cursor"] and n["start_icon"] == "", n
+assert E.normalize({"start_icon": "/home/u/logo.PNG"})["start_icon"] == "/home/u/logo.PNG"
+assert E.normalize()["accent"] == "blue" and E.accent_delta(E.normalize()) == 0
+for k in E.PRESETS: E.from_preset(k)
+# the product name is not a look setting at all
+assert "name" not in E.DEFAULT and E.PROTECTED_NAME == "LMG OS"
+# colours
+g = E.normalize({"accent": "green"}); a, b = E.accent_pair(g); assert a == "#22d36b"
+assert abs(E.hue_of(E.shift_hex("#2d8cff", E.accent_delta(g))) - E.hue_of("#22d36b")) < 0.02
+assert E.shift_hex("#101010", 0.3) == "#101010" and E.shift_hex("#ffffff", 0.3) == "#ffffff"
+c = E.accent_pair(E.normalize({"accent": "custom", "custom": "#aa3300"})); assert c[0] == "#aa3300" and c[1] != c[0]
+css = E.accent_css(g); assert "@define-color lmg_neon #22d36b;" in css and css.count("{") == css.count("}")
+# picom config: balanced, only known keys
+pc = E.picom_conf(E.normalize({"blur": True, "radius": 14, "anim": "fast"}))
+assert "corner-radius = 14;" in pc and "dual_kawase" in pc and pc.count("(") == pc.count(")") and pc.count("[") == pc.count("]")
+assert "animations" not in E.picom_conf(E.normalize({"anim": "off"})) and "dual_kawase" not in E.picom_conf(E.normalize())
+# xpm recolour only touches colour entries
+x = '"AA c #2d8cff",\n"BB c None",\n"CC c #ffffff",\n"xxAA"'
+r = E.recolor_xpm_text(x, 0.2); assert "None" in r and "#ffffff" in r and "#2d8cff" not in r and '"xxAA"' in r
+# files
+with tempfile.TemporaryDirectory() as h:
+    rc = h + "/.config/xfce4/panel/whiskermenu-1.rc"; os.makedirs(os.path.dirname(rc)); open(rc, "w").write("favorites=a.desktop\nmenu-opacity=96\nbutton-icon=/x.png\n")
+    w = E.write_files(E.normalize({"accent": "purple", "menu_opacity": 70, "start_icon": "/home/u/my.png"}), home=h)
+    assert os.path.exists(h + "/.config/lmg/look/accent.css") and os.path.exists(h + "/.config/picom/picom-look.conf")
+    rct = open(rc).read(); assert "favorites=a.desktop" in rct and "menu-opacity=70" in rct and "button-icon=/home/u/my.png" in rct and rct.count("menu-opacity") == 1
+    assert json.load(open(h + "/.config/lmg/look/look.json"))["accent"] == "purple"
+    assert "accent.css" in open(h + "/.config/gtk-3.0/gtk.css").read()
+    assert E.load_current(home=h)["menu_opacity"] == 70
+    src = h + "/src"; os.makedirs(src); open(src + "/a.xpm", "w").write(x); open(src + "/themerc", "w").write("x=1")
+    assert E.build_xfwm_theme(E.normalize({"accent": "red"}), src=src, dst=h + "/dst/xfwm4") == 1 and os.path.exists(h + "/dst/xfwm4/themerc")
+# the system theme really recolours (no broken XPM)
+SYS = os.path.join(LIB, "..", "..", "share/themes/LMG-Neon/xfwm4")
+if os.path.isdir(SYS):
+    with tempfile.TemporaryDirectory() as h:
+        cnt = E.build_xfwm_theme(E.normalize({"accent": "orange"}), src=SYS, dst=h + "/x")
+        assert cnt > 20; t = open(h + "/x/" + next(f for f in os.listdir(h + "/x") if f.endswith(".xpm")), encoding="latin-1").read(); assert t.startswith("/* XPM */")
+# plan
+plan = E.xfconf_plan(E.normalize({"panel_pos": "top", "buttons": "left", "accent": "red"}))
+d = {p: v for _c, p, _t, v in plan}; assert d["/panels/panel-1/position"] == "p=8;x=0;y=0" and d["/general/theme"] == "LMG-Custom" and d["/general/button_layout"] == "CHM|O"
+assert {p: v for _c, p, _t, v in E.xfconf_plan(E.normalize())}["/general/theme"] == "LMG-Neon"
+# boot variants shipped for every accent but blue, and the name stays LMG OS
+TH = os.path.join(LIB, "..", "..", "share/plymouth/themes")
+for k in E.ACCENTS:
+    t = "lmg" if k == "blue" else "lmg-" + k
+    p = open("%s/%s/%s.plymouth" % (TH, t, t)).read(); assert "Name=LMG OS" in p and "/themes/%s\n" % t in p + "\n", t
+    assert os.path.exists("%s/%s/sd-77.png" % (TH, t)) and os.path.exists("%s/%s/lmg.script" % (TH, t))
+# helper only accepts the fixed list
+hp = open(os.path.join(LIB, "bin/lmg-helper")).read()
+assert 'GRUB_DISTRIBUTOR=\\"LMG OS\\"' in hp or "GRUB_DISTRIBUTOR=\"LMG OS\"" in hp or 'GRUB_DISTRIBUTOR="LMG OS"' in hp
+# tiling layout: inside the area, no overlap, gaps respected
+for kind in ("dwindle", "columns", "rows"):
+    for n in range(1, 9):
+        rs = T.layout(n, (0, 30, 1920, 1010), kind, 6, 10); assert len(rs) == n
+        for (x, y, w, h) in rs: assert x >= 10 and y >= 40 and x + w <= 1910 and y + h <= 1030 and w > 50 and h > 50, (kind, n, rs)
+        for i in range(n):
+            for j in range(i + 1, n):
+                a, b = rs[i], rs[j]; assert a[0] + a[2] <= b[0] or b[0] + b[2] <= a[0] or a[1] + a[3] <= b[1] or b[1] + b[3] <= a[1], (kind, n, a, b)
+assert T.layout(0, (0, 0, 100, 100)) == []
+assert T.neighbour(T.layout(2, (0, 0, 1000, 600)), 0, "R") == 1 and T.neighbour(T.layout(2, (0, 0, 1000, 600)), 0, "L") is None
+# shutdown hold script is valid shell
+import subprocess; assert subprocess.run(["sh", "-n", os.path.join(LIB, "bin/lmg-shutdown-hold")]).returncode == 0
+print("look ok")

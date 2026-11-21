@@ -759,6 +759,32 @@ def cmd_service_set():
     r = sh(args)
     return r.returncode
 
+STYLE_NAMES = ("blue", "green", "red", "purple", "orange", "pink", "teal")
+GRUB_COLORS = {"blue": ("light-blue/black", "white/blue"), "green": ("light-green/black", "white/green"), "red": ("light-red/black", "white/red"),
+               "purple": ("light-magenta/black", "white/magenta"), "orange": ("yellow/black", "white/brown"),
+               "pink": ("light-magenta/black", "white/magenta"), "teal": ("light-cyan/black", "black/cyan")}
+
+def _style_arg():
+    a = sys.argv[2] if len(sys.argv) > 2 else ""
+    return a if a in STYLE_NAMES else None
+
+def cmd_boot_style():
+    """LMG Customize: colour of the boot / shutdown splash. Only the fixed list of themes shipped with the system; the name stays LMG OS."""
+    a = _style_arg()
+    if not a: return 2
+    theme = "lmg" if a == "blue" else "lmg-" + a
+    if not os.path.isdir("/usr/share/plymouth/themes/" + theme): return 3
+    return sh(["plymouth-set-default-theme", "-R", theme]).returncode
+
+def cmd_grub_style():
+    """LMG Customize: colours of the GRUB menu. The entry name is forced back to "LMG OS" every time and cannot be changed from here."""
+    a = _style_arg()
+    if not a: return 2
+    n, h = GRUB_COLORS[a]
+    os.makedirs("/etc/default/grub.d", exist_ok=True)
+    write("/etc/default/grub.d/zz-lmg-colors.cfg", '# written by LMG Customize\nGRUB_DISTRIBUTOR="LMG OS"\nGRUB_COLOR_NORMAL="%s"\nGRUB_COLOR_HIGHLIGHT="%s"\n' % (n, h))
+    return sh(["update-grub"]).returncode
+
 CMDS = {
     "update": cmd_update, "clean-apt": cmd_clean_apt, "clean-journal": cmd_clean_journal,
     "autoremove": cmd_autoremove, "drop-caches": cmd_drop_caches, "smart": cmd_smart,
@@ -769,6 +795,7 @@ CMDS = {
     "rollback-apply": cmd_rollback_apply, "wine32": cmd_wine32, "usb-repair": cmd_usb_repair, "usb-rescan": cmd_usb_rescan, "usb-trust": cmd_usb_trust, "usb-config": cmd_usb_config, "autologin": cmd_autologin, "fix-home": cmd_fix_home, "fastboot-on": cmd_fastboot_on, "fastboot-off": cmd_fastboot_off,
     "upgrade-check": cmd_upgrade_check, "upgrade-download": cmd_upgrade_download, "upgrade-apply": cmd_upgrade_apply, "locale-set": cmd_locale_set, "pkg-update": cmd_pkg_update, "pkg-install": cmd_pkg_install, "pkg-remove": cmd_pkg_remove, "pkg-plan": cmd_pkg_plan,
     "persist-create": cmd_persist_create, "persist-remove": cmd_persist_remove, "usb-write": cmd_usb_write, "boot-repair": cmd_boot_repair, "driver-install": cmd_driver_install, "repos-enable": cmd_repos_enable, "firewall": cmd_firewall, "service-set": cmd_service_set, "connector-fw": cmd_connector_fw,
+    "boot-style": cmd_boot_style, "grub-style": cmd_grub_style,
     "gaming-on": cmd_gaming_on, "gaming-off": cmd_gaming_off, "gaming-state": cmd_gaming_state,
 }
 

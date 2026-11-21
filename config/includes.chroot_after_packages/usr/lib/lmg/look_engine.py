@@ -1,0 +1,246 @@
+"""LMG Customize engine: one "look" dict -> every file / setting that makes up the desktop's appearance.
+Pure Python (no GTK), so it can be tested anywhere. The GUI (lmg_customize.py) only edits the dict and calls apply().
+The product name is NOT part of the look: GRUB entry, boot screen text and About always say "LMG OS" (PROTECTED_NAME)."""
+import colorsys, json, os, re, shutil, subprocess
+
+PROTECTED_NAME = "LMG OS"
+HOME = os.path.expanduser("~")
+LOOK_DIR = HOME + "/.config/lmg/look"
+SYS_THEME_XFWM = "/usr/share/themes/LMG-Neon/xfwm4"
+
+# name -> (main colour, light colour)
+ACCENTS = {
+    "blue":   ("#2d8cff", "#19d3ff"),
+    "green":  ("#22d36b", "#8dffb8"),
+    "red":    ("#ff4d5e", "#ff9aa5"),
+    "purple": ("#a05bff", "#d2a8ff"),
+    "orange": ("#ff8a2b", "#ffc27a"),
+    "pink":   ("#ff4fa3", "#ffa3d0"),
+    "teal":   ("#19c9b8", "#7ff0e4"),
+}
+BLUE_HUE = colorsys.rgb_to_hls(*(int("2d8cff"[i:i + 2], 16) / 255 for i in (0, 2, 4)))[0]
+
+DEFAULT = {
+    "accent": "blue", "custom": "#2d8cff",
+    "radius": 12,                 # window corner radius, 0..24 px
+    "shadow": True, "shadow_size": 18,
+    "blur": False, "blur_strength": 5,
+    "inactive_opacity": 100,      # 60..100 %
+    "anim": "smooth",             # smooth | fast | off
+    "border": 2,                  # window border for tiled windows (px, 0..6)
+    "buttons": "right",           # right | left
+    "title_align": "center",
+    "panel_style": "bar",         # bar | island | dock
+    "panel_size": 40, "panel_opacity": 100, "panel_pos": "bottom",
+    "menu_opacity": 96, "menu_radius": 12,
+    "start_icon": "",             # path of an image, "" = the LMG logo
+    "cursor": "LMG-Cursor", "cursor_size": 24,
+    "tiling": False, "gaps_in": 6, "gaps_out": 10, "tile_layout": "dwindle",
+    "boot": "blue", "grub": "blue",
+}
+
+PRESETS = {
+    "classic": {"name": ("Classic LMG", "کلاسیک LMG"), "look": {}},
+    "tiling":  {"name": ("Tiling Minimal", "تایلینگ مینیمال"),
+                "look": {"accent": "teal", "radius": 10, "shadow": False, "panel_style": "island", "panel_size": 32, "panel_pos": "top",
+                         "panel_opacity": 85, "tiling": True, "gaps_in": 8, "gaps_out": 12, "border": 2, "buttons": "left", "anim": "fast"}},
+    "glass":   {"name": ("Glass", "شیشه‌ای"),
+                "look": {"accent": "purple", "radius": 18, "shadow": True, "shadow_size": 26, "blur": True, "blur_strength": 7, "inactive_opacity": 88,
+                         "panel_style": "dock", "panel_size": 44, "panel_opacity": 70, "menu_opacity": 82, "menu_radius": 18}},
+    "sunset":  {"name": ("Sunset", "غروب"),
+                "look": {"accent": "orange", "radius": 14, "shadow": True, "panel_style": "island", "panel_opacity": 92}},
+    "mono":    {"name": ("Sharp", "تیز"),
+                "look": {"accent": "red", "radius": 0, "shadow": False, "panel_style": "bar", "border": 2, "anim": "off"}},
+}
+
+def _clamp(v, lo, hi, default):
+    try: return max(lo, min(hi, int(v)))
+    except Exception: return default
+
+def normalize(look=None):
+    """Complete, validated copy: unknown keys dropped, numbers clamped, bad values replaced by the defaults."""
+    l = dict(DEFAULT); src = look or {}
+    for k in DEFAULT:
+        if k in src: l[k] = src[k]
+    for k, lo, hi in (("radius", 0, 24), ("shadow_size", 0, 40), ("blur_strength", 1, 10), ("inactive_opacity", 60, 100), ("border", 0, 6),
+                      ("panel_size", 24, 64), ("panel_opacity", 30, 100), ("menu_opacity", 40, 100), ("menu_radius", 0, 24),
+                      ("cursor_size", 16, 64), ("gaps_in", 0, 40), ("gaps_out", 0, 60)):
+        l[k] = _clamp(l[k], lo, hi, DEFAULT[k])
+    for k in ("shadow", "blur", "tiling"): l[k] = bool(l[k])
+    for k, ok in (("anim", ("smooth", "fast", "off")), ("buttons", ("right", "left")), ("title_align", ("left", "center", "right")),
+                  ("panel_style", ("bar", "island", "dock")), ("panel_pos", ("top", "bottom")), ("tile_layout", ("dwindle", "columns", "rows"))):
+        if l[k] not in ok: l[k] = DEFAULT[k]
+    if l["accent"] != "custom" and l["accent"] not in ACCENTS: l["accent"] = "blue"
+    if not re.fullmatch(r"#[0-9a-fA-F]{6}", str(l["custom"])): l["custom"] = DEFAULT["custom"]
+    for k in ("boot", "grub"):
+        if l[k] not in ACCENTS: l[k] = "blue"
+    l["cursor"] = re.sub(r"[^A-Za-z0-9_.-]", "", str(l["cursor"])) or DEFAULT["cursor"]
+    sp = str(l["start_icon"] or "")
+    l["start_icon"] = sp if (sp and os.path.isabs(sp) and sp.lower().endswith((".png", ".svg", ".jpg", ".jpeg"))) else ""
+    return l
+
+def from_preset(key):
+    return normalize(PRESETS[key]["look"]) if key in PRESETS else normalize()
+
+# ---------------- colours ----------------
+def hex_rgb(h): h = h.lstrip("#"); return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+def rgb_hex(c): return "#%02x%02x%02x" % tuple(max(0, min(255, int(round(x)))) for x in c)
+
+def accent_pair(look):
+    """(main, light) colours of the chosen accent; a custom colour gets a lighter twin made from it."""
+    if look["accent"] == "custom":
+        r, g, b = (x / 255 for x in hex_rgb(look["custom"])); h, l, s = colorsys.rgb_to_hls(r, g, b)
+        lr, lg, lb = colorsys.hls_to_rgb(h, min(0.8, l + 0.22), s)
+        return look["custom"].lower(), rgb_hex((lr * 255, lg * 255, lb * 255))
+    return ACCENTS[look["accent"]]
+
+def hue_of(hexc):
+    return colorsys.rgb_to_hls(*(x / 255 for x in hex_rgb(hexc)))[0]
+
+def shift_hex(hexc, delta):
+    """Rotate the hue of one colour; lightness and saturation stay (greys and blacks are untouched)."""
+    r, g, b = (x / 255 for x in hex_rgb(hexc)); h, l, s = colorsys.rgb_to_hls(r, g, b)
+    nr, ng, nb = colorsys.hls_to_rgb((h + delta) % 1.0, l, s)
+    return rgb_hex((nr * 255, ng * 255, nb * 255))
+
+def accent_delta(look): return hue_of(accent_pair(look)[0]) - BLUE_HUE
+
+# ---------------- generated files ----------------
+def accent_css(look):
+    a, b = accent_pair(look); p = look
+    r = p["radius"]
+    return (
+        "/* generated by LMG Customize - edit in LMG Customize, not here */\n"
+        "@define-color lmg_neon %s;\n@define-color lmg_cyan %s;\n@define-color lmg_aurora %s;\n"
+        "@define-color theme_selected_bg_color %s;\n@define-color selected_bg_color %s;\n"
+        % (a, b, b, a, a)
+        + "scale highlight, progressbar progress, levelbar block.filled { background-image: linear-gradient(to right, %s, %s); }\n" % (a, b)
+        + (".lmg-card { border-radius: %dpx; }\n" % (r + 4))
+        + _panel_css(p))
+
+def _panel_css(p):
+    a = accent_pair(p)[0]
+    if p["panel_style"] == "bar": return ""
+    rad = 16 if p["panel_style"] == "island" else 20
+    return ("#XfcePanelWindow { border-radius: %dpx; border: 1px solid alpha(%s, 0.55); }\n"
+            ".xfce4-panel { border-radius: %dpx; }\n" % (rad, a, rad))
+
+def picom_conf(look):
+    l = look; r = l["radius"]
+    anim = {"smooth": (0.22, 0.18, 0.24), "fast": (0.12, 0.10, 0.14)}.get(l["anim"])
+    out = ["# generated by LMG Customize", 'backend = "glx";', "vsync = true;", "use-damage = false;", "unredir-if-possible = false;", "glx-no-stencil = true;",
+           "fading = false;", "corner-radius = %d;" % r,
+           'rounded-corners-exclude = ["window_type = \'desktop\'"' + ("" if l["panel_style"] != "bar" else ", \"window_type = 'dock'\"") + "];",
+           "shadow = %s;" % ("true" if l["shadow"] else "false"), "shadow-radius = %d;" % l["shadow_size"], "shadow-opacity = 0.55;",
+           "shadow-offset-x = %d;" % -(l["shadow_size"] // 2), "shadow-offset-y = %d;" % -(l["shadow_size"] // 2),
+           'shadow-exclude = ["window_type = \'desktop\'", "class_g = \'Xfce4-screenshooter\'"];',
+           "inactive-opacity = %.2f;" % (l["inactive_opacity"] / 100), "frame-opacity = 1.0;",
+           'opacity-rule = ["100:class_g = \'mpv\'", "100:fullscreen"];']
+    if l["blur"]:
+        out += ['blur-method = "dual_kawase";', "blur-strength = %d;" % l["blur_strength"],
+                'blur-background-exclude = ["window_type = \'desktop\'", "class_g = \'Xfce4-screenshooter\'"];']
+    if anim:
+        o, c, g = anim
+        out += ["animations = (",
+                '  { triggers = ["open", "show"]; preset = "appear"; duration = %.2f; scale = 0.94; },' % o,
+                '  { triggers = ["close", "hide"]; preset = "disappear"; duration = %.2f; scale = 0.94; },' % c,
+                '  { triggers = ["geometry"]; preset = "geometry-change"; duration = %.2f; }' % g, ");"]
+    return "\n".join(out) + "\n"
+
+def whisker_updates(look):
+    return {"menu-opacity": str(look["menu_opacity"]),
+            "button-icon": look["start_icon"] or "/usr/share/lmg/branding/logo-start.png"}
+
+def xfconf_plan(look):
+    """[(channel, property, type, value)] that LMG Customize sets. Only things that are part of the look."""
+    l = look; theme = "LMG-Neon" if accent_delta(l) == 0 and l["accent"] == "blue" else "LMG-Custom"
+    layout = "O|HMC" if l["buttons"] == "right" else "CHM|O"
+    top = l["panel_pos"] == "top"
+    plan = [("xfwm4", "/general/theme", "string", theme), ("xfwm4", "/general/button_layout", "string", layout),
+            ("xfwm4", "/general/title_alignment", "string", l["title_align"]),
+            ("xsettings", "/Gtk/CursorThemeName", "string", l["cursor"]), ("xsettings", "/Gtk/CursorThemeSize", "int", l["cursor_size"]),
+            ("xfce4-panel", "/panels/panel-1/size", "uint", l["panel_size"]),
+            ("xfce4-panel", "/panels/panel-1/icon-size", "uint", max(16, l["panel_size"] - 16)),
+            ("xfce4-panel", "/panels/panel-1/position", "string", "p=%d;x=0;y=0" % (8 if top else 10)),
+            ("xfce4-panel", "/panels/panel-1/length", "double", 100 if l["panel_style"] == "bar" else (62 if l["panel_style"] == "island" else 46)),
+            ("xfce4-panel", "/panels/panel-1/background-style", "uint", 0 if l["panel_opacity"] >= 100 and l["panel_style"] == "bar" else 1),
+            ("xfce4-panel", "/panels/panel-1/background-rgba", "rgba", (0.04, 0.07, 0.13, l["panel_opacity"] / 100))]
+    return plan
+
+def tile_conf(look):
+    return {"enabled": look["tiling"], "gaps_in": look["gaps_in"], "gaps_out": look["gaps_out"], "layout": look["tile_layout"], "border": look["border"]}
+
+# ---------------- recolouring the window theme ----------------
+def recolor_xpm_text(text, delta):
+    """Hue-rotate every `c #RRGGBB` entry of one XPM file; the pixel data (colour codes) stays as it is."""
+    return re.sub(r"(\bc\s+)(#[0-9a-fA-F]{6})\b", lambda m: m.group(1) + shift_hex(m.group(2), delta), text)
+
+def build_xfwm_theme(look, src=SYS_THEME_XFWM, dst=None):
+    dst = dst or (HOME + "/.local/share/themes/LMG-Custom/xfwm4")
+    d = accent_delta(look)
+    shutil.rmtree(os.path.dirname(dst), ignore_errors=True); os.makedirs(dst, exist_ok=True)
+    n = 0
+    for f in os.listdir(src):
+        sp = os.path.join(src, f)
+        if f.endswith(".xpm"):
+            with open(sp, encoding="latin-1") as fh: txt = fh.read()
+            with open(os.path.join(dst, f), "w", encoding="latin-1") as fh: fh.write(recolor_xpm_text(txt, d))
+            n += 1
+        elif os.path.isfile(sp):
+            shutil.copy(sp, os.path.join(dst, f))
+    return n
+
+# ---------------- applying ----------------
+def _xfconf(plan, run):
+    for ch, prop, typ, val in plan:
+        if typ == "rgba":
+            r, g, b, a = val
+            args = ["xfconf-query", "-c", ch, "-p", prop, "-n", "-t", "double", "-s", str(r), "-t", "double", "-s", str(g), "-t", "double", "-s", str(b), "-t", "double", "-s", str(a)]
+            run(["xfconf-query", "-c", ch, "-p", prop, "-r"]); run(args); continue
+        run(["xfconf-query", "-c", ch, "-p", prop, "-n", "-t", typ, "-s", str(val)])
+        run(["xfconf-query", "-c", ch, "-p", prop, "-s", str(val)])
+
+def patch_rc(path, updates):
+    try: lines = open(path).read().splitlines()
+    except Exception: lines = []
+    seen = set(); out = []
+    for ln in lines:
+        k = ln.split("=", 1)[0]
+        if k in updates: out.append("%s=%s" % (k, updates[k])); seen.add(k)
+        else: out.append(ln)
+    for k, v in updates.items():
+        if k not in seen: out.append("%s=%s" % (k, v))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f: f.write("\n".join(out) + "\n")
+
+def _run(cmd):
+    try: return subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+    except Exception: return None
+
+def write_files(look, home=HOME):
+    """Everything that is plain files (testable). Returns the list of written paths."""
+    d = home + "/.config/lmg/look"; os.makedirs(d, exist_ok=True); w = []
+    def put(path, text):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as f: f.write(text)
+        w.append(path)
+    put(d + "/accent.css", accent_css(look))
+    put(home + "/.config/gtk-3.0/gtk.css", "@import url(\"file://%s/accent.css\");\n" % d)
+    put(home + "/.config/picom/picom-look.conf", picom_conf(look))
+    put(d + "/tile.json", json.dumps(tile_conf(look), indent=1))
+    put(d + "/look.json", json.dumps(look, indent=1))
+    patch_rc(home + "/.config/xfce4/panel/whiskermenu-1.rc", whisker_updates(look)); w.append("whiskermenu-1.rc")
+    return w
+
+def apply(look, run=_run, restart=True):
+    look = normalize(look); write_files(look)
+    if look["accent"] != "blue" or accent_delta(look) != 0: build_xfwm_theme(look)
+    _xfconf(xfconf_plan(look), run)
+    if restart:
+        run(["xfce4-panel", "-r"]); run(["sh", "-c", "lmg-session-apply >/dev/null 2>&1 &"])
+        run(["sh", "-c", "pkill -f 'lmg-tile daemon'; " + ("setsid lmg-tile daemon >/dev/null 2>&1 &" if look["tiling"] else "true")])
+    return look
+
+def load_current(home=HOME):
+    try: return normalize(json.load(open(home + "/.config/lmg/look/look.json")))
+    except Exception: return normalize()

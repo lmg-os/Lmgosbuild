@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=LMG Tile
+Exec=lmg-tile autostart
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

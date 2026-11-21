@@ -100,6 +100,13 @@ def load_css(path=None, screen=None):
     except Exception as e:
         print("lmg: css error:", e)
     Gtk.StyleContext.add_provider_for_screen(screen or Gdk.Screen.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+    acc = os.path.expanduser("~/.config/lmg/look/accent.css")      # LMG Customize: the user's accent colour sits on top of the theme
+    if os.path.exists(acc) and path is None:
+        try:
+            p2 = Gtk.CssProvider(); p2.load_from_path(acc)
+            Gtk.StyleContext.add_provider_for_screen(screen or Gdk.Screen.get_default(), p2, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
+        except Exception as e:
+            print("lmg: accent css error:", e)
     return prov
 
 def is_live():

@@ -12,6 +12,16 @@
       <property name="&lt;Alt&gt;Print" type="string" value="lmg-shot --window"/>
       <property name="&lt;Shift&gt;Print" type="string" value="lmg-shot --region"/>
       <property name="&lt;Super&gt;&lt;Shift&gt;s" type="string" value="lmg-shot --region"/>
+      <property name="&lt;Super&gt;t" type="string" value="lmg-tile toggle"/>
+      <property name="&lt;Super&gt;f" type="string" value="lmg-tile float"/>
+      <property name="&lt;Super&gt;Left" type="string" value="lmg-tile focus L"/>
+      <property name="&lt;Super&gt;&lt;Shift&gt;Left" type="string" value="lmg-tile swap L"/>
+      <property name="&lt;Super&gt;Right" type="string" value="lmg-tile focus R"/>
+      <property name="&lt;Super&gt;&lt;Shift&gt;Right" type="string" value="lmg-tile swap R"/>
+      <property name="&lt;Super&gt;Up" type="string" value="lmg-tile focus U"/>
+      <property name="&lt;Super&gt;&lt;Shift&gt;Up" type="string" value="lmg-tile swap U"/>
+      <property name="&lt;Super&gt;Down" type="string" value="lmg-tile focus D"/>
+      <property name="&lt;Super&gt;&lt;Shift&gt;Down" type="string" value="lmg-tile swap D"/>
     </property>
   </property>
   <property name="xfwm4" type="empty">

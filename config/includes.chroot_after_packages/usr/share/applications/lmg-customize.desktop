@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=LMG Customize
+Name[fa]=شخصی‌سازی LMG
+Comment=Colours, windows, panel, tiling, mouse, boot and shutdown screens
+Comment[fa]=رنگ، پنجره، پنل، تایلینگ، موس، صفحهٔ بوت و خاموشی
+Exec=lmg-customize
+Icon=lmg-customize
+Terminal=false
+Categories=Settings;DesktopSettings;
+StartupNotify=true
