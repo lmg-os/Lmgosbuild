@@ -14,6 +14,10 @@
       <property name="&lt;Super&gt;&lt;Shift&gt;s" type="string" value="lmg-shot --region"/>
       <property name="&lt;Super&gt;t" type="string" value="lmg-tile toggle"/>
       <property name="&lt;Super&gt;f" type="string" value="lmg-tile float"/>
+      <property name="&lt;Super&gt;&lt;Primary&gt;Left" type="string" value="lmg-tile resize L"/>
+      <property name="&lt;Super&gt;&lt;Primary&gt;Right" type="string" value="lmg-tile resize R"/>
+      <property name="&lt;Super&gt;&lt;Primary&gt;Up" type="string" value="lmg-tile resize U"/>
+      <property name="&lt;Super&gt;&lt;Primary&gt;Down" type="string" value="lmg-tile resize D"/>
       <property name="&lt;Super&gt;Left" type="string" value="lmg-tile focus L"/>
       <property name="&lt;Super&gt;&lt;Shift&gt;Left" type="string" value="lmg-tile swap L"/>
       <property name="&lt;Super&gt;Right" type="string" value="lmg-tile focus R"/>

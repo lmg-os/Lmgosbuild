@@ -65,6 +65,34 @@ for kind in ("dwindle", "columns", "rows"):
                 a, b = rs[i], rs[j]; assert a[0] + a[2] <= b[0] or b[0] + b[2] <= a[0] or a[1] + a[3] <= b[1] or b[1] + b[3] <= a[1], (kind, n, a, b)
 assert T.layout(0, (0, 0, 100, 100)) == []
 assert T.neighbour(T.layout(2, (0, 0, 1000, 600)), 0, "R") == 1 and T.neighbour(T.layout(2, (0, 0, 1000, 600)), 0, "L") is None
+
+# dynamic tiling tree: random open / close / swap / resize keeps a valid layout
+import random, tile_tree as TT
+random.seed(7); area = (0, 30, 1920, 1010); gp = 6
+for rnd in range(40):
+    root = None; live = []
+    for step in range(60):
+        op = random.random()
+        if op < 0.55 or len(live) < 2:
+            w = "w%d_%d" % (rnd, step); root = TT.insert(root, w, random.choice(live) if live and random.random() < 0.8 else None, area, gp); live.append(w)
+        elif op < 0.8:
+            w = random.choice(live); live.remove(w); root = TT.remove(root, w)
+        elif op < 0.9: TT.swap(root, *random.sample(live, 2))
+        else: TT.move_divider(root, random.choice(live), random.choice("LRUD"), random.choice((0.05, 0.3)))
+        assert sorted(TT.leaves(root)) == sorted(live)
+        rs = TT.rects(root, area, gp)
+        for w, (x, y, ww, hh) in rs.items(): assert x >= 0 and y >= 30 and x + ww <= 1920 and y + hh <= 1040 and ww > 0 and hh > 0, (w, rs[w])
+        ids = list(rs)
+        for i in range(len(ids)):
+            for j in range(i + 1, len(ids)):
+                a, b = rs[ids[i]], rs[ids[j]]; assert a[0] + a[2] <= b[0] or b[0] + b[2] <= a[0] or a[1] + a[3] <= b[1] or b[1] + b[3] <= a[1]
+# closing the middle window gives its room to the neighbour; a dragged edge changes the ratio
+r2 = None
+for w in "abc": r2 = TT.insert(r2, w, "a" if w == "b" else "b", (0, 0, 1000, 600), 6)
+r2 = TT.remove(r2, "b"); assert set(TT.rects(r2, (0, 0, 1000, 600), 6)) == {"a", "c"}
+r3 = TT.insert(TT.insert(None, "a", None, (0, 0, 1000, 600), 6), "b", "a", (0, 0, 1000, 600), 6)
+assert TT.fit_ratio(r3, "a", (0, 0, 1000, 600), 6, (0, 0, 700, 600)) and abs(TT.rects(r3, (0, 0, 1000, 600), 6)["a"][2] - 700) < 3
+assert TT.window_at(TT.rects(r3, (0, 0, 1000, 600), 6), 900, 100) == "b"
 # shutdown hold script is valid shell
 import subprocess; assert subprocess.run(["sh", "-n", os.path.join(LIB, "bin/lmg-shutdown-hold")]).returncode == 0
 print("look ok")

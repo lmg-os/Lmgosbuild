@@ -134,10 +134,10 @@ class Win(Gtk.Window):
     def pg_tiling(self, box):
         l = self.look
         box.pack_start(group(L("Automatic tiling", "تایلینگ خودکار"),
-                             note(L("Windows share the screen automatically, like a tiling window manager. Super+T turns it on or off, Super+arrows move focus, Super+Shift+arrows swap windows, Super+F floats one window.",
-                                    "پنجره‌ها خودکار صفحه را بین هم تقسیم می‌کنند، مثل مدیر پنجرهٔ تایلینگ. Super+T روشن/خاموش، Super+جهت‌ها جابه‌جایی فوکوس، Super+Shift+جهت‌ها جابه‌جایی پنجره، Super+F شناور کردن یک پنجره.")),
+                             note(L("Windows share the screen automatically, like a tiling window manager. A new window splits the focused one, closing a window gives its room back, drag a window onto another to swap, drag an edge to resize. Super+T on/off, Super+arrows focus, Super+Shift+arrows swap, Super+Ctrl+arrows resize, Super+F floats one window.",
+                                    "پنجره‌ها خودکار صفحه را بین هم تقسیم می‌کنند، مثل مدیر پنجرهٔ تایلینگ. Super+T روشن/خاموش، Super+جهت‌ها جابه‌جایی فوکوس، Super+Shift+جهت‌ها جابه‌جایی پنجره، Super+Ctrl+جهت‌ها تغییر اندازه، Super+F شناور کردن یک پنجره. پنجرهٔ جدید پنجرهٔ فعال را نصف می‌کند، با بسته شدن پنجره جایش پر می‌شود، کشیدن پنجره روی پنجرهٔ دیگر جابه‌جا می‌کند و کشیدن لبه اندازه را عوض می‌کند.")),
                              sw_row(L("Tiling", "تایلینگ"), l["tiling"], lambda v: self.set("tiling", v)),
-                             combo_row(L("Layout", "چیدمان"), (("dwindle", L("Spiral", "مارپیچ")), ("columns", L("Columns", "ستونی")), ("rows", L("Rows", "ردیفی"))), l["tile_layout"], lambda v: self.set("tile_layout", v)),
+                             combo_row(L("Layout", "چیدمان"), (("dwindle", L("Dynamic (like Hyprland)", "پویا (مثل Hyprland)")), ("columns", L("Columns", "ستونی")), ("rows", L("Rows", "ردیفی"))), l["tile_layout"], lambda v: self.set("tile_layout", v)),
                              scale_row(L("Gap between windows", "فاصلهٔ بین پنجره‌ها"), 0, 40, 1, l["gaps_in"], lambda v: self.set("gaps_in", v), " px"),
                              scale_row(L("Gap to the screen edge", "فاصله از لبهٔ صفحه"), 0, 60, 1, l["gaps_out"], lambda v: self.set("gaps_out", v), " px")), False, False, 0)
 

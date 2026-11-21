@@ -4,8 +4,9 @@
   lmg-tile toggle     tiling on / off
   lmg-tile float      the focused window leaves / joins the tiling
   lmg-tile focus L|R|U|D    focus the neighbour window (Super+arrows)
-  lmg-tile swap L|R|U|D     swap the focused window with its neighbour (Super+Shift+arrows)"""
+  lmg-tile swap L|R|U|D     swap the focused window with its neighbour (Super+Shift+arrows)\n  lmg-tile resize L|R|U|D   move the divider next to the focused window (Super+Ctrl+arrows)"""
 import json, os, re, subprocess, sys, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 CONF = os.path.expanduser("~/.config/lmg/look/tile.json")
 STATE = os.path.expanduser("~/.config/lmg/look/tile-float.json")
@@ -113,26 +114,79 @@ def place(wid, rect, border):
     subprocess.run(["wmctrl", "-i", "-r", wid, "-b", "remove,maximized_vert,maximized_horz"], capture_output=True)
     subprocess.run(["wmctrl", "-i", "-r", wid, "-e", "0,%d,%d,%d,%d" % (x, y, max(80, w - l - r), max(60, h - t - b))], capture_output=True)
 
+TREES = {}          # workspace -> tree root
+ASSIGNED = {}       # window -> rect it was given
+SEEN = {}           # window -> (geometry, polls it has stayed the same): detects a finished drag
+MISS = {}           # window -> times the window refused the size (minimum size): then we stop pushing it
+
+def geom_rect(w):
+    l, r, t, b = win_info(w[0])[1]
+    return (w[1], w[2], w[3] + l + r, w[4] + t + b)
+
+def fits(w, want):
+    cur = geom_rect(w)
+    return abs(cur[0] - want[0]) <= 6 and abs(cur[1] - want[1]) <= 6 and abs(cur[2] - want[2]) <= 6 and abs(cur[3] - want[3]) <= 6
+
+def mouse_xy():
+    m = re.search(r"x:(\d+) y:(\d+)", out(["xdotool", "getmouselocation"]))
+    return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+
+def retile_tree(c, ws, desk, area, learn=True):
+    """Dynamic (Hyprland-like) layout of one workspace: sync the tree with the windows, notice drags, then place."""
+    import tile_tree as TT
+    g = c["gaps_in"]; inner = (area[0] + c["gaps_out"], area[1] + c["gaps_out"], max(1, area[2] - 2 * c["gaps_out"]), max(1, area[3] - 2 * c["gaps_out"]))
+    root = TREES.get(desk); ids = [w[0] for w in ws]; by = {w[0]: w for w in ws}
+    for gone in [x for x in TT.leaves(root) if x not in ids]: root = TT.remove(root, gone); ASSIGNED.pop(gone, None)
+    act = active_id()
+    for new in ids:
+        if new not in TT.leaves(root): root = TT.insert(root, new, act if act in TT.leaves(root) else None, inner, g)
+    if learn and root is not None:
+        rs = TT.rects(root, inner, g)
+        for wid in ids:                                  # did the user drag / resize a tiled window and let go?
+            if wid not in ASSIGNED or wid not in rs: continue
+            cur = geom_rect(by[wid]); want = ASSIGNED[wid]
+            if fits(by[wid], want): SEEN.pop(wid, None); continue
+            k = SEEN.get(wid)
+            if k and k[0] == cur: SEEN[wid] = (cur, k[1] + 1)
+            else: SEEN[wid] = (cur, 0); continue
+            if SEEN[wid][1] < 2: continue
+            SEEN.pop(wid, None)
+            if abs(cur[2] - want[2]) <= 8 and abs(cur[3] - want[3]) <= 8:           # moved: drop onto another window = swap
+                mx, my = mouse_xy(); other = TT.window_at(rs, mx, my, skip=wid)
+                if other: TT.swap(root, wid, other)
+            elif TT.fit_ratio(root, wid, inner, g, cur): pass                       # resized: the divider follows
+            ASSIGNED.pop(wid, None); MISS.pop(wid, None)
+    TREES[desk] = root
+    rs = TT.rects(root, inner, g) if root is not None else {}
+    for wid, r in rs.items():
+        if fits(by[wid], r): ASSIGNED[wid] = r; continue
+        if ASSIGNED.get(wid) == r and MISS.get(wid, 0) >= 3: continue                # window has a minimum size, leave it
+        MISS[wid] = MISS.get(wid, 0) + 1 if ASSIGNED.get(wid) == r else 0
+        ASSIGNED[wid] = r; place(wid, r, c["border"])
+    return len(rs)
+
 def retile(c=None):
     c = c or conf(); area = workarea()
     if not area: return 0
-    ws = tiled(); rects = layout(len(ws), area, c["layout"], c["gaps_in"], c["gaps_out"])
+    ws = tiled()
+    if c["layout"] == "dwindle": return retile_tree(c, ws, current_desktop(), area, learn=False)
+    rects = layout(len(ws), area, c["layout"], c["gaps_in"], c["gaps_out"])
     for w, r in zip(ws, rects):
-        want = (r[0], r[1], r[2] - 0, r[3] - 0)
-        cur = (w[1], w[2], w[3], w[4])
-        l, rr, t, b = win_info(w[0])[1]
-        if abs(cur[0] - want[0]) > 3 or abs(cur[1] - want[1]) > 3 or abs(cur[2] + l + rr - want[2]) > 4 or abs(cur[3] + t + b - want[3]) > 4:
-            place(w[0], r, c["border"])
+        if not fits(w, r): place(w[0], r, c["border"])
     return len(ws)
 
 def daemon():
-    last = None
+    sig0 = None
     while True:
         c = conf()
         if not c["enabled"]: time.sleep(2); continue
-        sig = (tuple(w[0] for w in tiled()), current_desktop(), json.dumps(c, sort_keys=True), workarea())
-        if sig != last: retile(c); last = sig
-        time.sleep(0.5)
+        ws = tiled(); area = workarea()
+        if not area: time.sleep(1); continue
+        if c["layout"] == "dwindle": process_cmds(c, ws, current_desktop(), area); retile_tree(c, ws, current_desktop(), area)
+        else:
+            sig = (tuple(w[0] for w in ws), json.dumps(c, sort_keys=True), area)
+            if sig != sig0: retile(c); sig0 = sig
+        time.sleep(0.25)
 
 def cmd_toggle():
     c = conf(); c["enabled"] = not c["enabled"]; save_conf(c)
@@ -153,8 +207,33 @@ def cmd_dir(d, swap):
     rects = [(w[1], w[2], w[3], w[4]) for w in ws]; i = neighbour(rects, ids.index(a), d)
     if i is None: return
     if not swap: subprocess.run(["wmctrl", "-i", "-a", ids[i]]); return
+    if conf()["layout"] == "dwindle": queue("swap " + d); return
     ra, rb = rects[ids.index(a)], rects[i]
     place(ids[i], ra, 0); place(a, rb, 0)
+
+CMDQ = os.path.expanduser("~/.config/lmg/look/tile-cmd")
+
+def queue(line):
+    os.makedirs(os.path.dirname(CMDQ), exist_ok=True)
+    with open(CMDQ, "a") as f: f.write(line + "\n")
+
+def process_cmds(c, ws, desk, area):
+    """Commands typed by the shortcuts (resize / swap) reach the running daemon through a small queue file."""
+    import tile_tree as TT
+    try: lines = open(CMDQ).read().split("\n"); os.remove(CMDQ)
+    except Exception: return
+    root = TREES.get(desk); a = active_id()
+    if root is None or a is None: return
+    g = c["gaps_in"]; inner = (area[0] + c["gaps_out"], area[1] + c["gaps_out"], max(1, area[2] - 2 * c["gaps_out"]), max(1, area[3] - 2 * c["gaps_out"]))
+    for ln in lines:
+        p = ln.split()
+        if len(p) != 2 or p[1] not in ("L", "R", "U", "D"): continue
+        if p[0] == "resize": TT.move_divider(root, a, p[1])
+        elif p[0] == "swap":
+            rs = TT.rects(root, inner, g); ids = list(rs); i = neighbour([rs[w] for w in ids], ids.index(a), p[1]) if a in rs else None
+            if i is not None: TT.swap(root, a, ids[i])
+
+def cmd_resize(d): queue("resize " + d)
 
 def main(argv):
     cmd = argv[1] if len(argv) > 1 else "retile"
@@ -164,6 +243,7 @@ def main(argv):
     elif cmd == "toggle": cmd_toggle()
     elif cmd == "float": cmd_float()
     elif cmd in ("focus", "swap") and len(argv) > 2 and argv[2].upper() in "LRUD": cmd_dir(argv[2].upper(), cmd == "swap")
+    elif cmd == "resize" and len(argv) > 2 and argv[2].upper() in "LRUD": cmd_resize(argv[2].upper())
     elif cmd == "retile": retile()
     else: print(__doc__); return 2
     return 0
