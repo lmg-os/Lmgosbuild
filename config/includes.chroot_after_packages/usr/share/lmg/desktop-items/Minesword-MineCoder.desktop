@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=MineCoder
+Name[fa]=ماین‌کدر
+GenericName=Code Editor
+GenericName[fa]=ویرایشگر کد
+Comment=Offline code editor with terminal and live preview
+Comment[fa]=ویرایشگر کد آفلاین با ترمینال و پیش‌نمایش زنده
+Exec=minecoder
+Icon=minecoder
+Terminal=false
+Categories=Development;IDE;TextEditor;
+Keywords=code;editor;ide;programming;terminal;html;minesword;minecoder;
+StartupWMClass=minecoder
+StartupNotify=true

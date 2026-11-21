@@ -57,7 +57,7 @@ class Page(PageBase):
         acts = [("lmg-settings", L("Settings", "تنظیمات"), L("Taskbar, desktop, windows, power", "نوار وظیفه، دسکتاپ، پنجره‌ها، برق"), lambda: spawn(["lmg-settings"])),
                 ("lmg-store", L("LMG Store", "فروشگاه LMG"), L("Apps, games and tools", "برنامه‌ها، بازی‌ها و ابزارها"), lambda: spawn(["lmg-store"])),
                 ("lmg-control-panel", L("Update", "به‌روزرسانی"), L("Check and install updates safely", "جستجو و نصب امن به‌روزرسانی"), lambda: win and win.show_page("update")),
-                ("lmg-taskmgr", L("Task manager", "مدیر وظایف"), L("See what uses memory and CPU", "ببین چه چیزی رم و پردازنده می‌خورد"), lambda: win and win.show_page("taskmgr")),
+                ("lmg-taskmgr", L("Task manager", "مدیر وظایف"), L("See what uses memory and CPU", "ببین چه چیزی رم و پردازنده می‌خورد"), lambda: spawn(["lmg-taskmgr"])),
                 ("lmg-tutorial", L("Tutorial", "آموزش"), L("A 2-minute tour of LMG OS", "تور ۲ دقیقه‌ای LMG OS"), lambda: spawn(["lmg-tutorial"])),
                 ("lmg-packages", L("Packages", "بسته‌ها"), L("Install and remove programs", "نصب و حذف برنامه‌ها"), lambda: spawn(["lmg-packages"]))]
         for i, (ic, ti, su, fn) in enumerate(acts):

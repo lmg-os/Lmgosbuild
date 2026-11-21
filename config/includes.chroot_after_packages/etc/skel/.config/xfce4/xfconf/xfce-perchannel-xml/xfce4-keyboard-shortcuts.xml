@@ -6,7 +6,7 @@
       <property name="Super_L" type="string" value="xfce4-popup-whiskermenu"/>
       <property name="Super_R" type="string" value="xfce4-popup-whiskermenu"/>
       <property name="&lt;Primary&gt;Escape" type="string" value="xfce4-popup-whiskermenu"/>
-      <property name="&lt;Primary&gt;&lt;Shift&gt;Escape" type="string" value="lmg-control-panel taskmgr"/>
+      <property name="&lt;Primary&gt;&lt;Shift&gt;Escape" type="string" value="lmg-taskmgr"/>
       <property name="&lt;Alt&gt;F3" type="string" value="lmg-ultimate"/>
       <property name="Print" type="string" value="lmg-shot"/>
       <property name="&lt;Alt&gt;Print" type="string" value="lmg-shot --window"/>

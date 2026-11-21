@@ -70,6 +70,9 @@ python3 -W ignore tests/test_connector.py 2>&1 | tail -30 | tee /tmp/cn.out
 grep -q "^OK$" /tmp/cn.out || { echo "LMG CONNECTOR SERVER TEST FAILED"; fail=1; }
 xvfb-run -a -s "-screen 0 1280x720x24" python3 tests/smoke_connector_gui.py 2>&1 | tail -3 | tee /tmp/cng.out
 grep -q "connector gui ok" /tmp/cng.out || { echo "LMG CONNECTOR WINDOW FAILED"; fail=1; }
+xvfb-run -a -s "-screen 0 1280x720x24" python3 tests/smoke_taskmgr_gui.py 2>&1 | tail -4 | tee /tmp/tmg.out
+grep -q "taskmgr gui ok" /tmp/tmg.out || { echo "TASK MANAGER WINDOW FAILED"; fail=1; }
+python3 tests/test_taskmgr_data.py | grep -q "taskmgr data ok" || { echo "TASK MANAGER DATA TEST FAILED"; fail=1; }
 echo "== LMG Driver"
 apt-get install -y -qq python3-psutil wmctrl >/dev/null 2>&1
 python3 tests/test_driver.py 2>&1 | tail -3 | tee /tmp/drv.out

@@ -2,7 +2,7 @@
 Type=Application
 Name=LMG Task Manager
 Name[fa]=مدیر وظایف LMG
-Exec=lmg-control-panel taskmgr
+Exec=lmg-taskmgr
 Icon=lmg-taskmgr
 Terminal=false
 Categories=System;Monitor;

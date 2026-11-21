@@ -1,4 +1,4 @@
-favorites=lmg-control-panel.desktop,lmg-settings.desktop,lmg-packages.desktop,lmg-store.desktop,minesword-services.desktop,lmg-connector.desktop,minesword-playbox.desktop,lmg-tutorial.desktop,lmg-taskmgr.desktop,firefox-esr.desktop,thunar.desktop,xfce4-terminal.desktop,mousepad.desktop
+favorites=lmg-control-panel.desktop,lmg-settings.desktop,lmg-packages.desktop,lmg-store.desktop,minesword-services.desktop,lmg-connector.desktop,minesword-playbox.desktop,minecoder.desktop,lmg-tutorial.desktop,lmg-taskmgr.desktop,firefox-esr.desktop,thunar.desktop,xfce4-terminal.desktop,mousepad.desktop
 button-icon=/usr/share/lmg/branding/logo-start.png
 button-title=
 show-button-title=false
