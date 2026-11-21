@@ -93,6 +93,20 @@ r2 = TT.remove(r2, "b"); assert set(TT.rects(r2, (0, 0, 1000, 600), 6)) == {"a",
 r3 = TT.insert(TT.insert(None, "a", None, (0, 0, 1000, 600), 6), "b", "a", (0, 0, 1000, 600), 6)
 assert TT.fit_ratio(r3, "a", (0, 0, 1000, 600), 6, (0, 0, 700, 600)) and abs(TT.rects(r3, (0, 0, 1000, 600), 6)["a"][2] - 700) < 3
 assert TT.window_at(TT.rects(r3, (0, 0, 1000, 600), 6), 900, 100) == "b"
+# icons, menu colours
+im = E.normalize({"menu_bg": "blue", "menu_text": "#112233", "icon_theme": "../x", "app_icons": {"a.desktop": "/p/x.png", "../b.desktop": "/p/y.png", "c.desktop": "rel.png"}})
+assert im["menu_bg"] == "" and im["menu_text"] == "#112233" and im["app_icons"] == {"a.desktop": "/p/x.png"} and "/" not in im["icon_theme"]
+assert E.icon_theme_name(E.normalize()) == "LMG-Neon" and E.icon_theme_name(E.normalize({"accent": "red"})) == "LMG-Custom" and E.icon_theme_name(E.normalize({"accent": "red", "icon_tint": False})) == "LMG-Neon"
+assert E.icon_theme_name(E.normalize({"icon_theme": "Adwaita", "accent": "red"})) == "Adwaita"
+mc = E.accent_css(E.normalize({"menu_bg": "#101820", "menu_radius": 9})); assert "#whiskermenu-window" in mc and "#101820" in mc and "border-radius: 9px" in mc and mc.count("{") == mc.count("}")
+assert E.recolor_svg_text('<stop stop-color="#00e5ff"/><path fill="none"/>', 0.3).count("#") == 1
+with tempfile.TemporaryDirectory() as h:
+    ap = h + "/apps"; os.makedirs(ap); open(ap + "/a.desktop", "w").write("[Desktop Entry]\nName=A\nIcon=old\nExec=a\n")
+    lk = E.normalize({"app_icons": {"a.desktop": "/p/x.png"}}); assert E.apply_app_icons(lk, apps_dirs=(ap,), home=h) == ["a.desktop"]
+    t = open(h + "/.local/share/applications/a.desktop").read(); assert "Icon=/p/x.png" in t and "Icon=old" not in t and "Exec=a" in t and "X-LMG-Customize=true" in t
+    E.apply_app_icons(E.normalize(), apps_dirs=(ap,), home=h); assert not os.path.exists(h + "/.local/share/applications/a.desktop")
+    ICON = os.path.join(LIB, "..", "..", "share/icons/LMG-Neon")
+    if os.path.isdir(ICON): assert E.build_icon_theme(E.normalize({"accent": "green"}), src=ICON, dst=h + "/ic") > 10 and "Name=LMG-Custom" in open(h + "/ic/index.theme").read()
 # shutdown hold script is valid shell
 import subprocess; assert subprocess.run(["sh", "-n", os.path.join(LIB, "bin/lmg-shutdown-hold")]).returncode == 0
 print("look ok")

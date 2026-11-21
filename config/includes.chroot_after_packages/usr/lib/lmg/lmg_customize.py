@@ -35,7 +35,7 @@ class Win(Gtk.Window):
         body.pack_start(self.stack, True, True, 0)
         for key, title_, fn in (("presets", L("Looks", "ظاهرهای آماده"), self.pg_presets), ("colors", L("Colours", "رنگ‌ها"), self.pg_colors),
                                 ("windows", L("Windows", "پنجره‌ها"), self.pg_windows), ("panel", L("Panel & Start menu", "پنل و منوی استارت"), self.pg_panel),
-                                ("tiling", L("Tiling", "تایلینگ"), self.pg_tiling), ("mouse", L("Mouse", "موس"), self.pg_mouse),
+                                ("icons", L("Icons & menu colours", "آیکن‌ها و رنگ منو"), self.pg_icons), ("tiling", L("Tiling", "تایلینگ"), self.pg_tiling), ("mouse", L("Mouse", "موس"), self.pg_mouse),
                                 ("boot", L("Boot & shutdown", "بوت و خاموشی"), self.pg_boot)):
             sw = Gtk.ScrolledWindow(); inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
             for m in ("start", "end", "top", "bottom"): getattr(inner, "set_margin_" + m)(6)
@@ -130,6 +130,50 @@ class Win(Gtk.Window):
         h = Gtk.Box(spacing=6); h.pack_start(fc, False, False, 0); h.pack_start(rb, False, False, 0)
         box.pack_start(group(L("Start menu", "منوی استارت"), row(L("Start button picture", "تصویر دکمهٔ استارت"), h),
                              scale_row(L("Menu opacity", "شفافیت منو"), 40, 100, 1, l["menu_opacity"], lambda v: self.set("menu_opacity", v), " %")), False, False, 0)
+
+    def colour_button(self, key, fallback):
+        cb = Gtk.ColorButton(); c = Gdk.RGBA(); c.parse(self.look[key] or fallback); cb.set_rgba(c)
+        def pick(w):
+            x = w.get_rgba(); self.set(key, "#%02x%02x%02x" % (int(x.red * 255), int(x.green * 255), int(x.blue * 255)))
+        cb.connect("color-set", pick)
+        rb = Gtk.Button(label=L("Default", "پیش‌فرض")); rb.connect("clicked", lambda _b: (self.set(key, "" if key != "panel_color" else E.DEFAULT[key]), (lambda cc: (cc.parse(self.look[key] or fallback), cb.set_rgba(cc)))(Gdk.RGBA())))
+        h = Gtk.Box(spacing=6); h.pack_start(cb, False, False, 0); h.pack_start(rb, False, False, 0); return h
+
+    def pg_icons(self, box):
+        l = self.look
+        box.pack_start(group(L("Icons", "آیکن‌ها"), combo_row(L("Icon theme", "تم آیکن"), [(n, n) for n in E.installed_icon_themes()], l["icon_theme"], lambda v: self.set("icon_theme", v)),
+                             sw_row(L("Icons follow the accent colour", "آیکن‌ها از رنگ اصلی پیروی کنند"), l["icon_tint"], lambda v: self.set("icon_tint", v), L("Only for the LMG-Neon icons.", "فقط برای آیکن‌های LMG-Neon."))), False, False, 0)
+        apps = sorted([(a.get_id(), a.get_display_name()) for a in Gio.AppInfo.get_all() if a.should_show() and a.get_id() and a.get_id().endswith(".desktop")], key=lambda x: x[1].lower())
+        combo = Gtk.ComboBoxText()
+        for i, n in apps: combo.append(i, n)
+        if apps: combo.set_active(0)
+        fc = Gtk.FileChooserButton(title=L("Picture for this app", "تصویر این برنامه"), action=Gtk.FileChooserAction.OPEN)
+        flt = Gtk.FileFilter(); flt.set_name("PNG / SVG / JPG")
+        for pat in ("*.png", "*.svg", "*.jpg", "*.jpeg"): flt.add_pattern(pat)
+        fc.add_filter(flt)
+        def chosen(_w):
+            did, f = combo.get_active_id(), fc.get_filename()
+            if did and f: ai = dict(self.look["app_icons"]); ai[did] = f; self.set("app_icons", ai); self.refresh_icons()
+        fc.connect("file-set", chosen)
+        self.icon_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        h = Gtk.Box(spacing=6); h.pack_start(combo, True, True, 0); h.pack_start(fc, False, False, 0)
+        box.pack_start(group(L("Picture of your own for an app", "تصویر دلخواه برای یک برنامه"), note(L("Pick an app, then a picture. The app keeps working as before; only its icon changes.", "یک برنامه و بعد یک تصویر انتخاب کن. برنامه مثل قبل کار می‌کند و فقط آیکنش عوض می‌شود.")), h, self.icon_list), False, False, 0)
+        self.refresh_icons()
+        box.pack_start(group(L("Start menu & panel colours", "رنگ منوی استارت و پنل"),
+                             row(L("Menu background", "پس‌زمینهٔ منو"), self.colour_button("menu_bg", "#0b1222")),
+                             row(L("Menu text", "رنگ نوشته‌های منو"), self.colour_button("menu_text", "#e6efff")),
+                             scale_row(L("Menu corner radius", "گردی گوشهٔ منو"), 0, 24, 1, l["menu_radius"], lambda v: self.set("menu_radius", v), " px"),
+                             row(L("Panel colour", "رنگ پنل"), self.colour_button("panel_color", "#0a1221"))), False, False, 0)
+
+    def refresh_icons(self):
+        for c in self.icon_list.get_children(): self.icon_list.remove(c)
+        for did, path in self.look["app_icons"].items():
+            b = Gtk.Button(label=L("Remove", "حذف")); b.connect("clicked", lambda _b, did=did: self.drop_icon(did))
+            self.icon_list.pack_start(row(did.replace(".desktop", "") + "  -  " + os.path.basename(path), b), False, False, 0)
+        self.icon_list.show_all()
+
+    def drop_icon(self, did):
+        ai = dict(self.look["app_icons"]); ai.pop(did, None); self.set("app_icons", ai); self.refresh_icons()
 
     def pg_tiling(self, box):
         l = self.look

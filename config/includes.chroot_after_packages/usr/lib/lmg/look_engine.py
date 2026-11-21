@@ -32,7 +32,8 @@ DEFAULT = {
     "title_align": "center",
     "panel_style": "bar",         # bar | island | dock
     "panel_size": 40, "panel_opacity": 100, "panel_pos": "bottom",
-    "menu_opacity": 96, "menu_radius": 12,
+    "menu_opacity": 96, "menu_radius": 12, "menu_bg": "", "menu_text": "", "panel_color": "#0a1221",
+    "icon_theme": "LMG-Neon", "icon_tint": True, "app_icons": {},
     "start_icon": "",             # path of an image, "" = the LMG logo
     "cursor": "LMG-Cursor", "cursor_size": 24,
     "tiling": False, "gaps_in": 6, "gaps_out": 10, "tile_layout": "dwindle",
@@ -66,7 +67,16 @@ def normalize(look=None):
                       ("panel_size", 24, 64), ("panel_opacity", 30, 100), ("menu_opacity", 40, 100), ("menu_radius", 0, 24),
                       ("cursor_size", 16, 64), ("gaps_in", 0, 40), ("gaps_out", 0, 60)):
         l[k] = _clamp(l[k], lo, hi, DEFAULT[k])
-    for k in ("shadow", "blur", "tiling"): l[k] = bool(l[k])
+    for k in ("shadow", "blur", "tiling", "icon_tint"): l[k] = bool(l[k])
+    for k in ("menu_bg", "menu_text"):
+        if l[k] and not re.fullmatch(r"#[0-9a-fA-F]{6}", str(l[k])): l[k] = ""
+    if not re.fullmatch(r"#[0-9a-fA-F]{6}", str(l["panel_color"])): l["panel_color"] = DEFAULT["panel_color"]
+    l["icon_theme"] = re.sub(r"[^A-Za-z0-9_. -]", "", str(l["icon_theme"])) or DEFAULT["icon_theme"]
+    ai = {}
+    if isinstance(l["app_icons"], dict):
+        for k, v in l["app_icons"].items():
+            if re.fullmatch(r"[A-Za-z0-9_.+-]+\.desktop", str(k)) and isinstance(v, str) and os.path.isabs(v) and v.lower().endswith((".png", ".svg", ".jpg", ".jpeg")): ai[k] = v
+    l["app_icons"] = ai
     for k, ok in (("anim", ("smooth", "fast", "off")), ("buttons", ("right", "left")), ("title_align", ("left", "center", "right")),
                   ("panel_style", ("bar", "island", "dock")), ("panel_pos", ("top", "bottom")), ("tile_layout", ("dwindle", "columns", "rows"))):
         if l[k] not in ok: l[k] = DEFAULT[k]
@@ -116,7 +126,15 @@ def accent_css(look):
         % (a, b, b, a, a)
         + "scale highlight, progressbar progress, levelbar block.filled { background-image: linear-gradient(to right, %s, %s); }\n" % (a, b)
         + (".lmg-card { border-radius: %dpx; }\n" % (r + 4))
-        + _panel_css(p))
+        + _panel_css(p) + _menu_css(p))
+
+def _menu_css(p):
+    a = accent_pair(p)[0]; mr = p["menu_radius"]
+    css = "#whiskermenu-window { border-radius: %dpx; border: 1px solid alpha(%s, 0.6); }\n" % (mr, a)
+    if p["menu_bg"]: css += "#whiskermenu-window, #whiskermenu-window box { background-color: %s; background-image: none; }\n" % p["menu_bg"]
+    if p["menu_text"]: css += "#whiskermenu-window label, #whiskermenu-window button { color: %s; }\n" % p["menu_text"]
+    css += "#whiskermenu-window treeview:selected, #whiskermenu-window row:selected, #whiskermenu-window button:checked { background-color: alpha(%s, 0.40); background-image: none; }\n" % a
+    return css
 
 def _panel_css(p):
     a = accent_pair(p)[0]
@@ -164,8 +182,24 @@ def xfconf_plan(look):
             ("xfce4-panel", "/panels/panel-1/position", "string", "p=%d;x=0;y=0" % (8 if top else 10)),
             ("xfce4-panel", "/panels/panel-1/length", "double", 100 if l["panel_style"] == "bar" else (62 if l["panel_style"] == "island" else 46)),
             ("xfce4-panel", "/panels/panel-1/background-style", "uint", 0 if l["panel_opacity"] >= 100 and l["panel_style"] == "bar" else 1),
-            ("xfce4-panel", "/panels/panel-1/background-rgba", "rgba", (0.04, 0.07, 0.13, l["panel_opacity"] / 100))]
+            ("xfce4-panel", "/panels/panel-1/background-rgba", "rgba", tuple(c / 255 for c in hex_rgb(l["panel_color"])) + (l["panel_opacity"] / 100,)),
+            ("xsettings", "/Net/IconThemeName", "string", icon_theme_name(l))]
     return plan
+
+def icon_theme_name(look):
+    """LMG-Neon follows the accent colour (as LMG-Custom) unless tinting is off; any other installed icon theme is used as it is."""
+    if look["icon_theme"] == "LMG-Neon" and look["icon_tint"] and (look["accent"] != "blue"): return "LMG-Custom"
+    return look["icon_theme"]
+
+def installed_icon_themes():
+    found = set()
+    for base in ("/usr/share/icons", HOME + "/.local/share/icons", HOME + "/.icons"):
+        try:
+            for n in os.listdir(base):
+                if n in ("hicolor", "default", "LMG-Custom", "LMG-Cursor"): continue
+                if os.path.exists(os.path.join(base, n, "index.theme")) and not os.path.isdir(os.path.join(base, n, "cursors")): found.add(n)
+        except Exception: pass
+    return sorted(found | {"LMG-Neon"})
 
 def tile_conf(look):
     return {"enabled": look["tiling"], "gaps_in": look["gaps_in"], "gaps_out": look["gaps_out"], "layout": look["tile_layout"], "border": look["border"]}
@@ -189,6 +223,51 @@ def build_xfwm_theme(look, src=SYS_THEME_XFWM, dst=None):
         elif os.path.isfile(sp):
             shutil.copy(sp, os.path.join(dst, f))
     return n
+
+SYS_ICONS = "/usr/share/icons/LMG-Neon"
+
+def recolor_svg_text(text, delta):
+    return re.sub(r"#([0-9a-fA-F]{6})\b", lambda m: shift_hex("#" + m.group(1), delta), text)
+
+def build_icon_theme(look, src=SYS_ICONS, dst=None):
+    """~/.local/share/icons/LMG-Custom: the LMG-Neon icons with the accent's hue (falls back to LMG-Neon for anything else)."""
+    dst = dst or (HOME + "/.local/share/icons/LMG-Custom")
+    d = accent_delta(look); shutil.rmtree(dst, ignore_errors=True); n = 0
+    for root, _dirs, files in os.walk(src):
+        rel = os.path.relpath(root, src); os.makedirs(os.path.join(dst, rel), exist_ok=True)
+        for f in files:
+            sp = os.path.join(root, f); tp = os.path.join(dst, rel, f)
+            if f.endswith(".svg"):
+                with open(sp, encoding="utf-8", errors="replace") as fh: t = fh.read()
+                with open(tp, "w", encoding="utf-8") as fh: fh.write(recolor_svg_text(t, d))
+                n += 1
+            elif f == "index.theme":
+                with open(sp) as fh: t = fh.read()
+                t = re.sub(r"^Name=.*$", "Name=LMG-Custom", t, flags=re.M); t = re.sub(r"^Inherits=.*$", "Inherits=LMG-Neon,Adwaita,hicolor", t, flags=re.M)
+                with open(tp, "w") as fh: fh.write(t)
+            else: shutil.copy(sp, tp)
+    return n
+
+def apply_app_icons(look, apps_dirs=("/usr/share/applications",), home=HOME):
+    """A picture of your own for an app: a copy of its launcher in ~/.local/share/applications with Icon= changed. Earlier overrides
+    that are no longer wanted are removed (only files this function wrote, marked X-LMG-Customize)."""
+    dst = home + "/.local/share/applications"; os.makedirs(dst, exist_ok=True); wrote = []
+    for f in os.listdir(dst):
+        fp = os.path.join(dst, f)
+        try:
+            if f.endswith(".desktop") and "X-LMG-Customize=true" in open(fp).read() and f not in look["app_icons"]: os.remove(fp)
+        except Exception: pass
+    for did, icon in look["app_icons"].items():
+        src = next((os.path.join(d, did) for d in apps_dirs if os.path.exists(os.path.join(d, did))), None)
+        if not src: continue
+        lines = [l for l in open(src, encoding="utf-8", errors="replace").read().splitlines() if not l.startswith("Icon=") and not l.startswith("X-LMG-Customize")]
+        out, done = [], False
+        for l in lines:
+            out.append(l)
+            if l.strip() == "[Desktop Entry]" and not done: out += ["Icon=" + icon, "X-LMG-Customize=true"]; done = True
+        with open(os.path.join(dst, did), "w") as fh: fh.write("\n".join(out) + "\n")
+        wrote.append(did)
+    return wrote
 
 # ---------------- applying ----------------
 def _xfconf(plan, run):
@@ -235,6 +314,8 @@ def write_files(look, home=HOME):
 def apply(look, run=_run, restart=True):
     look = normalize(look); write_files(look)
     if look["accent"] != "blue" or accent_delta(look) != 0: build_xfwm_theme(look)
+    if icon_theme_name(look) == "LMG-Custom": build_icon_theme(look); run(["gtk-update-icon-cache", "-f", "-t", HOME + "/.local/share/icons/LMG-Custom"])
+    apply_app_icons(look)
     _xfconf(xfconf_plan(look), run)
     if restart:
         run(["xfce4-panel", "-r"]); run(["sh", "-c", "lmg-session-apply >/dev/null 2>&1 &"])
