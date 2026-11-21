@@ -5,6 +5,7 @@ sys.path.insert(0, "/usr/lib/lmg"); sys.path.insert(0, "/usr/lib/lmg/modules")
 from lmgcommon import *
 from settings_more import L
 import taskmgr_data as T
+from gi.repository import GObject
 
 BLUE = (0.12, 0.62, 1.0); CYAN = (0.0, 0.9, 1.0); PINK = (1.0, 0.35, 0.6); GREEN = (0.2, 0.9, 0.55)
 
