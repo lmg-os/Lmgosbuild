@@ -1,0 +1,8 @@
+#!/bin/sh
+# Installed as /usr/sbin/update-grub (the original is diverted): builds the boot menu, then adds the start counter to the menu entries
+# of LMG OS only (see recovery_lib.inject_counter). If anything goes wrong the plain menu is used, so booting is never put at risk.
+OUT=/boot/grub/grub.cfg
+grub-mkconfig -o "$OUT.lmgnew" "$@" || { rm -f "$OUT.lmgnew"; exit 1; }
+UUID=$(grub-probe --target=fs_uuid / 2>/dev/null || findmnt -no UUID / 2>/dev/null)
+[ -n "$UUID" ] && python3 /usr/lib/lmg/recovery_lib.py inject "$OUT.lmgnew" "$UUID" >/dev/null 2>&1
+mv -f "$OUT.lmgnew" "$OUT"

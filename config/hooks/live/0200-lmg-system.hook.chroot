@@ -58,6 +58,9 @@ systemctl mask power-profiles-daemon.service 2>/dev/null || true
 systemctl disable ModemManager.service avahi-daemon.service cups.service cups-browsed.service smartmontools.service 2>/dev/null || true
 systemctl enable lmg-offline-update.service 2>/dev/null || true
 systemctl enable lmg-late.service 2>/dev/null || true
+# update-grub counts failed LMG OS starts (only in LMG's own menu entries); the stock script is kept as update-grub.real
+dpkg-divert --local --rename --add --divert /usr/sbin/update-grub.real /usr/sbin/update-grub >/dev/null 2>&1 || true
+install -m 755 /usr/lib/lmg/bin/lmg-update-grub /usr/sbin/update-grub
 systemctl enable lmg-boot-ok.service lmg-recovery-watchdog.service 2>/dev/null || true
 # the shutdown helper of unattended-upgrades keeps a Python process (~20 MB); the timers still install updates
 systemctl mask unattended-upgrades.service 2>/dev/null || true

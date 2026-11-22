@@ -1,7 +1,7 @@
 """LMG OS recovery image: a healthy copy of the system (the ISO's squashfs + kernel + initrd) kept on the installed disk in /lmg-recovery.
 The boot menu entry "LMG OS Repair Options" starts it as a live system; LMG Repair then replaces damaged system files with the files of this copy.
 Everything takes explicit roots so it can be tested on fake directory trees."""
-import glob, json, os, shutil, subprocess, time
+import glob, json, os, shutil, subprocess, sys, time
 
 DIR = "lmg-recovery"
 LIVE_DIRS = ("/run/live/medium/live", "/usr/lib/live/mount/medium/live", "/lib/live/mount/medium/live")
@@ -93,6 +93,24 @@ def store_from_live(root, version="", progress=None):
     if not d: return False, "this medium has no system image (online installer)"
     return store_image(d, root, version, progress)
 
+def inject_counter(cfg, uuid):
+    """grub.cfg text -> the same text where every menu entry that starts THIS system (linux line with root=UUID=<uuid>) first calls lmg_bump.
+    Entries of Windows, other Linux systems and of the repair environment are not touched."""
+    lines = cfg.split("\n"); out = []; i = 0; n = 0
+    while i < len(lines):
+        ln = lines[i]; st = ln.lstrip()
+        if st.startswith("menuentry ") and st.rstrip().endswith("{"):
+            ind = ln[:len(ln) - len(st)]; j = i + 1
+            while j < len(lines) and lines[j].rstrip() != ind + "}": j += 1
+            block = lines[i:j + 1]
+            text = "\n".join(block)
+            if j < len(lines) and ("root=UUID=%s" % uuid) in text and "lmg.recovery" not in text and "\tlinux" in text.replace("    ", "\t") and "lmg_bump" not in text:
+                out.append(ln); out.append(ind + "\tlmg_bump"); out += block[1:]; n += 1
+            else: out += block
+            i = j + 1; continue
+        out.append(ln); i += 1
+    return "\n".join(out), n
+
 def grubenv(root="/"): return os.path.join(root, "boot/grub/grubenv")
 
 def set_env(vals, root="/"):
@@ -105,3 +123,10 @@ def set_env(vals, root="/"):
 
 def reset_boot_counter(root="/"): return set_env({"lmg_try": "0", "lmg_safe": ""}, root)
 def request_safe_graphics(root="/"): return set_env({"lmg_safe": "1"}, root)
+
+if __name__ == "__main__" and len(sys.argv) == 4 and sys.argv[1] == "inject":
+    try:
+        path = sys.argv[2]; text = open(path).read(); new, n = inject_counter(text, sys.argv[3])
+        if n and new != text:
+            open(path + ".tmp", "w").write(new); os.replace(path + ".tmp", path)
+    except Exception as e: log("inject: %r" % (e,))

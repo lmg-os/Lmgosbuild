@@ -1,12 +1,17 @@
 #!/bin/sh
-# LMG OS: if the system did not reach the desktop on two starts in a row, the next start opens "LMG OS Repair Options" by itself.
-# (lmg-boot-ok.service sets lmg_try back to 0 once the desktop or login screen is really up.)
-# Computers that also have another operating system get no counter: a Windows start must not look like a failed LMG OS start.
-if command -v os-prober >/dev/null 2>&1 && [ -n "$(os-prober 2>/dev/null)" ]; then
-  echo "# LMG OS: other systems found, no automatic repair counter"
-  exit 0
-fi
+# LMG OS: if LMG OS did not reach the desktop on two starts in a row, the next menu opens "LMG OS Repair Options" by itself.
+# The counter goes up only INSIDE the menu entries of LMG OS itself (lmg-update-grub adds the call lmg_bump to them), so starting
+# Windows or another system from this menu never counts. lmg-boot-ok.service sets it back to 0 when the desktop is really up.
 cat <<'CFG'
+function lmg_bump {
+  load_env lmg_try
+  if [ "${lmg_try}" = "1" ]; then
+    set lmg_try=2
+  else
+    set lmg_try=1
+  fi
+  save_env lmg_try
+}
 load_env lmg_try lmg_safe
 if [ "${lmg_safe}" = "1" ]; then
   set default="lmg-recovery-menu>lmg-recovery-safe"
@@ -19,13 +24,6 @@ elif [ "${lmg_try}" = "2" ]; then
   set timeout=8
   set timeout_style=menu
   set lmg_try=0
-  save_env lmg_try
-else
-  if [ "${lmg_try}" = "1" ]; then
-    set lmg_try=2
-  else
-    set lmg_try=1
-  fi
   save_env lmg_try
 fi
 CFG

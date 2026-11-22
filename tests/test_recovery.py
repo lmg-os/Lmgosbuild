@@ -44,16 +44,52 @@ class Grub(unittest.TestCase):
     def test_scripts_are_valid_shell_and_executable(self):
         for n in ("41_lmg_failsafe", "42_lmg_recovery"):
             p = CIA + "/etc/grub.d/" + n; self.assertEqual(subprocess.run(["sh", "-n", p]).returncode, 0, n)
-        for n in ("lmg-boot-ok", "lmg-recovery-env", "lmg-shutdown-hold", "lmg-live-setup"): self.assertEqual(subprocess.run(["sh", "-n", LIB + "/bin/" + n]).returncode, 0, n)
+        for n in ("lmg-boot-ok", "lmg-recovery-env", "lmg-shutdown-hold", "lmg-live-setup", "lmg-update-grub"): self.assertEqual(subprocess.run(["sh", "-n", LIB + "/bin/" + n]).returncode, 0, n)
 
     def test_failsafe_menu_logic(self):
-        d = tempfile.mkdtemp(); open(d + "/os-prober", "w").write("#!/bin/sh\nexit 0\n"); os.chmod(d + "/os-prober", 0o755)
-        out = subprocess.run(["sh", CIA + "/etc/grub.d/41_lmg_failsafe"], capture_output=True, text=True, env=dict(os.environ, PATH=d + ":/usr/bin:/bin")).stdout
-        for k in ("load_env lmg_try lmg_safe", 'lmg-recovery-menu>lmg-recovery"', "lmg-recovery-safe", "save_env lmg_try", 'set lmg_try=0'): self.assertIn(k, out)
+        out = subprocess.run(["sh", CIA + "/etc/grub.d/41_lmg_failsafe"], capture_output=True, text=True).stdout
+        for k in ("function lmg_bump", "load_env lmg_try lmg_safe", 'lmg-recovery-menu>lmg-recovery"', "lmg-recovery-safe", "save_env lmg_try", 'set lmg_try=0'): self.assertIn(k, out)
         self.assertEqual(out.count("{"), out.count("}"))
-        open(d + "/os-prober", "w").write("#!/bin/sh\necho /dev/sda1@windows\n")          # another system on the computer: no counter
-        out = subprocess.run(["sh", CIA + "/etc/grub.d/41_lmg_failsafe"], capture_output=True, text=True, env=dict(os.environ, PATH=d + ":/usr/bin:/bin")).stdout
-        self.assertNotIn("save_env", out)
+        self.assertNotIn("os-prober", open(CIA + "/etc/grub.d/41_lmg_failsafe").read().replace("# ", "").split("cat <<")[1])
+
+    def test_counter_only_in_lmg_entries(self):
+        U = "1111-2222"
+        cfg = """set timeout=5
+menuentry 'LMG OS' --class gnu-linux --id gnulinux-simple {
+\tload_video
+\tlinux /boot/vmlinuz-6.12 root=UUID=%s ro quiet splash
+\tinitrd /boot/initrd.img-6.12
+}
+submenu 'Advanced options for LMG OS' --id gnulinux-advanced {
+\tmenuentry 'LMG OS, with Linux 6.12' --id adv1 {
+\t\tlinux /boot/vmlinuz-6.12 root=UUID=%s ro
+\t}
+}
+menuentry 'Windows Boot Manager (on /dev/sda1)' --class windows --id osprober-efi {
+\tchainloader /EFI/Microsoft/Boot/bootmgfw.efi
+}
+menuentry 'Windows 7 (loader)' --id w7 {
+\tntldr /bootmgr
+}
+menuentry 'Debian (on /dev/sdb2)' --id other {
+\tlinux /boot/vmlinuz root=UUID=9999-0000 ro
+}
+submenu "LMG OS Repair Options" --id lmg-recovery-menu {
+\tmenuentry "Repair" --id lmg-recovery {
+\t\tlinux /lmg-recovery/vmlinuz boot=live lmg.recovery=1 lmg.root=UUID=%s
+\t}
+}
+""" % (U, U, U)
+        new, n = RC.inject_counter(cfg, U)
+        self.assertEqual(n, 2); self.assertEqual(new.count("lmg_bump"), 2)
+        self.assertEqual(RC.inject_counter(new, U)[1], 0)                       # running it again changes nothing
+        for title in ("Windows Boot Manager", "Windows 7", "Debian (on /dev/sdb2)", "LMG OS Repair Options"):
+            i = new.index(title); blk = new[i:new.index("\n}", i)]; self.assertNotIn("lmg_bump", blk, title)
+        self.assertIn("\tlmg_bump\n\tload_video", new)
+        self.assertEqual(new.count("{"), new.count("}"))
+        # via the command line tool
+        f = tempfile.mkdtemp() + "/grub.cfg"; open(f, "w").write(cfg)
+        subprocess.run([sys.executable, LIB + "/recovery_lib.py", "inject", f, U]); self.assertEqual(open(f).read().count("lmg_bump"), 2)
 
     def test_entry_name_and_iso_menus(self):
         t = open(CIA + "/etc/grub.d/42_lmg_recovery").read(); self.assertIn('submenu "LMG OS Repair Options"', t); self.assertIn("lmg.root=UUID=", t); self.assertIn("live-media-path", t)
