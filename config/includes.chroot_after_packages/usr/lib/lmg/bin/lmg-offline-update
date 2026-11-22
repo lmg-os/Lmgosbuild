@@ -272,8 +272,8 @@ def do_upgrade():
     try:
         def part(lo, hi):
             return lambda p, text: ui.state.__setitem__("pct", lo + (hi - lo) * max(0, min(100, p)) / 100.0)
-        if G.free_bytes("/") < 2 * 2**30:
-            raise RuntimeError("Not enough free space on the system disk (about 2048 MB are needed).")
+        if G.free_bytes("/") < G.MIN_FREE:
+            raise RuntimeError("Not enough free space on the system disk: at least %d MB must be free, %d MB are." % (G.MIN_FREE // 2**20, G.free_bytes("/") // 2**20))
         src, mounts = G.mount_image()
         try:                      # FIRST: a healthy bootable copy of the new image on the disk, so a failed upgrade can be repaired from it
             import recovery_lib as RC

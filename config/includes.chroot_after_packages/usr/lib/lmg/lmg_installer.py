@@ -148,7 +148,7 @@ def run_upgrade(dev, progress):
         progress(1, "Opening the installed system")
         mounted = mount_target(dev)
         old_ver = G.current_version(TARGET)
-        need = 3 * 2**30            # the new system replaces files one by one: room for the biggest changes plus the new kernel files
+        need = G.MIN_FREE            # the new system replaces files one by one: room for the biggest changes plus the new kernel files
         if G.free_bytes(TARGET) < need:
             return False, "Not enough free space on the installed system: about %d MB are needed, %d MB are free." % (need // 2**20, G.free_bytes(TARGET) // 2**20)
         scr.start()

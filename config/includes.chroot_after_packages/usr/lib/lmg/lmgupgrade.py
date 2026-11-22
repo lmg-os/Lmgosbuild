@@ -142,6 +142,8 @@ def check(current=None, fetch=None):
     return info
 
 
+MIN_FREE = 5 * 2**30     # an upgrade needs at least 5 GB free (new files, the repair copy, safety margin)
+
 def free_bytes(path):
     try:
         os.makedirs(path, exist_ok=True)
@@ -188,7 +190,7 @@ def download(info=None, progress=None):
         return False, "No newer version is available."
     progress = progress or (lambda pct, text: None)
     total = info["size"] or sum(f["size"] for f in info["files"])
-    need = int(total * 2.1)           # the joined file (parts are removed) + room for the sync afterwards
+    need = max(int(total * 2.1), total + MIN_FREE)   # the joined file (parts are removed) + room for the sync, and at least MIN_FREE left after the download
     if free_bytes(UP) < need and not os.path.exists(ISO_PATH):
         return False, "Not enough free space for the upgrade: about %d MB are needed." % (need // 2**20)
     os.makedirs(UP, exist_ok=True)

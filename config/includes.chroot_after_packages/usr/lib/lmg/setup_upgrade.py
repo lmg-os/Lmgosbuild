@@ -137,7 +137,7 @@ def upgrade(cfg, progress):
         mounted = mount_target(dev)
         old_ver = G.current_version(TARGET)
         if not G.is_lmg_root(TARGET): return False, "This is not an LMG OS."
-        need = 5 * 2 ** 30      # 3 GB for the files + about 2 GB for the repair copy
+        need = G.MIN_FREE      # 3 GB for the files + about 2 GB for the repair copy
         if G.free_bytes(TARGET) < need:
             return False, "Not enough free space on the installed system: about %d MB are needed, %d MB are free." % (need // 2 ** 20, G.free_bytes(TARGET) // 2 ** 20)
         try:                      # FIRST: the healthy bootable copy of the new image goes onto the disk (renewed with every upgrade)
