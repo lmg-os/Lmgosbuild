@@ -130,3 +130,20 @@ if __name__ == "__main__" and len(sys.argv) == 4 and sys.argv[1] == "inject":
         if n and new != text:
             open(path + ".tmp", "w").write(new); os.replace(path + ".tmp", path)
     except Exception as e: log("inject: %r" % (e,))
+
+def store_from_mounted_upgrade(base="/run/lmg/newos", root="/"):
+    """During an LMG Upgrade started by an OLDER version (which cannot make the repair copy itself): that old program runs update-grub from the
+    already-replaced files, so this new code gets a chance while the new image is still mounted. Stores the copy once; returns True when stored."""
+    live = os.path.join(base, "iso", "live")
+    if not image_files(live) or status(root).get("present"): return False
+    ver = ""
+    try:
+        import lmgupgrade; ver = lmgupgrade.current_version(os.path.join(base, "root")) or ""
+    except Exception: pass
+    ok, msg = store_image(live, root, ver)
+    log("recovery image during upgrade by older version: %s %s" % (ok, msg))
+    return ok
+
+if __name__ == "__main__" and len(sys.argv) == 2 and sys.argv[1] == "store-mounted-upgrade":
+    try: store_from_mounted_upgrade()
+    except Exception as e: log("store-mounted-upgrade: %r" % (e,))

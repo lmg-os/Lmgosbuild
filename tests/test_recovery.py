@@ -8,6 +8,18 @@ sys.path.insert(0, LIB); os.environ.setdefault("LMG_LOG", tempfile.mkdtemp() + "
 import recovery_lib as RC, backup_lib as B
 
 
+class OlderUpgrade(unittest.TestCase):
+    def test_copy_made_while_old_upgrade_runs(self):
+        T = tempfile.mkdtemp(); base = T + "/newos"; live = base + "/iso/live"; os.makedirs(live); root = T + "/root"; os.makedirs(root)
+        open(live + "/filesystem.squashfs", "wb").write(b"S" * 3000); open(live + "/vmlinuz-6.12", "wb").write(b"K" * 100); open(live + "/initrd.img-6.12", "wb").write(b"I" * 50)
+        self.assertTrue(RC.store_from_mounted_upgrade(base, root)); self.assertTrue(RC.status(root)["present"])
+        self.assertFalse(RC.store_from_mounted_upgrade(base, root))          # already there: nothing to do
+        self.assertFalse(RC.store_from_mounted_upgrade(T + "/none", root))   # no upgrade running
+    def test_wrapper_runs_it_once(self):
+        s = open(CIA + "/usr/lib/lmg/bin/lmg-update-grub").read()
+        self.assertIn("LMG_STORING", s); self.assertLess(s.index("store-mounted-upgrade"), s.index("grub-mkconfig"))
+
+
 class Image(unittest.TestCase):
     def setUp(self):
         self.T = tempfile.mkdtemp(); self.live = self.T + "/live"; os.makedirs(self.live)
