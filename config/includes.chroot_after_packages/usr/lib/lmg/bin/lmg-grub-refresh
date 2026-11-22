@@ -1,0 +1,7 @@
+#!/bin/sh
+# Once, on the first start after an upgrade to LMG OS 2: rebuild the boot menu so that it gets the start counter and
+# "LMG OS Repair Options" (when a repair copy exists). Systems that were upgraded from 1.x did not get them from the old upgrader.
+mkdir -p /var/lib/lmg
+command -v update-grub >/dev/null 2>&1 && update-grub >/var/lib/lmg/grub-refresh.log 2>&1
+touch /var/lib/lmg/grub-v2
+exit 0

@@ -1,0 +1,21 @@
+{
+ "_comment": "Settings per game, found by the name of the .exe (lower case). Layers: base < tier < game < the user's own file ~/.config/lmg/games/<exe>.json. Only well-known, harmless settings go here.",
+ "tiers": {
+  "ultralow": {"env": {"DXVK_CONFIG": "d3d9.samplerAnisotropy = 0;d3d9.maxFrameLatency = 1;dxgi.maxDeviceMemory = 1024", "WINE_FULLSCREEN_FSR": "0", "mesa_glthread": "true"}, "suspend_compositor": true, "scale": 0.75, "background": "pause", "cpu_boost": true, "gpu_boost": true},
+  "low":      {"env": {"DXVK_CONFIG": "d3d9.maxFrameLatency = 1"}, "suspend_compositor": true, "scale": 1.0, "background": "pause", "cpu_boost": true, "gpu_boost": true},
+  "mid":      {"env": {}, "suspend_compositor": true, "scale": 1.0, "background": "none", "cpu_boost": true, "gpu_boost": false},
+  "high":     {"env": {}, "suspend_compositor": false, "scale": 1.0, "background": "none", "cpu_boost": false, "gpu_boost": false}
+ },
+ "games": {
+  "farcry2.exe":   {"name": "Far Cry 2", "api": "d3d9", "env": {"DXVK_CONFIG": "d3d9.maxFrameLatency = 1;d3d9.evictManagedOnUnlock = True"}},
+  "fallout3.exe":  {"name": "Fallout 3", "api": "d3d9", "laa": true, "env": {"DXVK_CONFIG": "d3d9.evictManagedOnUnlock = True"}},
+  "falloutnv.exe": {"name": "Fallout: New Vegas", "api": "d3d9", "laa": true, "env": {"DXVK_CONFIG": "d3d9.evictManagedOnUnlock = True"}},
+  "tesv.exe":      {"name": "Skyrim", "api": "d3d9", "laa": true},
+  "gta_sa.exe":    {"name": "GTA San Andreas", "api": "d3d9", "env": {"DXVK_CONFIG": "d3d9.maxFrameLatency = 1"}},
+  "gta4.exe":      {"name": "GTA IV", "api": "d3d9", "laa": true},
+  "hl2.exe":       {"name": "Half-Life 2", "api": "d3d9"},
+  "nfs.exe":       {"name": "Need for Speed", "api": "d3d9"},
+  "witcher3.exe":  {"name": "The Witcher 3", "api": "d3d11"},
+  "gta5.exe":      {"name": "GTA V", "api": "d3d11"}
+ }
+}

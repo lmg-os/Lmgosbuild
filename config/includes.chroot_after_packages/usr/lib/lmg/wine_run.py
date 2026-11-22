@@ -100,6 +100,37 @@ def ensure_dxvk():
     except Exception as e:
         open(LOG, "a").write("dxvk setup: %r\n" % (e,))
 
+def ensure_vkd3d():
+    """Direct3D 12 games need vkd3d-proton; installed once into the Wine folder."""
+    mark = PREFIX + "/.lmg-vkd3d"
+    try:
+        if os.path.exists(mark) or not vulkan_gpu() or not shutil.which("winetricks"): return
+        note("Setting up Direct3D 12 for this game (first time, internet may be needed)...")
+        if run(["winetricks", "-q", "vkd3d"], timeout=900) == 0: open(mark, "w").write("ok\n")
+        else: open(mark, "w").write("gave up\n")
+    except Exception as e: open(LOG, "a").write("vkd3d: %r\n" % (e,))
+
+def game_start(plan):
+    """While the game runs: no compositor effects, background programs paused, the machine's performance mode on. Returns the function that undoes it."""
+    undone = []
+    def sh(*a): return subprocess.run(list(a), capture_output=True, text=True).returncode
+    if plan["suspend_compositor"] and sh("pgrep", "-x", "picom") == 0:
+        sh("pkill", "-x", "picom"); undone.append(lambda: subprocess.Popen(["picom", "-b"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+    if plan["background"] == "pause":
+        stopped = []
+        for name in ("tumbler", "tumblerd", "xfce4-notifyd", "evolution-data-server", "trackerd", "tracker-miner-fs-3", "baloo_file"):
+            r = subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", name], capture_output=True, text=True)
+            for pid in r.stdout.split(): sh("kill", "-STOP", pid); stopped.append(pid)
+        if stopped: undone.append(lambda: [sh("kill", "-CONT", p) for p in stopped])
+    if plan["cpu_boost"] or plan["gpu_boost"]:
+        if sh("pkexec", "/usr/lib/lmg/bin/lmg-helper", "game-boost", "cpu" if plan["cpu_boost"] else "-", "gpu" if plan["gpu_boost"] else "-") == 0:
+            undone.append(lambda: sh("pkexec", "/usr/lib/lmg/bin/lmg-helper", "game-unboost"))
+    def undo():
+        for f in reversed(undone):
+            try: f()
+            except Exception: pass
+    return undo
+
 def main():
     if len(sys.argv) < 2: return 1
     path = os.path.abspath(sys.argv[1]); low = path.lower()
@@ -124,7 +155,23 @@ def main():
         force = {"1": True, "0": False}.get(os.environ.get("LMG_FPS"))
         env = dict(env, **lmg_hud.env(force))
     except Exception as e: open(LOG, "a").write("hud: %r\n" % (e,))
-    rc = run(cmd, env)
+    plan = None
+    try:
+        import game_hw, game_profiles
+        hw = game_hw.detect()
+        plan = game_profiles.plan(path, hw, game_profiles.head_bytes(path) if low.endswith(".exe") else b"", screen=game_hw.screen_size(),
+                                  have_gamescope=bool(shutil.which("gamescope")))
+        if low.endswith(".exe"):
+            env = dict(env, **{k: v for k, v in plan["env"].items() if k not in env or k in ("DXVK_CONFIG",)})
+            if plan["api"] == "d3d12": ensure_vkd3d()
+            if plan["gamescope"]: cmd = plan["gamescope"] + ["wine", "start", "/wait", "/unix", path]
+            elif plan["suspend_compositor"] or plan["background"] != "none": cmd = ["wine", "start", "/wait", "/unix", path]
+            open(LOG, "a").write("game plan: %s tier=%s api=%s scale=%s\n" % (plan["name"], plan["tier"], plan["api"], plan["scale"]))
+    except Exception as e: open(LOG, "a").write("game plan: %r\n" % (e,)); plan = None
+    undo = game_start(plan) if plan and low.endswith(".exe") else None
+    try: rc = run(cmd, env)
+    finally:
+        if undo: undo()
     if rc != 0: note("The Windows program reported an error. Details: ~/.cache/lmg/wine.log")
     return rc
 if __name__ == "__main__":

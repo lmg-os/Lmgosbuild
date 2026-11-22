@@ -236,6 +236,7 @@ myspell-fa
 python3-apt
 gamemode
 mangohud
+vulkan-tools
 
 # ===== LMG Connector (phone remote control): screen capture, input, certificate =====
 ffmpeg

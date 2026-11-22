@@ -12,6 +12,8 @@ for p in libgl1-mesa-dri:i386 libgl1:i386 libglx-mesa0:i386 libegl1:i386 libpuls
          libglu1-mesa:i386 libxcomposite1:i386 libxrandr2:i386 libxi6:i386 libxcursor1:i386 libxinerama1:i386 libusb-1.0-0:i386; do
   apt-get install -y --no-install-recommends "$p" || echo "lmg: optional package $p skipped"
 done
+# game upscaling window (lower resolution + FSR for weak graphics); optional, the games work without it
+apt-get install -y --no-install-recommends gamescope || echo "lmg: optional package gamescope skipped"
 # adding i386 after the amd64 Wine libraries leaves bare + qualified trigger entries: dpkg would refuse to run later
 [ -x /usr/lib/lmg/bin/lmg-dpkg-triggerfix ] && /usr/lib/lmg/bin/lmg-dpkg-triggerfix || true
 exit 0

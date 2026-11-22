@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=LMG Repair Copy
+Exec=/usr/bin/python3 /usr/lib/lmg/recovery_offer.py
+X-GNOME-Autostart-Delay=90
+NoDisplay=true
+Terminal=false
