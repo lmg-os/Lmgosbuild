@@ -580,6 +580,19 @@ class Installer:
         if not os.path.exists(TARGET + "/boot/grub/grub.cfg"):
             raise InstallError("the boot menu was not created")
 
+    def store_recovery(self):
+        """Keep a healthy copy of the system on the new disk: the boot menu entry "LMG OS Repair Options" starts from it (not in the online installer)."""
+        try:
+            import recovery_lib as RC, lmgupgrade as LG
+            last = [-1]
+            def prog(p, t):
+                v = 95 + int(p * 0.02)
+                if v != last[0]: last[0] = v; self.progress(v, "finish", "")
+            ok, msg = RC.store_from_live(TARGET, LG.current_version("/") or "", prog)
+            log("recovery image: %s %s" % (ok, msg))
+        except Exception as e:
+            log("recovery image failed: %r" % (e,))
+
     # ---------------- all of it
     def cleanup(self):
         try: self.binds(False)
@@ -607,6 +620,7 @@ class Installer:
                 self.step(10, "copy", ""); self.copy_system(10, 78)
             self.step(79, "configure", ""); self.binds(True); self.configure()
             self.boot()
+            self.step(95, "finish", ""); self.store_recovery()
             self.step(97, "finish", "")
             try: shutil.copy(LOG, TARGET + "/var/log/lmg-install.log")
             except Exception: pass

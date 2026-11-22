@@ -233,7 +233,7 @@ def download(info=None, progress=None):
 # Paths (relative, no leading slash) that the upgrade never writes or deletes. Prefix match on path components.
 KEEP_PREFIX = (
     "home", "root", "proc", "sys", "dev", "run", "tmp", "mnt", "media", "lost+found", "srv",
-    "boot/grub", "boot/efi", "swapfile", "swap.img",
+    "boot/grub", "boot/efi", "swapfile", "swap.img", "lmg-recovery",
     "var/lib/lmg", "var/lib/AccountsService", "var/lib/NetworkManager", "var/lib/bluetooth", "var/lib/systemd",
     "var/lib/flatpak", "var/lib/docker", "var/lib/libvirt", "var/lib/lightdm", "var/lib/upower", "var/lib/dpkg/status",
     "var/lib/dpkg/status-old", "var/lib/dpkg/available", "var/lib/dpkg/lock", "var/lib/dpkg/lock-frontend", "var/lib/dpkg/updates",
@@ -353,7 +353,13 @@ def _copy_xattrs(src, dst, follow=False):
         pass
 
 
+VERIFY = False      # repair mode: compare file contents, not only size and time (a damaged file can keep both)
+
 def _same_file(s, d, sst, dst):
+    if VERIFY and stat.S_ISREG(sst.st_mode) and stat.S_ISREG(dst.st_mode):
+        if sst.st_size != dst.st_size: return False
+        import filecmp
+        return filecmp.cmp(s, d, shallow=False)
     if not (stat.S_ISREG(sst.st_mode) and stat.S_ISREG(dst.st_mode) and sst.st_size == dst.st_size and int(sst.st_mtime) == int(dst.st_mtime)):
         return False
     if sst.st_size < (4 << 20):       # same size and time (reproducible builds): small files are compared byte for byte

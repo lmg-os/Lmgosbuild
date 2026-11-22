@@ -1,0 +1,5 @@
+#!/bin/sh
+# Autostart in the recovery environment / "Repair" boot entry of the USB stick: open LMG Repair by itself.
+grep -qE "lmg\.recovery|lmg\.repair" /proc/cmdline || exit 0
+grep -qw "lmg.safe" /proc/cmdline && exec lmg-repair --light
+exec lmg-repair

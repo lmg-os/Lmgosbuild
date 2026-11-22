@@ -100,6 +100,16 @@ class Sync(unittest.TestCase):
         self.assertNotIn("live-boot", st); self.assertNotIn("calamares", st)
         self.assertEqual(res["kept_user"], ["htop2"]); self.assertTrue(os.path.exists(self.T + "/bk/dpkg-status.old"))
 
+    def test_repair_finds_damaged_file_with_right_size_and_time(self):
+        import repair_lib as R
+        big = 5 * 2**20
+        put(self.new, "usr/lib/big.bin", "A" * big, mtime=1_700_000_000); put(self.old, "usr/lib/big.bin", "B" * big, mtime=1_700_000_000)
+        G.upgrade_tree(self.new, self.old)
+        self.assertEqual(self.rd("usr/lib/big.bin")[:3], "BBB")          # an upgrade trusts size + time (fast)
+        R.repair_files(self.new, self.old, verify=True)
+        self.assertEqual(self.rd("usr/lib/big.bin")[:3], "AAA")          # a repair compares the contents
+        self.assertFalse(G.VERIFY); self.assertEqual(self.rd("home/ali/doc.txt"), "MY DATA"); self.assertEqual(self.rd("etc/passwd"), "ali:x:1000\n")
+
     def test_rerun_is_safe(self):
         G.upgrade_tree(self.new, self.old); a = self.rd("var/lib/dpkg/status")
         G.upgrade_tree(self.new, self.old)

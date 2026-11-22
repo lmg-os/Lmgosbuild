@@ -1,0 +1,11 @@
+#!/bin/sh
+# Runs after every normal start: when the graphics really came up (login screen or desktop), the start counts as good.
+for i in $(seq 1 90); do
+  if pgrep -x Xorg >/dev/null 2>&1 || pgrep -x Xwayland >/dev/null 2>&1; then
+    if pgrep -f "lightdm-gtk-greeter|xfce4-session" >/dev/null 2>&1; then
+      exec /usr/lib/lmg/bin/lmg-recovery-env set lmg_try=0
+    fi
+  fi
+  sleep 2
+done
+exit 0

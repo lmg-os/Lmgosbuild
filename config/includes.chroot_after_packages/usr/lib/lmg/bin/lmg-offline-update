@@ -279,6 +279,12 @@ def do_upgrade():
         if not G.boot_files("/", part(80, 93)):
             raise RuntimeError("No kernel was found after the upgrade.")
         G.finish_packages("/")
+        try:                      # renew the healthy copy used by "LMG OS Repair Options" from the new image
+            import recovery_lib as RC
+            ok, msg = RC.store_image(os.path.join(mounts[0], "live"), "/", to, part(93, 97))
+            U.log("recovery image: %s %s" % (ok, msg))
+        except Exception as e:
+            U.log("recovery image failed: %r" % (e,))
         ui.state["pct"] = 97
         G.umount_all(mounts); mounts = []
         try:

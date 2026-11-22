@@ -133,7 +133,7 @@ const T={en:{
  h_check:"Welcome to LMG OS",d_check:"We look at your computer first. Nothing is changed until the last step, and everything needed is already on this USB drive.",
  ram:"Memory",cpu:"Processor",boot:"Start mode",uefi:"UEFI",bios:"BIOS (legacy)",none:"not found",lowram:"This computer has little memory. LMG OS will work, and Light mode (next steps) helps.",
  h_disk:"How do you want to install LMG OS?",d_disk:"Pick one. Nothing is written before the Review page.",nodisk:"No disk of at least 8 GB was found.",
- m_upgrade:"Upgrade",m_upgrade_d:"Update the LMG OS already on this computer. Your files, accounts and programs stay.",
+ m_repair:"Repair",m_repair_d:"LMG OS does not start? Replace damaged system files with healthy ones, restore a backup or open a terminal. Your files stay.",m_upgrade:"Upgrade",m_upgrade_d:"Update the LMG OS already on this computer. Your files, accounts and programs stay.",
  m_erase:"Erase disk and install",m_erase_d:"Simple and clean. The whole disk is used by LMG OS.",
  m_alongside:"Install alongside",m_alongside_d:"Keep Windows or Linux and add LMG OS next to it. You choose the size. A boot menu lets you pick at start.",
  m_free:"Use free space",m_free_d:"Install into empty space on a disk without touching anything else.",
@@ -177,7 +177,7 @@ fa:{
  h_check:"به LMG OS خوش آمدید",d_check:"اول کامپیوتر شما را بررسی می‌کنیم. تا مرحله‌ی آخر هیچ چیز تغییر نمی‌کند و هر چیزی که لازم است روی همین فلش هست.",
  ram:"حافظه (RAM)",cpu:"پردازنده",boot:"حالت راه‌اندازی",uefi:"UEFI",bios:"BIOS (قدیمی)",none:"پیدا نشد",lowram:"حافظه‌ی این کامپیوتر کم است. LMG OS کار می‌کند و «حالت سبک» (مرحله‌های بعد) کمک می‌کند.",
  h_disk:"LMG OS را چطور نصب کنیم؟",d_disk:"یکی را انتخاب کنید. تا صفحه‌ی بررسی چیزی نوشته نمی‌شود.",nodisk:"دیسکی با حداقل ۸ گیگابایت پیدا نشد.",
- m_upgrade:"ارتقا",m_upgrade_d:"LMG OS که الان روی این کامپیوتر هست به‌روز می‌شود. فایل‌ها، حساب‌ها و برنامه‌های شما می‌مانند.",
+ m_repair:"ترمیم",m_repair_d:"LMG OS روشن نمی‌شود؟ فایل‌های خراب سیستم با فایل سالم عوض می‌شوند، بک‌آپ بازیابی می‌شود یا ترمینال باز می‌شود. فایل‌هایت می‌مانند.",m_upgrade:"ارتقا",m_upgrade_d:"LMG OS که الان روی این کامپیوتر هست به‌روز می‌شود. فایل‌ها، حساب‌ها و برنامه‌های شما می‌مانند.",
  m_erase:"پاک‌کردن دیسک و نصب",m_erase_d:"ساده و تمیز. کل دیسک برای LMG OS می‌شود.",
  m_alongside:"نصب کنار سیستم دیگر",m_alongside_d:"ویندوز یا لینوکس می‌ماند و LMG OS کنارش نصب می‌شود. اندازه را خودتان تعیین می‌کنید. هنگام روشن‌شدن منوی انتخاب می‌آید.",
  m_free:"استفاده از فضای خالی",m_free_d:"روی فضای خالی دیسک نصب می‌شود و به چیز دیگری دست نمی‌زند.",
@@ -296,7 +296,9 @@ function meter(){const m=document.getElementById("meter");if(!m)return;const p=S
 /* ---------- the install type page ---------- */
 function renderModes(){const m=document.getElementById("modes");if(!m)return;
   m.innerHTML=MODES().filter(x=>x[2]).map(x=>'<button class="mode'+(S.mode===x[0]?' sel':'')+'" data-m="'+x[0]+'"><b>'+x[1]+' '+t("m_"+x[0])+'</b><small>'+t("m_"+x[0]+"_d")+'</small></button>').join("");
-  m.querySelectorAll(".mode").forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;S.ok=false;S.newForm=null;if(S.mode!=="upgrade"&&!S.disk&&DISKS.length===1)pickDisk(DISKS[0].dev);renderModes();renderBody();nav();});}
+  m.insertAdjacentHTML("beforeend",'<button class="mode" id="repairmode"><b>🩺 '+t("m_repair")+'</b><small>'+t("m_repair_d")+'</small></button>');
+  document.getElementById("repairmode").onclick=()=>api("/api/repair",{});
+  m.querySelectorAll(".mode:not(#repairmode)").forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;S.ok=false;S.newForm=null;if(S.mode!=="upgrade"&&!S.disk&&DISKS.length===1)pickDisk(DISKS[0].dev);renderModes();renderBody();nav();});}
 function diskCards(){return '<div class="disks">'+DISKS.map(x=>'<button class="disk'+(S.disk===x.dev?' sel':'')+'" data-d="'+x.dev+'"><span class="ic">'+(x.removable?"🔌":x.ssd?"⚡":"💽")+'</span><span class="t"><b>'+esc(x.model)+' · '+fmt(x.size)+'</b><small>'+x.dev+(x.tran?" · "+x.tran:"")+'</small><br>'+x.found.map(f=>'<span class="tag">'+f+'</span>').join("")+'</span></button>').join("")+'</div>'}
 async function pickDisk(dev){S.disk=dev;S.L=null;S.shrink="";S.free=-1;S.plan={del:[],use:{},create:[]};S.newForm=null;renderBody();nav();
   if(S.mode!=="erase"){const my=++seq;const L=await api("/api/layout?disk="+encodeURIComponent(dev));if(my!==seq)return;S.L=L.error?null:L;

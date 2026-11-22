@@ -14,6 +14,9 @@ rm -f "$H"/Desktop/calamares-install-debian.desktop "$H"/Desktop/calamares*.desk
 cp /usr/share/lmg/live/lmg-install.desktop /usr/share/applications/lmg-install.desktop
 cp /usr/share/lmg/live/lmg-install.desktop "$H/Desktop/Install-LMG-OS.desktop"
 chmod +x "$H/Desktop/Install-LMG-OS.desktop"
+cp /usr/share/lmg/live/lmg-repair.desktop /usr/share/applications/lmg-repair.desktop
+cp /usr/share/lmg/live/lmg-repair.desktop "$H/Desktop/Repair-LMG-OS.desktop"
+chmod +x "$H/Desktop/Repair-LMG-OS.desktop"
 mkdir -p "$H/.config/autostart"
 if grep -qw lmg-installer /proc/cmdline || [ "$(cat /etc/lmg-variant 2>/dev/null)" = lite ]; then
   # compact edition: there is NO live desktop. The session is the installer and nothing else; no way to switch to a console.
@@ -26,7 +29,8 @@ if grep -qw lmg-installer /proc/cmdline || [ "$(cat /etc/lmg-variant 2>/dev/null
   chown -R "$U:$U" "$H" 2>/dev/null || true
   exit 0
 else
-  printf '[Desktop Entry]\nType=Application\nName=LMG Welcome\nExec=lmg-control-panel welcome\nX-GNOME-Autostart-Delay=4\n' > "$H/.config/autostart/lmg-welcome.desktop"
+  # in the recovery environment / the USB "Repair" entry LMG Repair opens by itself instead of the welcome screen
+  grep -qE "lmg\.recovery|lmg\.repair" /proc/cmdline || printf '[Desktop Entry]\nType=Application\nName=LMG Welcome\nExec=lmg-control-panel welcome\nX-GNOME-Autostart-Delay=4\n' > "$H/.config/autostart/lmg-welcome.desktop"
 fi
 chown -R "$U:$U" "$H/Desktop" "$H/.config/autostart"
 # no password prompts for the live user's admin actions

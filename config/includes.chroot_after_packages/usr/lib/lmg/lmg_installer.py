@@ -152,11 +152,17 @@ def run_upgrade(dev, progress):
         if G.free_bytes(TARGET) < need:
             return False, "Not enough free space on the installed system: about %d MB are needed, %d MB are free." % (need // 2**20, G.free_bytes(TARGET) // 2**20)
         scr.start()
-        G.upgrade_tree(src, TARGET, lambda p, t: prog(2 + p * 0.75, t), backup_dir=TARGET + "/var/lib/lmg/upgrade-backup")
-        prog(78, "Boot files")
-        if not G.boot_files(TARGET, lambda p, t: prog(78 + p * 0.19, t)):
+        G.upgrade_tree(src, TARGET, lambda p, t: prog(2 + p * 0.6, t), backup_dir=TARGET + "/var/lib/lmg/upgrade-backup")
+        prog(62, "Boot files")
+        if not G.boot_files(TARGET, lambda p, t: prog(62 + p * 0.15, t)):
             scr.scene("error"); time.sleep(5)
             return False, "No kernel was found after the upgrade."
+        try:                  # renew the healthy copy used by "LMG OS Repair Options"
+            import recovery_lib as RC
+            ok, msg = RC.store_from_live(TARGET, new_ver or "", lambda p, t: prog(77 + p * 0.2, "Repair copy"))
+            G.log("recovery image: %s %s" % (ok, msg))
+        except Exception as e:
+            G.log("recovery image failed: %r" % (e,))
         prog(100, "")
         t0 = time.monotonic(); scr.scene("optimize")
         G.optimize(TARGET)                       # caches, TRIM on SSD / defragmentation on a hard disk

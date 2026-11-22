@@ -785,6 +785,47 @@ def cmd_grub_style():
     write("/etc/default/grub.d/zz-lmg-colors.cfg", '# written by LMG Customize\nGRUB_DISTRIBUTOR="LMG OS"\nGRUB_COLOR_NORMAL="%s"\nGRUB_COLOR_HIGHLIGHT="%s"\n' % (n, h))
     return sh(["update-grub"]).returncode
 
+# ---------------- v2: recovery image and LMG OS Repair Options ----------------
+def _rc():
+    sys.path.insert(0, "/usr/lib/lmg")
+    import recovery_lib
+    return recovery_lib
+
+def cmd_recovery_refresh():
+    """Renew the healthy copy of the system in /lmg-recovery from the newest release (downloads it when needed). Prints 'PCT n text', ends with OK / FAIL."""
+    if _live(): print("FAIL This only works on an installed system."); return 3
+    G, RC = _up(), _rc()
+    def prog(pct, text): print("PCT %d %s" % (int(pct), text), flush=True)
+    keep = G.read_json(G.INFO, {}) or {}
+    try:
+        info = G.check(current="0.0")               # the newest release, whatever the installed version is
+        G.write_json(G.INFO, keep)                  # LMG Upgrade's own check result stays as it was
+        if not info.get("available"): print("FAIL No release was found. Check the internet connection."); return 1
+        ok, msg = G.download(info, lambda p, t: prog(p * 0.6, t))
+        if not ok: print("FAIL " + msg); return 1
+        src, mounts = G.mount_image()
+        try:
+            ok, msg = RC.store_image(os.path.join(mounts[0], "live"), "/", info["version"], lambda p, t: prog(60 + p * 0.4, "Saving the repair copy"))
+        finally:
+            G.umount_all(mounts)
+        if not keep.get("available"):               # no upgrade is waiting for this file: free the space
+            for n in os.listdir(G.UP):
+                try: os.remove(os.path.join(G.UP, n))
+                except OSError: pass
+        print("OK" if ok else "FAIL " + msg, flush=True)
+        return 0 if ok else 1
+    except Exception as e:
+        print("FAIL %s" % (e,)); return 1
+
+def cmd_repair_reboot():
+    """Restart straight into LMG OS Repair Options (the boot menu picks the recovery entry once)."""
+    if _live(): return 3
+    RC = _rc()
+    if not RC.status("/")["present"]:
+        print("There is no repair copy yet."); return 3
+    if not RC.set_env({"lmg_try": "2"}): print("The boot menu could not be prepared."); return 1
+    return sh(["systemctl", "reboot"]).returncode
+
 CMDS = {
     "update": cmd_update, "clean-apt": cmd_clean_apt, "clean-journal": cmd_clean_journal,
     "autoremove": cmd_autoremove, "drop-caches": cmd_drop_caches, "smart": cmd_smart,
@@ -795,7 +836,7 @@ CMDS = {
     "rollback-apply": cmd_rollback_apply, "wine32": cmd_wine32, "usb-repair": cmd_usb_repair, "usb-rescan": cmd_usb_rescan, "usb-trust": cmd_usb_trust, "usb-config": cmd_usb_config, "autologin": cmd_autologin, "fix-home": cmd_fix_home, "fastboot-on": cmd_fastboot_on, "fastboot-off": cmd_fastboot_off,
     "upgrade-check": cmd_upgrade_check, "upgrade-download": cmd_upgrade_download, "upgrade-apply": cmd_upgrade_apply, "locale-set": cmd_locale_set, "pkg-update": cmd_pkg_update, "pkg-install": cmd_pkg_install, "pkg-remove": cmd_pkg_remove, "pkg-plan": cmd_pkg_plan,
     "persist-create": cmd_persist_create, "persist-remove": cmd_persist_remove, "usb-write": cmd_usb_write, "boot-repair": cmd_boot_repair, "driver-install": cmd_driver_install, "repos-enable": cmd_repos_enable, "firewall": cmd_firewall, "service-set": cmd_service_set, "connector-fw": cmd_connector_fw,
-    "boot-style": cmd_boot_style, "grub-style": cmd_grub_style,
+    "recovery-refresh": cmd_recovery_refresh, "repair-reboot": cmd_repair_reboot, "boot-style": cmd_boot_style, "grub-style": cmd_grub_style,
     "gaming-on": cmd_gaming_on, "gaming-off": cmd_gaming_off, "gaming-state": cmd_gaming_state,
 }
 

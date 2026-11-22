@@ -1,0 +1,10 @@
+[Unit]
+Description=LMG OS: mark this start as good once the graphics are up (boot counter for LMG OS Repair Options)
+ConditionKernelCommandLine=!boot=live
+ConditionPathExists=/boot/grub/grubenv
+After=display-manager.service
+[Service]
+Type=simple
+ExecStart=/usr/lib/lmg/bin/lmg-boot-ok
+[Install]
+WantedBy=graphical.target

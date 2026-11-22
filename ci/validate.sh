@@ -67,6 +67,7 @@ python3 tests/test_xfwm_xpm.py | grep -q "^xpm ok$" || { echo "xfwm xpm test fai
 python3 tests/test_hud.py | grep -q "^hud ok$" || { echo "hud test failed"; python3 tests/test_hud.py; exit 1; }
 python3 tests/test_shotlib.py | grep -q "^shot ok$" || { echo "shot test failed"; python3 tests/test_shotlib.py; exit 1; }
 python3 tests/test_look_engine.py | grep -q "^look ok$" || { echo "look engine test failed"; python3 tests/test_look_engine.py; exit 1; }
+python3 -W ignore tests/test_recovery.py 2>&1 | tail -3 | grep -q "^recovery ok$" || { echo "recovery test failed"; python3 -W ignore tests/test_recovery.py; exit 1; }
 python3 -W ignore tests/test_connector.py 2>&1 | tail -30 | tee /tmp/cn.out
 grep -q "^OK$" /tmp/cn.out || { echo "LMG CONNECTOR SERVER TEST FAILED"; fail=1; }
 xvfb-run -a -s "-screen 0 1280x720x24" python3 tests/smoke_connector_gui.py 2>&1 | tail -3 | tee /tmp/cng.out
@@ -78,6 +79,8 @@ grep -q "taskmgr gui ok" /tmp/tmg.out || { echo "TASK MANAGER WINDOW FAILED"; fa
 python3 tests/test_taskmgr_data.py | grep -q "taskmgr data ok" || { echo "TASK MANAGER DATA TEST FAILED"; fail=1; }
 xvfb-run -a -s "-screen 0 1280x720x24" python3 tests/smoke_customize_gui.py 2>&1 | tail -4 | tee /tmp/cust.out
 grep -q "customize gui ok" /tmp/cust.out || { echo "LMG CUSTOMIZE WINDOW FAILED"; fail=1; }
+xvfb-run -a -s "-screen 0 1280x720x24" python3 tests/smoke_repair_gui.py 2>&1 | tail -4 | tee /tmp/rep.out
+grep -q "repair gui ok" /tmp/rep.out || { echo "LMG REPAIR WINDOW FAILED"; fail=1; }
 python3 tests/test_driver.py 2>&1 | tail -3 | tee /tmp/drv.out
 grep -q "^OK$" /tmp/drv.out || { echo "LMG DRIVER LOGIC TEST FAILED"; fail=1; }
 python3 tests/test_wine_drives.py 2>&1 | tail -3 | grep -q "^OK$" || { echo "WINE DRIVE MAPPING TEST FAILED"; fail=1; }

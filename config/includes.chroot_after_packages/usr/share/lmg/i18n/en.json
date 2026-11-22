@@ -64,7 +64,7 @@
  "read": "Read",
  "clean_confirm": "Delete the selected items?",
  "clean_detail": "This cannot be undone.",
- "set_title": "Settings",
+ "set_title": "LMG OS Setup",
  "set_sub": "Everything you need to make LMG OS yours.",
  "appearance": "Appearance",
  "light_mode": "Light mode (turn off effects and animations)",
@@ -463,7 +463,6 @@
  "upd_pick_body": "Debian's servers did not answer. Choose a server for this update only. It is not saved: next time Debian is tried first.",
  "upd_srv_debian": "Debian (try again)",
  "upd_srv_custom": "Another server (address below)",
- "set_title": "LMG OS Setup",
  "set_step1_t": "Welcome to LMG OS",
  "set_step1_s": "We check your computer and set things up the way you like. Nothing is changed until you press Start installing.",
  "set_ram": "Memory",
@@ -501,5 +500,7 @@
  "cn_recv": "Received from the phone",
  "cn_recv_none": "Nothing received yet.",
  "cn_open_dl": "Open the folder",
- "cn_pick": "Choose files to send"
+ "cn_pick": "Choose files to send",
+ "backup": "Backup",
+ "repair": "Repair"
 }

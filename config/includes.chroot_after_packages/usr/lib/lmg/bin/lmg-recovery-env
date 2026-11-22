@@ -1,0 +1,8 @@
+#!/bin/sh
+# lmg-recovery-env set name=value ...   write into GRUB's environment block of the running system
+[ "$1" = set ] || exit 2
+shift
+for t in grub-editenv grub2-editenv; do
+  command -v "$t" >/dev/null 2>&1 && exec "$t" /boot/grub/grubenv set "$@"
+done
+exit 1

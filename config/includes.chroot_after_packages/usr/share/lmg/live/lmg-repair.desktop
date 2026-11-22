@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Repair LMG OS
+Name[fa]=ترمیم LMG OS
+Comment=Repair an LMG OS that does not start, restore a backup
+Comment[fa]=ترمیم LMG OS که روشن نمی‌شود، بازیابی بک‌آپ
+Exec=lmg-repair
+Icon=lmg-repair
+Terminal=false
+Categories=System;
+StartupNotify=true

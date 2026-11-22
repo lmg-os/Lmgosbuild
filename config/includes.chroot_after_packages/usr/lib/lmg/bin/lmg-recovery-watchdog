@@ -1,0 +1,22 @@
+#!/usr/bin/python3
+"""Recovery environment only. No graphics after 75 s: ask GRUB for the safe-graphics entry and restart; already in safe mode: the text screen on tty1."""
+import os, subprocess, sys, time
+sys.path.insert(0, "/usr/lib/lmg")
+
+def x_up():
+    return subprocess.run(["pgrep", "-x", "Xorg"], capture_output=True).returncode == 0
+
+for _ in range(25):
+    if x_up(): sys.exit(0)
+    time.sleep(3)
+safe = "lmg.safe" in open("/proc/cmdline").read()
+if not safe:
+    import repair_lib as R, setup_upgrade as U, recovery_lib as RL
+    dev = R.cmdline_root(); done = False
+    if dev:
+        try:
+            m = U.mount_target(dev); done = RL.request_safe_graphics(U.TARGET); U.umount_target(m)
+        except Exception: pass
+    if done: subprocess.run(["systemctl", "reboot"]); sys.exit(0)
+subprocess.run(["chvt", "1"])
+subprocess.Popen(["setsid", "sh", "-c", "exec /usr/local/bin/lmg-repair --tui </dev/tty1 >/dev/tty1 2>&1"])

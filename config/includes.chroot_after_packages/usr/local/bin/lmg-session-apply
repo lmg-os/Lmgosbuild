@@ -8,6 +8,7 @@ LOGD="$HOME/.cache/lmg"; mkdir -p "$LOGD" 2>/dev/null
 LOG="$LOGD/picom.log"
 light=$(python3 -c "import json;print(json.load(open('$CONF')).get('light_mode',False))" 2>/dev/null || echo False)
 
+grep -qw lmg.safe /proc/cmdline 2>/dev/null && light=True      # recovery with safe graphics: plain desktop, no effects
 fancy=$(python3 -c "import json;print(json.load(open('$CONF')).get('fancy_animations',False))" 2>/dev/null || echo False)
 cfgs="picom.conf picom-fade.conf picom-safe.conf"
 [ -f "$HOME/.config/lmg/look/look.json" ] && [ -f "$HOME/.config/picom/picom-look.conf" ] && cfgs="picom-look.conf $cfgs"

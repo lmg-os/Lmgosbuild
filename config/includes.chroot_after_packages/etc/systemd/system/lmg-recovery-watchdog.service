@@ -1,0 +1,9 @@
+[Unit]
+Description=LMG OS Repair: if no graphics appear, restart with safe graphics, then fall back to the text screen
+ConditionKernelCommandLine=lmg.recovery
+After=display-manager.service
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/lib/lmg/bin/lmg-recovery-watchdog
+[Install]
+WantedBy=graphical.target

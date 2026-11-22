@@ -22,6 +22,14 @@ def hw():
     return ram, cpu
 
 
+def open_repair():
+    """The installer page's "Repair" card: opens LMG Repair on the live desktop (this server runs as root on the live user's screen)."""
+    import pwd, subprocess
+    try: u = pwd.getpwuid(1000)
+    except KeyError: u = pwd.getpwuid(0)
+    env = dict(os.environ, DISPLAY=os.environ.get("DISPLAY", ":0"), XAUTHORITY=os.environ.get("XAUTHORITY", u.pw_dir + "/.Xauthority"), HOME=u.pw_dir)
+    subprocess.Popen(["/usr/bin/python3", "/usr/lib/lmg/lmg_repair.py"], env=env)
+
 class State:
     def __init__(self):
         self.pct = 0; self.key = ""; self.text = ""; self.running = False; self.done = False; self.ok = False; self.error = ""
@@ -125,6 +133,10 @@ class Server:
                     if errs: return self._send(200, {"ok": False, "error": "; ".join("%s: %s" % e for e in errs)})
                     srv.start(cfg)
                     return self._send(200, {"ok": True})
+                if p == "/api/repair":
+                    self._send(200, {"ok": True})
+                    if not MOCK: threading.Thread(target=open_repair, daemon=True).start()
+                    return
                 if p == "/api/reboot":
                     self._send(200, {"ok": True})
                     if not MOCK: threading.Timer(0.8, lambda: E.run(["systemctl", "reboot"], check=False)).start()

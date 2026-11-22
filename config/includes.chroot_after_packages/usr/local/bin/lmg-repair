@@ -1,0 +1,4 @@
+#!/bin/sh
+# LMG Repair (recovery environment). Needs root: it replaces system files of the installed LMG OS.
+[ "$(id -u)" = 0 ] || exec sudo -E /usr/bin/python3 /usr/lib/lmg/lmg_repair.py "$@"
+exec /usr/bin/python3 /usr/lib/lmg/lmg_repair.py "$@"

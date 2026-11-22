@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=LMG Repair Auto
+Exec=lmg-repair-auto
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

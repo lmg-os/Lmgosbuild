@@ -5,10 +5,10 @@ sys.path.insert(0, "/usr/lib/lmg"); sys.path.insert(0, "/usr/lib/lmg/modules")
 from lmgcommon import *
 from gi.repository import GdkPixbuf
 
-MODULES = ["welcome", "update", "upgrade", "ram", "hardware", "test", "disk", "gaming"]
+MODULES = ["welcome", "update", "upgrade", "backup", "repair", "ram", "hardware", "test", "disk", "gaming"]
 ICONS = {"welcome": "user-home-symbolic", "update": "software-update-available-symbolic", "upgrade": "go-up-symbolic", "ram": "computer-symbolic", "taskmgr": "utilities-system-monitor-symbolic",
          "hardware": "drive-harddisk-symbolic", "test": "emblem-ok-symbolic", "disk": "drive-multidisk-symbolic",
-         "gaming": "input-gaming-symbolic"}
+         "gaming": "input-gaming-symbolic", "backup": "document-save-symbolic", "repair": "emblem-system-symbolic"}
 
 class Win(Gtk.Window):
     def _fit_size(self):

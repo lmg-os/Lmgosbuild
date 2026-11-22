@@ -77,8 +77,11 @@ def find_installs():
 def mount_target(dev):
     """Mount the installed system read-write plus the partitions its fstab needs for booting (/boot, /boot/efi...)."""
     os.makedirs(TARGET, exist_ok=True)
-    sh(["umount", dev])
-    r = sh(["mount", dev, TARGET])
+    cur = sh(["findmnt", "-rn", "-o", "TARGET", "--source", dev]).stdout.split()
+    if cur:                      # LMG Repair from the recovery image: the installed system's disk is already mounted (it holds the image)
+        sh(["mount", "-o", "remount,rw", cur[0]]); r = sh(["mount", "--bind", cur[0], TARGET])
+    else:
+        sh(["umount", dev]); r = sh(["mount", dev, TARGET])
     if r.returncode != 0: raise InstallError("Could not open the installed system: " + r.stderr.strip())
     mounted = [TARGET]
     try: lines = open(TARGET + "/etc/fstab").read().splitlines()
@@ -137,10 +140,17 @@ def upgrade(cfg, progress):
         need = 3 * 2 ** 30
         if G.free_bytes(TARGET) < need:
             return False, "Not enough free space on the installed system: about %d MB are needed, %d MB are free." % (need // 2 ** 20, G.free_bytes(TARGET) // 2 ** 20)
-        G.upgrade_tree(src, TARGET, lambda p, t: prog(2 + int(p * 0.75), "copy", t), backup_dir=TARGET + "/var/lib/lmg/upgrade-backup")
-        prog(78, "bootfiles", "")
-        if not G.boot_files(TARGET, lambda p, t: prog(78 + int(p * 0.15), "bootfiles", t)):
+        G.upgrade_tree(src, TARGET, lambda p, t: prog(2 + int(p * 0.58), "copy", t), backup_dir=TARGET + "/var/lib/lmg/upgrade-backup")
+        prog(60, "bootfiles", "")
+        if not G.boot_files(TARGET, lambda p, t: prog(60 + int(p * 0.15), "bootfiles", t)):
             return False, "No kernel was found after the upgrade."
+        prog(76, "optimize", "")
+        try:                      # the healthy copy for "LMG OS Repair Options" is renewed with every upgrade
+            import recovery_lib as RC
+            ok, msg = RC.store_from_live(TARGET, new_ver or "", lambda p, t: prog(76 + int(p * 0.17), "optimize", ""))
+            log("recovery image: %s %s" % (ok, msg))
+        except Exception as e:
+            log("recovery image failed: %r" % (e,))
         prog(94, "optimize", "")
         G.optimize(TARGET, budget=120)
         G.write_marker(TARGET, old_ver, new_ver)

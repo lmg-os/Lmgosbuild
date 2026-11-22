@@ -58,6 +58,7 @@ systemctl mask power-profiles-daemon.service 2>/dev/null || true
 systemctl disable ModemManager.service avahi-daemon.service cups.service cups-browsed.service smartmontools.service 2>/dev/null || true
 systemctl enable lmg-offline-update.service 2>/dev/null || true
 systemctl enable lmg-late.service 2>/dev/null || true
+systemctl enable lmg-boot-ok.service lmg-recovery-watchdog.service 2>/dev/null || true
 # the shutdown helper of unattended-upgrades keeps a Python process (~20 MB); the timers still install updates
 systemctl mask unattended-upgrades.service 2>/dev/null || true
 systemctl mask NetworkManager-wait-online.service apt-daily.timer apt-daily-upgrade.timer man-db.timer e2scrub_all.timer 2>/dev/null || true
@@ -115,7 +116,7 @@ rm -f /etc/xdg/autostart/calamares-desktop-icon.desktop /usr/bin/add-calamares-d
       /usr/share/applications/calamares-install-debian.desktop
 
 # --- permissions ---
-chmod +x /usr/local/bin/lmg-* /usr/lib/lmg/bin/* /usr/lib/lmg/*.py 2>/dev/null || true
+chmod +x /usr/local/bin/lmg-* /usr/lib/lmg/bin/* /usr/lib/lmg/*.py 2>/dev/null || true; chmod +x /etc/grub.d/41_lmg_failsafe /etc/grub.d/42_lmg_recovery 2>/dev/null || true
 chmod +x /etc/skel/Desktop/*.desktop 2>/dev/null || true
 
 # --- make initramfs aware of the splash ---

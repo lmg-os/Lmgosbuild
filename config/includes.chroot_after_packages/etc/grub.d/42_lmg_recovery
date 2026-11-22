@@ -1,0 +1,25 @@
+#!/bin/sh
+# LMG OS: the boot menu entry "LMG OS Repair Options" (starts the recovery image kept in /lmg-recovery).
+set -e
+. "${pkgdatadir:-/usr/share/grub}/grub-mkconfig_lib"
+D=/lmg-recovery
+[ -f "$D/filesystem.squashfs" ] && [ -f "$D/vmlinuz" ] && [ -f "$D/initrd.img" ] || exit 0
+dev=$(${grub_probe} --target=device "$D")
+uuid=$(${grub_probe} --device "${dev}" --target=fs_uuid)
+rel=$(make_system_path_relative_to_its_root "$D")
+base="boot=live components live-media=/dev/disk/by-uuid/${uuid} live-media-path=${rel#/} live-media-timeout=15 nopersistence hostname=lmgos lmg.recovery=1 lmg.root=UUID=${uuid} locales=en_US.UTF-8 keyboard-layouts=us,ir keyboard-options=grp:alt_shift_toggle"
+access=$(prepare_grub_to_access_device "${dev}" | sed 's/^/\t\t/')
+cat <<CFG
+submenu "LMG OS Repair Options" --id lmg-recovery-menu {
+	menuentry "Repair LMG OS (recovery environment)" --id lmg-recovery {
+${access}
+		linux ${rel}/vmlinuz ${base} quiet splash
+		initrd ${rel}/initrd.img
+	}
+	menuentry "Repair LMG OS - safe graphics, no animations" --id lmg-recovery-safe {
+${access}
+		linux ${rel}/vmlinuz ${base} nomodeset nosplash lmg.safe=1
+		initrd ${rel}/initrd.img
+	}
+}
+CFG
