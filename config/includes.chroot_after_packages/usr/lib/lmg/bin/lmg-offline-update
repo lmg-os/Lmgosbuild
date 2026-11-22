@@ -275,16 +275,16 @@ def do_upgrade():
         if G.free_bytes("/") < 2 * 2**30:
             raise RuntimeError("Not enough free space on the system disk (about 2048 MB are needed).")
         src, mounts = G.mount_image()
-        G.upgrade_installed(src, "/", part(1, 80))
-        if not G.boot_files("/", part(80, 93)):
-            raise RuntimeError("No kernel was found after the upgrade.")
-        G.finish_packages("/")
-        try:                      # renew the healthy copy used by "LMG OS Repair Options" from the new image
+        try:                      # FIRST: a healthy bootable copy of the new image on the disk, so a failed upgrade can be repaired from it
             import recovery_lib as RC
-            ok, msg = RC.store_image(os.path.join(mounts[0], "live"), "/", to, part(93, 97))
-            U.log("recovery image: %s %s" % (ok, msg))
+            ok, msg = RC.store_image(os.path.join(mounts[0], "live"), "/", to, part(1, 22))
+            U.log("recovery image (before upgrade): %s %s" % (ok, msg))
         except Exception as e:
             U.log("recovery image failed: %r" % (e,))
+        G.upgrade_installed(src, "/", part(22, 85))
+        if not G.boot_files("/", part(85, 96)):
+            raise RuntimeError("No kernel was found after the upgrade.")
+        G.finish_packages("/")
         ui.state["pct"] = 97
         G.umount_all(mounts); mounts = []
         try:

@@ -137,20 +137,20 @@ def upgrade(cfg, progress):
         mounted = mount_target(dev)
         old_ver = G.current_version(TARGET)
         if not G.is_lmg_root(TARGET): return False, "This is not an LMG OS."
-        need = 3 * 2 ** 30
+        need = 5 * 2 ** 30      # 3 GB for the files + about 2 GB for the repair copy
         if G.free_bytes(TARGET) < need:
             return False, "Not enough free space on the installed system: about %d MB are needed, %d MB are free." % (need // 2 ** 20, G.free_bytes(TARGET) // 2 ** 20)
-        G.upgrade_tree(src, TARGET, lambda p, t: prog(2 + int(p * 0.58), "copy", t), backup_dir=TARGET + "/var/lib/lmg/upgrade-backup")
+        try:                      # FIRST: the healthy bootable copy of the new image goes onto the disk (renewed with every upgrade)
+            import recovery_lib as RC
+            ok, msg = RC.store_from_live(TARGET, new_ver or "", lambda p, t: prog(2 + int(p * 0.18), "copy", t))
+            log("recovery image (before upgrade): %s %s" % (ok, msg))
+        except Exception as e:
+            log("recovery image failed: %r" % (e,))
+        G.upgrade_tree(src, TARGET, lambda p, t: prog(20 + int(p * 0.40), "copy", t), backup_dir=TARGET + "/var/lib/lmg/upgrade-backup")
         prog(60, "bootfiles", "")
         if not G.boot_files(TARGET, lambda p, t: prog(60 + int(p * 0.15), "bootfiles", t)):
             return False, "No kernel was found after the upgrade."
         prog(76, "optimize", "")
-        try:                      # the healthy copy for "LMG OS Repair Options" is renewed with every upgrade
-            import recovery_lib as RC
-            ok, msg = RC.store_from_live(TARGET, new_ver or "", lambda p, t: prog(76 + int(p * 0.17), "optimize", ""))
-            log("recovery image: %s %s" % (ok, msg))
-        except Exception as e:
-            log("recovery image failed: %r" % (e,))
         prog(94, "optimize", "")
         G.optimize(TARGET, budget=120)
         G.write_marker(TARGET, old_ver, new_ver)
