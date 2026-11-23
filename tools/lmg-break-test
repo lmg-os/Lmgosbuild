@@ -1,0 +1,126 @@
+#!/usr/bin/python3
+"""LMG OS repair test tool: deliberately breaks an INSTALLED LMG OS so you can test LMG Repair.
+
+  sudo python3 lmg-break-test --level 1|2|3 [--dry-run] [--yes]
+
+  level 1  desktop broken     login screen, desktop, panel, LMG apps and their data files damaged
+  level 2  system broken      level 1 + programs and libraries in /usr /bin /sbin /lib /opt + kernel, initrd and boot menu config removed
+                              -> the computer cannot start; the automatic repair screen should appear (GRUB still works)
+  level 3  nothing is left    level 2 + GRUB menu, boot loader files and EFI entry removed
+                              -> not even GRUB starts; repair only works from the LMG OS USB stick (Repair option)
+
+Never touched: /home, /root, /lmg-recovery (the repair copy), passwords and users, fstab, hostname, network settings,
+the package database, SSH keys. Those are your data and settings; LMG Repair promises to keep them, not to rebuild them.
+Damage comes in four kinds, mixed: file deleted, file emptied, file filled with garbage of the SAME size (only a content check finds it),
+and file cut in half. Files are replaced, not overwritten in place, so this program keeps running while it works.
+A list of every damaged file is written to /var/log/lmg-break-test.log"""
+import argparse, os, random, shutil, subprocess, sys, time
+
+# what repair keeps on purpose (mirrors the upgrade engine): never damaged here
+SKIP_PREFIX = ("home", "root", "proc", "sys", "dev", "run", "tmp", "mnt", "media", "lost+found", "srv", "swapfile", "swap.img", "lmg-recovery",
+               "var/lib/lmg", "var/lib/dpkg", "var/lib/apt", "var/lib/systemd", "var/lib/NetworkManager", "var/lib/AccountsService", "var/lib/flatpak",
+               "var/log", "var/cache", "var/tmp", "var/mail", "var/spool", "boot/efi", "etc/NetworkManager/system-connections", "etc/ssh", "etc/apt",
+               "etc/live")
+SKIP_EXACT = {"etc/passwd", "etc/passwd-", "etc/shadow", "etc/shadow-", "etc/group", "etc/group-", "etc/gshadow", "etc/gshadow-", "etc/fstab", "etc/crypttab",
+              "etc/hostname", "etc/hosts", "etc/machine-id", "etc/resolv.conf", "etc/sudoers", "etc/timezone", "etc/localtime", "etc/default/grub"}
+# Kept alive so the machine still reaches the point where repair takes over and the test is fair
+LEVEL1 = ("etc/lightdm", "etc/xdg", "usr/lib/lmg", "usr/share/lmg", "usr/local/bin", "usr/share/xfce4", "usr/share/themes", "usr/share/icons",
+          "usr/share/plymouth", "etc/skel", "opt", "usr/lib/x86_64-linux-gnu/xfce4", "usr/lib/xorg", "usr/bin/xfce4-session", "usr/bin/xfwm4",
+          "usr/bin/xfce4-panel", "usr/sbin/lightdm", "usr/bin/lightdm", "usr/bin/picom", "usr/lib/python3/dist-packages/gi")
+LEVEL2 = ("usr/bin", "usr/sbin", "usr/lib", "bin", "sbin", "lib", "lib64", "etc/systemd", "etc/X11", "etc/pam.d", "usr/share", "var/lib/lightdm",
+          "boot")  # boot: kernel and initrd below
+LEVEL3 = ("boot/grub", "boot/efi")
+
+def rel(root, p): return os.path.relpath(p, root).replace(os.sep, "/")
+
+def skipped(r):
+    if r in SKIP_EXACT: return True
+    return any(r == s or r.startswith(s + "/") for s in SKIP_PREFIX)
+
+def walk(root, tops, dev):
+    for t in tops:
+        base = os.path.join(root, t)
+        if os.path.isfile(base) and not os.path.islink(base):
+            yield base; continue
+        for d, dirs, files in os.walk(base, followlinks=False):
+            try:
+                if os.stat(d).st_dev != dev: dirs[:] = []; continue
+            except OSError: continue
+            dirs[:] = [x for x in dirs if not skipped(rel(root, os.path.join(d, x)))]
+            for f in files:
+                p = os.path.join(d, f)
+                if not os.path.islink(p) and not skipped(rel(root, p)): yield p
+
+def garbage_like(path, size):
+    tmp = path + ".lmg-break"
+    with open(tmp, "wb") as f:
+        f.write(random.Random(size).randbytes(min(size, 65536)))
+        f.truncate(size)                    # same size: a size check alone does not see it
+    return tmp
+
+def damage(path, kind):
+    st = os.lstat(path)
+    if kind == "delete": os.unlink(path); return
+    if kind == "empty": tmp = path + ".lmg-break"; open(tmp, "wb").close()
+    elif kind == "garbage": tmp = garbage_like(path, st.st_size)
+    else:
+        tmp = path + ".lmg-break"
+        with open(path, "rb") as a, open(tmp, "wb") as b: b.write(a.read(st.st_size // 2))
+    os.chmod(tmp, st.st_mode & 0o7777); os.replace(tmp, path)
+
+def pick(r, rate, rnd):
+    """How much of a folder is damaged: boot files and the key programs always, the rest by rate."""
+    if r.startswith("boot/") and (r.split("/")[-1].startswith(("vmlinuz", "initrd")) or r.endswith(("grub.cfg", "grubenv"))): return "delete"
+    if rnd.random() > rate: return None
+    return rnd.choice(("delete", "empty", "garbage", "garbage", "cut"))
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument("--level", type=int, choices=(1, 2, 3), required=True)
+    ap.add_argument("--dry-run", action="store_true"); ap.add_argument("--yes", action="store_true"); ap.add_argument("--root", default="/")
+    ap.add_argument("--rate", type=float, default=None, help="share of files damaged (default 0.35 / 0.5 / 0.6)"); ap.add_argument("--seed", type=int, default=None)
+    a = ap.parse_args(); root = a.root
+    if root == "/":
+        if os.geteuid() != 0: sys.exit("Run it as root: sudo python3 lmg-break-test --level N")
+        if "boot=live" in open("/proc/cmdline").read(): sys.exit("This is the live USB, not an installed system. Run it on the installed LMG OS.")
+        if not os.path.exists("/etc/lmg-release") and not os.path.isdir("/usr/lib/lmg"): sys.exit("This does not look like LMG OS.")
+        if not os.path.isdir("/lmg-recovery") and not a.yes:
+            sys.exit("There is no repair copy on this disk (/lmg-recovery). After the break only the USB stick can repair it. Add --yes if that is what you want.")
+    rate = a.rate if a.rate is not None else {1: 0.35, 2: 0.5, 3: 0.6}[a.level]
+    tops = list(LEVEL1) + (list(LEVEL2) if a.level >= 2 else []) + (list(LEVEL3) if a.level >= 3 else [])
+    print("LEVEL %d: about %d%% of the files in the chosen parts of the system will be damaged." % (a.level, int(rate * 100)))
+    print("After this the computer %s." % {1: "will show a broken or no desktop", 2: "will NOT start normally; the repair screen should come by itself", 3: "will NOT start at all; only the USB stick can repair it"}[a.level])
+    if not a.dry_run and not a.yes:
+        if input('Type BREAK to continue: ').strip() != "BREAK": sys.exit("Cancelled.")
+    rnd = random.Random(a.seed if a.seed is not None else time.time()); dev = os.stat(root).st_dev
+    log = open(os.path.join(root, "var/log/lmg-break-test.log") if not a.dry_run and os.path.isdir(os.path.join(root, "var/log")) else os.devnull, "a")
+    n = {"delete": 0, "empty": 0, "garbage": 0, "cut": 0}; seen = set(); order = []
+    def add(it):
+        for p in it:
+            if p not in seen: seen.add(p); order.append(p)
+    add(walk(root, [t for t in tops if t != "boot" and not t.startswith("boot/")], dev))
+    if a.level >= 2: add(p for p in walk(root, ["boot"], dev) if not rel(root, p).startswith("boot/grub/"))
+    forced = []                                                    # level 3: always removed completely
+    if a.level >= 3:
+        add(walk(root, ["boot/grub"], dev))
+        for d, _, files in os.walk(os.path.join(root, "boot/efi/EFI/LMG")): forced += [os.path.join(d, f) for f in files]
+        add(forced)
+    for p in order:
+        r = rel(root, p)
+        if a.level >= 3 and (r.startswith("boot/grub/") or p in forced): k = "delete"
+        else: k = pick(r, rate, rnd)
+        if not k: continue
+        try:
+            if not a.dry_run: damage(p, k)
+            n[k] += 1; log.write("%s %s\n" % (k, r))
+        except OSError as e: log.write("fail %s %s\n" % (r, e))
+    if a.level >= 3 and not a.dry_run and root == "/":
+        try:
+            subprocess.run("efibootmgr 2>/dev/null | grep -i 'LMG' | sed -E 's/Boot([0-9A-F]{4}).*/\\1/' | xargs -r -I{} efibootmgr -q -B -b {}", shell=True, timeout=30)
+        except Exception: pass
+        n["efi-entry"] = 1
+    log.close()
+    if not a.dry_run and root == "/": os.sync()
+    print(("Would damage" if a.dry_run else "Damaged"), n, "- list in /var/log/lmg-break-test.log" if not a.dry_run else "")
+    if not a.dry_run and root == "/": print("Done. Restart now (sudo reboot -f) and watch what the computer does.")
+
+if __name__ == "__main__": main()
