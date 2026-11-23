@@ -74,7 +74,46 @@ def pick(r, rate, rnd):
     if rnd.random() > rate: return None
     return rnd.choice(("delete", "empty", "garbage", "garbage", "cut"))
 
+
+def gui():
+    import gi; gi.require_version("Gtk", "3.0"); from gi.repository import Gtk, GLib
+    me = os.path.abspath(__file__)
+    w = Gtk.Window(title="LMG Break Test"); w.set_default_size(560, 520); w.set_border_width(18); w.connect("destroy", Gtk.main_quit)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10); w.add(box)
+    t = Gtk.Label(); t.set_markup("<span size='x-large' weight='bold'>LMG Break Test</span>"); t.set_xalign(0); box.pack_start(t, False, False, 0)
+    w_ = Gtk.Label(label="Deliberately breaks THIS installed system so you can test LMG Repair.\nYour files, passwords, network settings and the repair copy are not touched.\nOnly use it on a test computer."); w_.set_xalign(0); w_.set_line_wrap(True); box.pack_start(w_, False, False, 0)
+    texts = ["Level 1: desktop broken (login screen, desktop, panel, LMG apps)",
+             "Level 2: system broken, kernel and initrd removed. It cannot start; the automatic repair screen should appear",
+             "Level 3: nothing left, GRUB and boot files removed too. Only the USB stick (Repair) can fix it"]
+    radios = []
+    for i, tx in enumerate(texts):
+        r = Gtk.RadioButton.new_with_label_from_widget(radios[0] if radios else None, tx); r.get_child().set_line_wrap(True); radios.append(r); box.pack_start(r, False, False, 0)
+    radios[1].set_active(True)
+    dry = Gtk.CheckButton(label="Only show how many files would be damaged (nothing is changed)"); box.pack_start(dry, False, False, 0)
+    ent = Gtk.Entry(); ent.set_placeholder_text("Type BREAK to enable the button"); box.pack_start(ent, False, False, 0)
+    btn = Gtk.Button(label="Break the system"); btn.set_sensitive(False); box.pack_start(btn, False, False, 0)
+    out = Gtk.TextView(editable=False, wrap_mode=Gtk.WrapMode.WORD); sc = Gtk.ScrolledWindow(); sc.add(out); box.pack_start(sc, True, True, 0)
+    rb = Gtk.Button(label="Restart now"); rb.set_no_show_all(True); box.pack_start(rb, False, False, 0)
+    ent.connect("changed", lambda e: btn.set_sensitive(e.get_text().strip() == "BREAK"))
+    def say(tx): out.get_buffer().set_text(tx)
+    def go(_b):
+        lvl = [i for i, r in enumerate(radios) if r.get_active()][0] + 1
+        cmd = ["pkexec", "/usr/bin/python3", me, "--level", str(lvl), "--yes"] + (["--dry-run"] if dry.get_active() else [])
+        btn.set_sensitive(False); say("Working... enter the administrator password if asked.")
+        def work():
+            try: r = subprocess.run(cmd, capture_output=True, text=True, timeout=1800); res = (r.stdout + r.stderr).strip() or "(no output)"; ok = r.returncode == 0
+            except Exception as e: res, ok = repr(e), False
+            def done():
+                say(res); btn.set_sensitive(True)
+                if ok and not dry.get_active(): rb.show(); rb.set_no_show_all(False); rb.show_all()
+            GLib.idle_add(done)
+        import threading; threading.Thread(target=work, daemon=True).start()
+    btn.connect("clicked", go)
+    rb.connect("clicked", lambda _b: subprocess.Popen(["pkexec", "/usr/bin/systemctl", "reboot", "-f", "-f"]))
+    w.show_all(); rb.hide(); Gtk.main()
+
 def main():
+    if len(sys.argv) == 1: return gui()
     ap = argparse.ArgumentParser(); ap.add_argument("--level", type=int, choices=(1, 2, 3), required=True)
     ap.add_argument("--dry-run", action="store_true"); ap.add_argument("--yes", action="store_true"); ap.add_argument("--root", default="/")
     ap.add_argument("--rate", type=float, default=None, help="share of files damaged (default 0.35 / 0.5 / 0.6)"); ap.add_argument("--seed", type=int, default=None)
