@@ -29,15 +29,18 @@ jobs:
           ls -l x10/live x11/live
       - name: Unpack both root file systems and initrds
         run: |
-          set -e
-          sudo unsquashfs -f -no-progress -d r10 x10/live/filesystem.squashfs > /dev/null 2>&1 || true
-          sudo unsquashfs -f -no-progress -d r11 x11/live/filesystem.squashfs > /dev/null 2>&1 || true
-          rm -f x10/live/filesystem.squashfs x11/live/filesystem.squashfs
+          df -h / | tail -1
           mkdir i10 i11
-          unmkinitramfs x10/live/initrd.img i10 || true
-          unmkinitramfs x11/live/initrd.img i11 || true
-          du -sh r10 r11 i10 i11
+          unmkinitramfs x10/live/initrd.img i10 || echo "unmkinitramfs 10 failed"
+          unmkinitramfs x11/live/initrd.img i11 || echo "unmkinitramfs 11 failed"
+          sudo unsquashfs -f -no-progress -d r10 x10/live/filesystem.squashfs > /dev/null 2> un10.err || echo "unsquashfs 10 exit $?"
+          rm -f x10/live/filesystem.squashfs; df -h / | tail -1
+          sudo unsquashfs -f -no-progress -d r11 x11/live/filesystem.squashfs > /dev/null 2> un11.err || echo "unsquashfs 11 exit $?"
+          rm -f x11/live/filesystem.squashfs; df -h / | tail -1
+          head -3 un10.err un11.err || true
+          sudo du -sh r10 r11 i10 i11 || true
       - name: Compare
+        if: always()
         run: |
           {
           cmpdir() { # label dirA dirB
@@ -60,6 +63,7 @@ jobs:
           } > report.txt 2>&1
           cat report.txt
       - name: Publish report
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
