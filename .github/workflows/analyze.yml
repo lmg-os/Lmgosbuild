@@ -1,4 +1,4 @@
-name: Analyze ISO parts
+name: Analyze what really changed between two builds
 
 on:
   push:
@@ -11,36 +11,52 @@ jobs:
   analyze:
     runs-on: ubuntu-24.04
     steps:
-      - name: Tools
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq xdelta3 squashfs-tools p7zip-full zstd xz-utils cpio file
-      - name: Download both ISOs and extract parts
+      - name: Free space + tools
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+          sudo apt-get update -qq && sudo apt-get install -y -qq squashfs-tools p7zip-full rsync zstd xz-utils initramfs-tools-core cpio
+          df -h / | tail -1
+      - name: Download and extract parts of build-10 and build-11
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          gh release download build-10 -R ${{ github.repository }} -p 'LMG-OS-amd64.iso' -O old.iso
-          gh release download build-11 -R ${{ github.repository }} -p 'LMG-OS-amd64.iso' -O new.iso
-          mkdir xo xn
-          7z x -oxo old.iso live/filesystem.squashfs live/initrd.img live/vmlinuz -y > /dev/null
-          7z x -oxn new.iso live/filesystem.squashfs live/initrd.img live/vmlinuz -y > /dev/null
-          ls -l xo/live xn/live
-      - name: Measure each part
+          for b in 10 11; do
+            gh release download build-$b -R ${{ github.repository }} -p 'LMG-OS-amd64.iso' -O b$b.iso
+            mkdir x$b; 7z x -ox$b b$b.iso live/filesystem.squashfs live/initrd.img -y > /dev/null
+            rm b$b.iso
+          done
+          ls -l x10/live x11/live
+      - name: Unpack both root file systems and initrds
+        run: |
+          set -e
+          sudo unsquashfs -f -no-progress -d r10 x10/live/filesystem.squashfs > /dev/null 2>&1 || true
+          sudo unsquashfs -f -no-progress -d r11 x11/live/filesystem.squashfs > /dev/null 2>&1 || true
+          rm -f x10/live/filesystem.squashfs x11/live/filesystem.squashfs
+          mkdir i10 i11
+          unmkinitramfs x10/live/initrd.img i10 || true
+          unmkinitramfs x11/live/initrd.img i11 || true
+          du -sh r10 r11 i10 i11
+      - name: Compare
         run: |
           {
-          echo "== per-part xdelta sizes (bytes) =="
-          for f in filesystem.squashfs initrd.img vmlinuz; do
-            xdelta3 -e -9 -f -B 1073741824 -I 0 -s xo/live/$f xn/live/$f part.xd
-            echo "$f: old=$(stat -c %s xo/live/$f) new=$(stat -c %s xn/live/$f) delta=$(stat -c %s part.xd) same=$(cmp -s xo/live/$f xn/live/$f && echo yes || echo no)"
-          done
+          cmpdir() { # label dirA dirB
+            echo "=== $1 ==="
+            sudo rsync -a -n -i --delete "$2/" "$3/" > meta.txt 2>/dev/null || true       # size/mtime/perm based
+            sudo rsync -a -n -i -c --delete "$2/" "$3/" > cont.txt 2>/dev/null || true    # content (checksum) based
+            echo "entries differing by size/mtime/perms : $(grep -c '^[<>c.*]' meta.txt || true)"
+            echo "entries differing by CONTENT (checksum): $(grep -cE '^[<>c]f.*c' cont.txt || true)"
+            echo "deleted/new entries                     : $(grep -cE '^\*deleting|^>f\+\+\+|^cd\+\+\+|^cL\+\+\+' cont.txt || true)"
+            echo "-- sample of metadata-only differences (mtime etc.):"
+            grep -E '^[<>c]f\.\.t' meta.txt | head -8
+            echo "-- sample of CONTENT differences:"
+            grep -E '^[<>c]f.*c' cont.txt | head -40
+            echo "-- total size of files whose content differs:"
+            grep -E '^[<>c]f.*c' cont.txt | awk '{ $1=""; sub(/^ /,""); print }' | while read -r p; do stat -c %s "$3/$p" 2>/dev/null; done | awk '{s+=$1} END {printf "%.1f MB\n", s/1048576}'
+          }
+          cmpdir "root filesystem (build-10 vs build-11)" r10 r11
           echo
-          echo "== initrd type =="
-          file xo/live/initrd.img
-          echo
-          echo "== squashfs info (new) =="
-          unsquashfs -s xn/live/filesystem.squashfs | head -20
-          echo
-          echo "== squashfs info (old) =="
-          unsquashfs -s xo/live/filesystem.squashfs | head -20
+          cmpdir "initrd contents (build-10 vs build-11)" i10 i11
           } > report.txt 2>&1
           cat report.txt
       - name: Publish report
