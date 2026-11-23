@@ -10,7 +10,7 @@ SHARE = "/usr/share/lmg"
 HELPER = LIB + "/bin/lmg-helper"
 CONF_DIR = os.path.expanduser("~/.config/lmg")
 CONF = os.path.join(CONF_DIR, "settings.json")
-VERSION = "1.2"
+VERSION = "2.0"
 TEAM = "Minesword Team"
 
 DEFAULTS = {

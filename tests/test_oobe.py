@@ -17,7 +17,7 @@ def post(p, d, tok=None):
     return json.load(urllib.request.urlopen(r))
 page = get("").decode()
 assert srv.token in page and "__TOKEN__" not in page
-assert "LMG OS 1.2" in page
+assert "LMG OS 2.0" in page
 for n in O.WALL_NAMES:
     assert len(get("walls/%s.jpg" % n)) > 1000 and len(get("thumbs/%s.jpg" % n)) > 500, n
 assert get("logo.png")[:4] == b"\x89PNG" and get("logo-start.png")[:4] == b"\x89PNG" and len(get("f/Exo2.ttf")) > 10000

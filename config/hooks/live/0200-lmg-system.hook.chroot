@@ -81,10 +81,10 @@ done
 
 # --- OS identity: LMG OS, no Debian/Ubuntu branding ---
 cat > /usr/lib/os-release << 'REL'
-PRETTY_NAME="LMG OS 1.2 (Logic Mind Grid)"
+PRETTY_NAME="LMG OS 2.0 (Logic Mind Grid)"
 NAME="LMG OS"
-VERSION_ID="1.2"
-VERSION="1.2"
+VERSION_ID="2.0"
+VERSION="2.0"
 VERSION_CODENAME=trixie
 ID=lmgos
 ID_LIKE=debian
@@ -95,9 +95,9 @@ VENDOR_NAME="Minesword Team"
 LOGO=lmgos
 REL
 ln -sf ../usr/lib/os-release /etc/os-release
-echo "LMG OS 1.2 (Logic Mind Grid) - Minesword Team" > /etc/lmg-release
-printf 'LMG OS 1.2 \\n \\l\n\n' > /etc/issue
-echo "LMG OS 1.2" > /etc/issue.net
+echo "LMG OS 2.0 (Logic Mind Grid) - Minesword Team" > /etc/lmg-release
+printf 'LMG OS 2.0 \\n \\l\n\n' > /etc/issue
+echo "LMG OS 2.0" > /etc/issue.net
 : > /etc/motd
 echo "lmgos" > /etc/hostname
 # drop Debian logos / artwork, point generic logo names to ours

@@ -86,7 +86,7 @@ def page_about():
         try: return subprocess.run(c, shell=True, capture_output=True, text=True, timeout=4).stdout.strip()
         except Exception: return ""
     osn = "LMG OS"
-    ver = "1.2"
+    ver = "2.0"
     try:
         for ln in open("/etc/lmg-release"):
             if ln.startswith("VERSION="): ver = ln.split("=", 1)[1].strip().strip('"')

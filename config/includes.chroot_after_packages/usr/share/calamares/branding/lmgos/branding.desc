@@ -13,8 +13,8 @@ strings:
     shortProductName:    LMG OS
     version:             1.2
     shortVersion:        1.2
-    versionedName:       LMG OS 1.2
-    shortVersionedName:  LMG OS 1.2
+    versionedName:       LMG OS 2.0
+    shortVersionedName:  LMG OS 2.0
     bootloaderEntryName: LMG OS
     organization:        Minesword Team
     productUrl:          https://github.com/mineswordteam
