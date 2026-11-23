@@ -33,6 +33,10 @@ if [ "$VARIANT" = net ]; then
   # the kernel and initrd already sit next to the squashfs on the ISO: do not carry a second (incompressible) copy inside it
   export MKSQUASHFS_OPTIONS="-b 1048576 -Xdict-size 100% -Xbcj x86 -wildcards -e boot/vmlinuz* boot/initrd.img*"
 fi
+# --- reproducible build: a fixed timestamp for everything that embeds the build time ---
+# (the same sources must give the same bytes, so that an update between two builds only carries the real changes)
+export SOURCE_DATE_EPOCH=1767225600
+export MKSQUASHFS_OPTIONS="${MKSQUASHFS_OPTIONS:-} -all-time $SOURCE_DATE_EPOCH -mkfs-time $SOURCE_DATE_EPOCH"
 lb config
 if [ "$VARIANT" = net ]; then
   sed -i 's/^LB_ISO_VOLUME=.*/LB_ISO_VOLUME="LMG_NET_INSTALL"/' config/binary
@@ -43,6 +47,7 @@ iso=$(ls /work/build/*.iso | head -1)
 name=LMG-OS-amd64.iso; [ "$VARIANT" = net ] && name=LMG-OS-net-amd64.iso
 cp "$iso" "/work/out/$name"
 cd /work/out && sha256sum "$name" > "$name.sha256"
+if [ "${ISO_ONLY:-0}" = 1 ]; then ls -la /work/out; exit 0; fi   # test builds only need the ISO
 if [ "$VARIANT" = full ]; then
   rm -rf /work/build/binary /work/build/cache /work/build/*.iso   # free disk space for the parts below
   # the same root file system, cut into downloadable parts (base + optional layers) with a manifest of sha256 sums
