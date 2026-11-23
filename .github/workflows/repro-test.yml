@@ -25,6 +25,20 @@ jobs:
         run: |
           mkdir -p out
           docker run --rm --privileged -e VARIANT=full -e ISO_ONLY=1 -v "$PWD":/work debian:trixie bash /work/ci/build-in-container.sh
+      - name: Publish the end of the build log (to find errors)
+        if: always()
+        run: |
+          mkdir -p /tmp/logs
+          if [ -f out/build.log ]; then
+            tail -n 150 out/build.log > /tmp/logs/build-tail.txt
+            grep -nE "^(E:|W:)|rror|ailed|cannot|not found|Unable" out/build.log | tail -n 60 > /tmp/logs/build-errors.txt || true
+          else
+            echo "no build.log" > /tmp/logs/build-tail.txt
+          fi
+          ls -la out > /tmp/logs/out-ls.txt 2>&1 || true
+          cd /tmp/logs && git init -q -b x && git config user.name lmg-ci && git config user.email ci@users.noreply.github.com
+          git add . && git commit -q -m "repro log ${{ matrix.id }}" || true
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" x:repro-log-${{ matrix.id }} || true
       - name: Keep the ISO for the comparison
         uses: actions/upload-artifact@v4
         with:
