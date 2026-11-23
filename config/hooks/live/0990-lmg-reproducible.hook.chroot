@@ -1,0 +1,32 @@
+#!/bin/sh
+# Last hook: remove what depends on the build time or on chance, so that two builds of the same sources are identical.
+set -e
+SDE=1767225600
+export SOURCE_DATE_EPOCH=$SDE
+
+# random temporary file left by setupcon (it ended up inside the initrd with a different name every build)
+rm -f /etc/console-setup/tmpkbd.* 2>/dev/null || true
+
+# caches that apt / ldconfig rebuild by themselves when needed
+rm -f /var/cache/apt/pkgcache.bin /var/cache/apt/srcpkgcache.bin /var/cache/ldconfig/aux-cache 2>/dev/null || true
+
+# logs of the build itself
+for f in /var/log/dpkg.log /var/log/apt/history.log /var/log/apt/term.log /var/log/apt/eipp.log.xz /var/log/alternatives.log /var/log/bootstrap.log /var/log/fontconfig.log; do
+  [ -f "$f" ] && : > "$f" || true
+done
+rm -f /var/log/apt/eipp.log.xz 2>/dev/null || true
+
+# font caches: make the directory times fixed first, then rebuild them, so that the cache files are identical every time
+if command -v fc-cache >/dev/null 2>&1; then
+  for d in /usr/share/fonts /usr/local/share/fonts /usr/share/X11/fonts; do
+    [ -d "$d" ] && find "$d" -xdev -newermt "@$SDE" -exec touch -h -d "@$SDE" {} + 2>/dev/null || true
+  done
+  rm -rf /var/cache/fontconfig/* 2>/dev/null || true
+  fc-cache -f 2>/dev/null || true
+fi
+
+# the initrd is rebuilt last, with fixed file times (initramfs-tools honours SOURCE_DATE_EPOCH)
+update-initramfs -u -k all 2>&1 | tail -3 || true
+
+# every file newer than the fixed time gets the fixed time (the squashfs also gets -all-time, this covers the initrd copy in /boot)
+find / -xdev -newermt "@$SDE" -exec touch -h -d "@$SDE" {} + 2>/dev/null || true
