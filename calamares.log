@@ -1,0 +1,862 @@
+Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+18:07:56 [6]: Calamares::Settings::Settings(const QString&, bool)
+    Using Calamares settings file at "/etc/calamares/settings.conf" 
+    .. Required settings.conf key hide-back-and-next-during-exec is missing. 
+18:07:56 [6]: void Logger::setupLogfile()
+    Using log file: "/root/.cache/calamares/session.log" 
+18:07:56 [6]: void CalamaresApplication::init()
+    Calamares version: 3.3.14 
+    .. Using Qt version: 6.8.2 
+    .. Build type: None 
+    .. Using PyBind11 
+    .. Using settings: "/etc/calamares/settings.conf" 
+    .. Using log file: "/root/.cache/calamares/session.log" 
+    .. Languages: QList("ar", "as", "ast", "az", "az_AZ", "be", "bg", "bn", "ca", "ca@valencia", "cs_CZ", "da", "de", "el", "en", "en_GB", "eo", "es", "es_AR", "es_MX", "et", "eu", "fa", "fi_FI", "fr", "fur", "gl", "he", "hi", "hr", "hu", "id", "is", "it_IT", "ja", "ka", "ko", "lt", "ml", "mr", "nb", "nl", "oc", "pl", "pt_BR", "pt_PT", "ro", "ru", "si", "sk", "sl", "sq", "sr", "sr@latin", "sv", "tg", "th", "tr_TR", "uk", "vi", "zh_CN", "zh_TW") 
+18:07:56 [6]: bool Calamares::initQmlModulesDir()
+    Using Calamares QML directory "/usr/share/calamares/qml" 
+18:07:56 [6]: Calamares::Branding::Branding(const QString&, QObject*, qreal)
+    Using Calamares branding file at "/usr/share/calamares/branding/lmgos/branding.desc" 
+18:07:56 [2]: void Calamares::flavorAndSide(const YAML::Node&, const char*, Branding::PanelFlavor&, Branding::PanelSide&)
+    WARNING: Branding setting for sidebar interpreted as "widget" "left" 
+18:07:56 [2]: void Calamares::flavorAndSide(const YAML::Node&, const char*, Branding::PanelFlavor&, Branding::PanelSide&)
+    WARNING: Branding setting for navigation is missing, using "widget" "bottom" 
+18:07:56 [2]: Calamares::Branding::Branding(const QString&, QObject*, qreal)
+    WARNING: the branding component "/usr/share/calamares/branding/lmgos" does not ship translations. 
+18:07:56 [6]: Calamares::Branding::Branding(const QString&, QObject*, qreal)
+    Loaded branding component "lmgos" 
+    .. No translation for "tz_" "C" using default (en) 
+    .. No translation for "calamares_" "C" using default (en) 
+    .. STARTUP: initSettings, initQmlPath, initBranding done 
+    .. STARTUP: initModuleManager: module init started 
+18:07:56 [6]: void Calamares::ModuleManager::doInit()
+    Found 66 modules 
+18:07:56 [6]: void CalamaresApplication::initView()
+    STARTUP: initModuleManager: all modules init done 
+18:07:56 [6]: void CalamaresApplication::initView()
+    STARTUP: initJobQueue done 
+18:07:56 [6]: CalamaresWindow::CalamaresWindow(QWidget*)
+    Available desktop QSize(1366, 768) minimum size QSize(1024, 520) 
+    .. Proposed window size: 1024 660 
+18:07:56 [6]: void CalamaresApplication::initView()
+    STARTUP: CalamaresWindow created; loadModules started 
+18:07:56 [6]: void Config::initLanguages()
+    Trying to match locale "C" 
+18:07:56 [6]: void Config::initLanguages()
+    Trying to match locale QLocale(C, Default, Default) 
+    .. Trying to match approximate locale QLocale::C 
+    .. Trying to match English (US) 
+18:07:56 [6]: void Config::setLocaleIndex(int)
+    Index 14 Selected locale "en" 
+    .. Loaded QRC translation "tz_" "en" 
+    .. Loaded QRC translation "calamares_" "en" 
+18:07:56 [8]: INFO (Qt): OpenType support missing for "DejaVu Sans", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Sans", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "URW Gothic", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Sans Narrow", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Vazirmatn", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "DejaVu Sans Mono", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "DejaVu Serif", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Roboto Condensed", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Roboto", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Noto Sans Mono", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "D050000L", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Standard Symbols PS", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "C059", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Mono PS", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Roman", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "P052", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Noto Mono", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Droid Sans Fallback", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "URW Bookman", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Z003", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "DejaVu Sans", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Sans", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "URW Gothic", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Sans Narrow", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Vazirmatn", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "DejaVu Sans Mono", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "DejaVu Serif", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Roboto Condensed", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Roboto", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Noto Sans Mono", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "D050000L", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Standard Symbols PS", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "C059", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Mono PS", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Roman", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "P052", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Noto Mono", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Droid Sans Fallback", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "URW Bookman", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Z003", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "DejaVu Sans", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Sans", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "URW Gothic", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Sans Narrow", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Vazirmatn", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "DejaVu Sans Mono", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "DejaVu Serif", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Roboto Condensed", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Roboto", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Noto Sans Mono", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "D050000L", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Standard Symbols PS", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "C059", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Mono PS", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Roman", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "P052", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Noto Mono", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Droid Sans Fallback", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "URW Bookman", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Z003", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "DejaVu Sans", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Sans", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "URW Gothic", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Sans Narrow", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Vazirmatn", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "DejaVu Sans Mono", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "DejaVu Serif", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Roboto Condensed", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Roboto", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Noto Sans Mono", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "D050000L", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Standard Symbols PS", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "C059", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Mono PS", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Roman", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "P052", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Noto Mono", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Droid Sans Fallback", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "URW Bookman", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Z003", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 20
+18:07:56 [2]: bool getCheckInternetUrls(const QVariantMap&)
+    WARNING: GeneralRequirements entry 'internetCheckUrl' is undefined in welcome.conf, reverting to default ( "http://example.com" ). 
+18:07:56 [2]: void GeneralRequirements::setConfigurationMap(const QVariantMap&)
+    WARNING: GeneralRequirements configuration map: 
+     check :   storage, ram, power, root 
+     required :   storage, ram, root 
+     requiredRam :   1 
+     requiredStorage :   15 
+18:07:56 [8]: INFO (Qt): OpenType support missing for "DejaVu Sans", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Sans", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "URW Gothic", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Sans Narrow", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Vazirmatn", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "DejaVu Sans Mono", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "DejaVu Serif", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Roboto Condensed", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Roboto", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Noto Sans Mono", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "D050000L", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Standard Symbols PS", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "C059", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Mono PS", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Roman", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "P052", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Noto Mono", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Droid Sans Fallback", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "URW Bookman", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Z003", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 12
+18:07:56 [8]: INFO (Qt): OpenType support missing for "DejaVu Sans", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Sans", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "URW Gothic", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Sans Narrow", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Vazirmatn", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "DejaVu Sans Mono", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "DejaVu Serif", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Roboto Condensed", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Roboto", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Noto Sans Mono", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "D050000L", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Standard Symbols PS", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "C059", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Mono PS", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Roman", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "P052", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Noto Mono", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Droid Sans Fallback", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "URW Bookman", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Z003", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 11
+18:07:56 [8]: INFO (Qt): OpenType support missing for "DejaVu Sans", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Sans", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "URW Gothic", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Sans Narrow", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Vazirmatn", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "DejaVu Sans Mono", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "DejaVu Serif", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Roboto Condensed", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Roboto", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Noto Sans Mono", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "D050000L", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Standard Symbols PS", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "C059", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Mono PS", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Roman", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "P052", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Noto Mono", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Droid Sans Fallback", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "URW Bookman", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Z003", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 19
+18:07:56 [8]: INFO (Qt): OpenType support missing for "DejaVu Sans", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Sans", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "URW Gothic", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Sans Narrow", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Vazirmatn", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "DejaVu Sans Mono", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "DejaVu Serif", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Roboto Condensed", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Roboto", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Noto Sans Mono", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "D050000L", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Standard Symbols PS", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "C059", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Mono PS", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Nimbus Roman", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "P052", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Noto Mono", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Droid Sans Fallback", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "URW Bookman", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "Z003", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 20
+18:07:56 [8]: INFO (Qt): OpenType support missing for "", script 20
+18:07:56 [6]: virtual void Calamares::ViewModule::loadSelf()
+    ViewModule "welcome@welcome" loading complete. 
+18:07:56 [2]: void Calamares::Module::loadConfigurationFile(const QString&)
+    WARNING: No config file for "locale" found anywhere at 
+     "/work/src/modules/locale/locale.conf" 
+     "/etc/calamares/modules/locale.conf" 
+     "/usr/share/calamares/modules/locale.conf" 
+18:07:56 [2]: QStringList loadLocales(const QString&)
+    WARNING: Cannot open file "/etc/locale.gen" . Assuming the supported languages are already built into the locale archive. 
+18:07:56 [6]: QStringList loadLocales(const QString&)
+    Read 3 lines 
+    ..  After filtering 1 lines 
+18:07:56 [6]: virtual void Calamares::ViewModule::loadSelf()
+    ViewModule "locale@locale" loading complete. 
+18:07:56 [2]: void Calamares::Module::loadConfigurationFile(const QString&)
+    WARNING: No config file for "keyboard" found anywhere at 
+     "/work/src/modules/keyboard/keyboard.conf" 
+     "/etc/calamares/modules/keyboard.conf" 
+     "/usr/share/calamares/modules/keyboard.conf" 
+18:07:56 [6]: KeyboardModelsModel::KeyboardModelsModel(QObject*)
+    Loaded 180 keyboard models 
+18:07:56 [6]: KeyboardGroupsSwitchersModel::KeyboardGroupsSwitchersModel(QObject*)
+    Loaded 45 keyboard groups 
+18:07:56 [6]: KeyboardPage::KeyboardPage(Config*, QWidget*)
+    Variants now total= 0 selected= -1 
+18:07:56 [6]: KeyboardPage::KeyboardPage(Config*, QWidget*)
+    Groups now total= 45 selected= -1 
+    .. Loaded QRC translation "kb_" "en" 
+18:07:56 [6]: void Config::getCurrentKeyboardLayoutXkb(QString&, QString&, QString&)
+    QList("pc", "us", "inet(evdev)\"") 
+18:07:56 [2]: bool KeyBoardPreview::loadCodes()
+    WARNING: ckbcomp not found , keyboard preview disabled 
+18:07:56 [6]: virtual void Calamares::ViewModule::loadSelf()
+    ViewModule "keyboard@keyboard" loading complete. 
+18:07:56 [2]: void Calamares::Module::loadConfigurationFile(const QString&)
+    WARNING: No config file for "partition" found anywhere at 
+     "/work/src/modules/partition/partition.conf" 
+     "/etc/calamares/modules/partition.conf" 
+     "/usr/share/calamares/modules/partition.conf" 
+18:07:56 [6]: Calamares::Partition::InternalManager::InternalManager()
+    KPMCore backend starting .. 
+18:07:56 [6]: DEBUG (Qt): Loaded backend plugin:  "pmsfdiskbackendplugin"
+    .. Backend @0x55a9cccf8470 "pmsfdiskbackendplugin" "1" 
+18:07:56 [2]: void Config::setConfigurationMap(const QVariantMap&)
+    WARNING: Configuration for *initialSwapChoice* is not one of the *userSwapChoices* 
+18:07:56 [2]: void Config::fillConfigurationFSTypes(const QVariantMap&)
+    WARNING: Partition-module setting *defaultFileSystemType* is missing, will use ext4 
+18:07:56 [2]: void Config::fillConfigurationFSTypes(const QVariantMap&)
+    WARNING: Partition-module setting *luksGeneration* not found or invalid. Defaulting to luks1. 
+18:07:56 [2]: virtual void PartitionViewStep::setConfigurationMap(const QVariantMap&)
+    WARNING: Partition-module setting *defaultPartitionTableType* is unset, will use gpt for efi or msdos for bios 
+18:07:56 [6]: virtual void Calamares::ViewModule::loadSelf()
+    ViewModule "partition@partition" loading complete. 
+18:07:56 [2]: WARNING (Qt): "Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory"
+18:07:56 [2]: WARNING (Qt): "Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory"
+18:07:56 [2]: WARNING (Qt): "Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory"
+18:07:56 [2]: WARNING (Qt): "Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory"
+18:07:56 [2]: WARNING (Qt): "Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory"
+18:07:56 [2]: WARNING (Qt): "Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory"
+18:07:56 [2]: WARNING (Qt): "Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory"
+    .. libpwquality setting "minlen=0" 
+    .. libpwquality setting "minclass=0" 
+18:07:56 [2]: bool addPasswordCheck(const QString&, const QVariant&, PasswordCheckList&)
+    WARNING: nonempty check is ignored; use minLength: 1 
+18:07:56 [2]: add_check_libpwquality(PasswordCheckList&, const QVariant&)::<lambda(const QString&)>
+    WARNING: libpwquality error -20 No password supplied 
+18:07:56 [2]: add_check_libpwquality(PasswordCheckList&, const QVariant&)::<lambda(const QString&)>
+    WARNING: libpwquality error -20 No password supplied 
+18:07:56 [2]: add_check_libpwquality(PasswordCheckList&, const QVariant&)::<lambda(const QString&)>
+    WARNING: libpwquality error -20 No password supplied 
+18:07:56 [2]: add_check_libpwquality(PasswordCheckList&, const QVariant&)::<lambda(const QString&)>
+    WARNING: libpwquality error -20 No password supplied 
+18:07:56 [2]: WARNING (Qt): "Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory"
+18:07:56 [6]: QList<Device*> PartUtils::getDevices(DeviceType)
+    Removing unsuitable devices: 0 candidates. 
+    .. there are 0 devices left. 
+18:07:56 [6]: void PartitionCoreModule::doInit()
+    LIST OF DETECTED DEVICES: 
+    .. node	capacity	name	prettyName 
+    .. 0 devices detected. 
+18:07:56 [2]: add_check_libpwquality(PasswordCheckList&, const QVariant&)::<lambda(const QString&)>
+    WARNING: libpwquality error -20 No password supplied 
+18:07:56 [2]: add_check_libpwquality(PasswordCheckList&, const QVariant&)::<lambda(const QString&)>
+    WARNING: libpwquality error -20 No password supplied 
+18:07:56 [6]: virtual void Calamares::ViewModule::loadSelf()
+    ViewModule "users@users" loading complete. 
+18:07:56 [6]: virtual void Calamares::ViewModule::loadSelf()
+    ViewModule "summary@summary" loading complete. 
+18:07:56 [6]: void Calamares::ModuleManager::loadModules()
+    Module "partition@partition" already loaded. 
+18:07:56 [6]: Calamares::SlideshowQML::SlideshowQML(QWidget*)
+    QML import paths: 
+     "/usr/share/calamares/qml" 
+     "/usr/bin" 
+     "qrc:/qt-project.org/imports" 
+     "qrc:/qt/qml" 
+     "/usr/lib/x86_64-linux-gnu/qt6/qml" 
+18:07:56 [6]: Calamares::SlideshowQML::SlideshowQML(QWidget*)
+    QML load on startup, API 2. 
+18:07:57 [2]: void Calamares::Module::loadConfigurationFile(const QString&)
+    WARNING: No config file for "lmgchoices" found anywhere at 
+     "/work/src/modules/lmgchoices/lmgchoices.conf" 
+     "/etc/calamares/modules/lmgchoices.conf" 
+     "/usr/share/calamares/modules/lmgchoices.conf" 
+18:07:57 [2]: void Calamares::Module::loadConfigurationFile(const QString&)
+    WARNING: No config file for "luksbootkeyfile" found anywhere at 
+     "/work/src/modules/luksbootkeyfile/luksbootkeyfile.conf" 
+     "/etc/calamares/modules/luksbootkeyfile.conf" 
+     "/usr/share/calamares/modules/luksbootkeyfile.conf" 
+18:07:57 [6]: virtual void Calamares::CppJobModule::loadSelf()
+    CppJobModule "luksbootkeyfile@luksbootkeyfile" loading complete. 
+18:07:57 [2]: void Calamares::Module::loadConfigurationFile(const QString&)
+    WARNING: No config file for "dpkg-unsafe-io" found anywhere at 
+     "/work/src/modules/dpkg-unsafe-io/dpkg-unsafe-io.conf" 
+     "/etc/calamares/modules/dpkg-unsafe-io.conf" 
+     "/usr/share/calamares/modules/dpkg-unsafe-io.conf" 
+18:07:57 [2]: void Calamares::Module::loadConfigurationFile(const QString&)
+    WARNING: No config file for "sources-media" found anywhere at 
+     "/work/src/modules/sources-media/sources-media.conf" 
+     "/etc/calamares/modules/sources-media.conf" 
+     "/usr/share/calamares/modules/sources-media.conf" 
+18:07:57 [2]: virtual void MachineIdJob::setConfigurationMap(const QVariantMap&)
+    WARNING: MachineId: configuration setting *symlink* is deprecated, use *dbus-symlink*. 
+18:07:57 [6]: virtual void Calamares::CppJobModule::loadSelf()
+    CppJobModule "machineid@machineid" loading complete. 
+18:07:57 [6]: void Calamares::ModuleManager::loadModules()
+    Module "locale@locale" already loaded. 
+18:07:57 [6]: void Calamares::ModuleManager::loadModules()
+    Module "keyboard@keyboard" already loaded. 
+18:07:57 [6]: void Calamares::ModuleManager::loadModules()
+    Module "users@users" already loaded. 
+18:07:57 [2]: void Calamares::Module::loadConfigurationFile(const QString&)
+    WARNING: No config file for "services-systemd" found anywhere at 
+     "/work/src/modules/services-systemd/services-systemd.conf" 
+     "/etc/calamares/modules/services-systemd.conf" 
+     "/usr/share/calamares/modules/services-systemd.conf" 
+18:07:57 [2]: void Calamares::Module::loadConfigurationFile(const QString&)
+    WARNING: No config file for "bootloader-config" found anywhere at 
+     "/work/src/modules/bootloader-config/bootloader-config.conf" 
+     "/etc/calamares/modules/bootloader-config.conf" 
+     "/usr/share/calamares/modules/bootloader-config.conf" 
+18:07:57 [2]: void Calamares::Module::loadConfigurationFile(const QString&)
+    WARNING: No config file for "grubcfg" found anywhere at 
+     "/work/src/modules/grubcfg/grubcfg.conf" 
+     "/etc/calamares/modules/grubcfg.conf" 
+     "/usr/share/calamares/modules/grubcfg.conf" 
+18:07:57 [2]: void Calamares::Module::loadConfigurationFile(const QString&)
+    WARNING: No config file for "plymouthcfg" found anywhere at 
+     "/work/src/modules/plymouthcfg/plymouthcfg.conf" 
+     "/etc/calamares/modules/plymouthcfg.conf" 
+     "/usr/share/calamares/modules/plymouthcfg.conf" 
+18:07:57 [2]: void Calamares::Module::loadConfigurationFile(const QString&)
+    WARNING: No config file for "initramfs" found anywhere at 
+     "/work/src/modules/initramfs/initramfs.conf" 
+     "/etc/calamares/modules/initramfs.conf" 
+     "/usr/share/calamares/modules/initramfs.conf" 
+18:07:57 [6]: virtual void Calamares::CppJobModule::loadSelf()
+    CppJobModule "initramfs@initramfs" loading complete. 
+18:07:57 [2]: void Calamares::Module::loadConfigurationFile(const QString&)
+    WARNING: No config file for "dpkg-unsafe-io-undo" found anywhere at 
+     "/work/src/modules/dpkg-unsafe-io-undo/dpkg-unsafe-io-undo.conf" 
+     "/etc/calamares/modules/dpkg-unsafe-io-undo.conf" 
+     "/usr/share/calamares/modules/dpkg-unsafe-io-undo.conf" 
+18:07:57 [2]: void Calamares::Module::loadConfigurationFile(const QString&)
+    WARNING: No config file for "sources-media-unmount" found anywhere at 
+     "/work/src/modules/sources-media-unmount/sources-media-unmount.conf" 
+     "/etc/calamares/modules/sources-media-unmount.conf" 
+     "/usr/share/calamares/modules/sources-media-unmount.conf" 
+18:07:57 [2]: void Calamares::Module::loadConfigurationFile(const QString&)
+    WARNING: No config file for "sources-final" found anywhere at 
+     "/work/src/modules/sources-final/sources-final.conf" 
+     "/etc/calamares/modules/sources-final.conf" 
+     "/usr/share/calamares/modules/sources-final.conf" 
+18:07:57 [2]: void Calamares::Module::loadConfigurationFile(const QString&)
+    WARNING: No config file for "umount" found anywhere at 
+     "/work/src/modules/umount/umount.conf" 
+     "/etc/calamares/modules/umount.conf" 
+     "/usr/share/calamares/modules/umount.conf" 
+18:07:57 [6]: virtual void Calamares::CppJobModule::loadSelf()
+    CppJobModule "umount@umount" loading complete. 
+18:07:57 [2]: void Config::setConfigurationMap(const QVariantMap&)
+    WARNING: Configuring the finished module with deprecated restartNowEnabled settings 
+18:07:57 [6]: virtual void Calamares::ViewModule::loadSelf()
+    ViewModule "finished@finished" loading complete. 
+    .. Loaded QRC translation "kb_" "en" 
+18:07:57 [2]: add_check_libpwquality(PasswordCheckList&, const QVariant&)::<lambda(const QString&)>
+    WARNING: libpwquality error -20 No password supplied 
+18:07:57 [2]: add_check_libpwquality(PasswordCheckList&, const QVariant&)::<lambda(const QString&)>
+    WARNING: libpwquality error -20 No password supplied 
+18:07:57 [6]: void CalamaresApplication::initViewSteps()
+    STARTUP: loadModules for all modules done 
+18:07:57 [6]: void Calamares::ModuleManager::checkRequirements()
+    Checking module requirements .. 
+18:07:57 [6]: OsproberEntryList PartUtils::runOsprober(DeviceModel*)
+    os-prober gave no output. 
+18:07:57 [2]: WARNING (Qt): beginResetModel called on BootLoaderModel(0x55a9cccf9370) without calling endResetModel first
+18:07:57 [2]: WARNING (Qt): endResetModel called on BootLoaderModel(0x55a9cccf9370) without calling beginResetModel first
+18:07:57 [2]: WARNING (Qt): "Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory"
+18:07:57 [6]: void CalamaresApplication::initViewSteps()
+    STARTUP: Window now visible and ProgressTreeView populated 
+    .. 8 view steps loaded. 
+18:07:57 [6]: void Calamares::SlideshowQML::loadQmlV2Complete()
+    QML component complete, API 2 
+18:07:57 [6]: void Calamares::RequirementsChecker::addCheckedRequirements(Calamares::Module*)
+    Got 1 requirement results from "partition" 
+18:07:57 [6]: Calamares::RequirementsList GeneralRequirements::checkRequirements()
+    GeneralRequirements output: 
+     storage :   16106127360 
+     enoughStorage :   false 
+     RAM :   1073741824 
+     enoughRam :   true 
+     hasPower :   true 
+     hasInternet :   unchecked 
+     isRoot :   true 
+18:07:57 [6]: void Calamares::RequirementsChecker::addCheckedRequirements(Calamares::Module*)
+    Got 4 requirement results from "welcome" 
+    .. Loading "/usr/share/calamares/branding/lmgos/show.qml" 
+18:07:57 [2]: void ChoicePage::updateActionDescriptionsTr()
+    WARNING: Invalid osprober count, labels and buttons not updated. 
+18:07:57 [6]: bool ChoicePage::calculateNextEnabled() const
+    No partitioning choice has been made yet 
+18:07:57 [6]: void Calamares::RequirementsChecker::finished()
+    All requirements have been checked. 
+18:07:57 [6]: void Calamares::RequirementsModel::describe() const
+    Requirements model has 5 items 
+    .. requirement 0 "partitions" satisfied? false mandatory? true 
+    .. requirement 1 "storage" satisfied? false mandatory? true 
+    .. requirement 2 "ram" satisfied? true mandatory? true 
+    .. requirement 3 "power" satisfied? true mandatory? false 
+    .. requirement 4 "root" satisfied? true mandatory? true 
+18:07:57 [6]: void CheckerContainer::requirementsComplete(bool)
+    Requirements not satisfied 5 entries: 
+    .. 0 "partitions" not-satisfied mandatory? true 
+    .. 1 "storage" not-satisfied mandatory? true 
+18:07:57 [6]: void applyXkb(const BasicLayoutInfo&, AdditionalLayoutInfo&)
+    xkbmap selection changed to:  "us" - "" 
+18:08:02 [6]: void Calamares::ModuleManager::checkRequirements()
+    Checking module requirements .. 
+18:08:02 [6]: void Calamares::RequirementsChecker::addCheckedRequirements(Calamares::Module*)
+    Got 1 requirement results from "partition" 
+18:08:02 [6]: Calamares::RequirementsList GeneralRequirements::checkRequirements()
+    GeneralRequirements output: 
+     storage :   16106127360 
+     enoughStorage :   false 
+     RAM :   1073741824 
+     enoughRam :   true 
+     hasPower :   true 
+     hasInternet :   unchecked 
+     isRoot :   true 
+18:08:02 [6]: void Calamares::RequirementsChecker::addCheckedRequirements(Calamares::Module*)
+    Got 4 requirement results from "welcome" 
+18:08:02 [6]: void Calamares::RequirementsChecker::finished()
+    All requirements have been checked. 
+18:08:02 [6]: void Calamares::RequirementsModel::describe() const
+    Requirements model has 5 items 
+    .. requirement 0 "partitions" satisfied? false mandatory? true 
+    .. requirement 1 "storage" satisfied? false mandatory? true 
+    .. requirement 2 "ram" satisfied? true mandatory? true 
+    .. requirement 3 "power" satisfied? true mandatory? false 
+    .. requirement 4 "root" satisfied? true mandatory? true 
+18:08:02 [6]: void CheckerContainer::requirementsComplete(bool)
+    Requirements not satisfied 5 entries: 
+    .. 0 "partitions" not-satisfied mandatory? true 
+    .. 1 "storage" not-satisfied mandatory? true 
+18:08:07 [6]: void Calamares::ModuleManager::checkRequirements()
+    Checking module requirements .. 
+18:08:07 [6]: void Calamares::RequirementsChecker::addCheckedRequirements(Calamares::Module*)
+    Got 1 requirement results from "partition" 
+18:08:07 [6]: Calamares::RequirementsList GeneralRequirements::checkRequirements()
+    GeneralRequirements output: 
+     storage :   16106127360 
+     enoughStorage :   false 
+     RAM :   1073741824 
+     enoughRam :   true 
+     hasPower :   true 
+     hasInternet :   unchecked 
+     isRoot :   true 
+18:08:07 [6]: void Calamares::RequirementsChecker::addCheckedRequirements(Calamares::Module*)
+    Got 4 requirement results from "welcome" 
+18:08:07 [6]: void Calamares::RequirementsChecker::finished()
+    All requirements have been checked. 
+18:08:07 [6]: void Calamares::RequirementsModel::describe() const
+    Requirements model has 5 items 
+    .. requirement 0 "partitions" satisfied? false mandatory? true 
+    .. requirement 1 "storage" satisfied? false mandatory? true 
+    .. requirement 2 "ram" satisfied? true mandatory? true 
+    .. requirement 3 "power" satisfied? true mandatory? false 
+    .. requirement 4 "root" satisfied? true mandatory? true 
+18:08:07 [6]: void CheckerContainer::requirementsComplete(bool)
+    Requirements not satisfied 5 entries: 
+    .. 0 "partitions" not-satisfied mandatory? true 
+    .. 1 "storage" not-satisfied mandatory? true 
+18:08:12 [6]: void Calamares::ModuleManager::checkRequirements()
+    Checking module requirements .. 
+18:08:12 [6]: void Calamares::RequirementsChecker::addCheckedRequirements(Calamares::Module*)
+    Got 1 requirement results from "partition" 
+18:08:12 [6]: Calamares::RequirementsList GeneralRequirements::checkRequirements()
+    GeneralRequirements output: 
+     storage :   16106127360 
+     enoughStorage :   false 
+     RAM :   1073741824 
+     enoughRam :   true 
+     hasPower :   true 
+     hasInternet :   unchecked 
+     isRoot :   true 
+18:08:12 [6]: void Calamares::RequirementsChecker::addCheckedRequirements(Calamares::Module*)
+    Got 4 requirement results from "welcome" 
+18:08:12 [6]: void Calamares::RequirementsChecker::finished()
+    All requirements have been checked. 
+18:08:12 [6]: void Calamares::RequirementsModel::describe() const
+    Requirements model has 5 items 
+    .. requirement 0 "partitions" satisfied? false mandatory? true 
+    .. requirement 1 "storage" satisfied? false mandatory? true 
+    .. requirement 2 "ram" satisfied? true mandatory? true 
+    .. requirement 3 "power" satisfied? true mandatory? false 
+    .. requirement 4 "root" satisfied? true mandatory? true 
+18:08:12 [6]: void CheckerContainer::requirementsComplete(bool)
+    Requirements not satisfied 5 entries: 
+    .. 0 "partitions" not-satisfied mandatory? true 
+    .. 1 "storage" not-satisfied mandatory? true 
+18:08:17 [6]: void Calamares::ModuleManager::checkRequirements()
+    Checking module requirements .. 
+18:08:17 [6]: void Calamares::RequirementsChecker::addCheckedRequirements(Calamares::Module*)
+    Got 1 requirement results from "partition" 
+18:08:17 [6]: Calamares::RequirementsList GeneralRequirements::checkRequirements()
+    GeneralRequirements output: 
+     storage :   16106127360 
+     enoughStorage :   false 
+     RAM :   1073741824 
+     enoughRam :   true 
+     hasPower :   true 
+     hasInternet :   unchecked 
+     isRoot :   true 
+18:08:17 [6]: void Calamares::RequirementsChecker::addCheckedRequirements(Calamares::Module*)
+    Got 4 requirement results from "welcome" 
+18:08:17 [6]: void Calamares::RequirementsChecker::finished()
+    All requirements have been checked. 
+18:08:17 [6]: void Calamares::RequirementsModel::describe() const
+    Requirements model has 5 items 
+    .. requirement 0 "partitions" satisfied? false mandatory? true 
+    .. requirement 1 "storage" satisfied? false mandatory? true 
+    .. requirement 2 "ram" satisfied? true mandatory? true 
+    .. requirement 3 "power" satisfied? true mandatory? false 
+    .. requirement 4 "root" satisfied? true mandatory? true 
+18:08:17 [6]: void CheckerContainer::requirementsComplete(bool)
+    Requirements not satisfied 5 entries: 
+    .. 0 "partitions" not-satisfied mandatory? true 
+    .. 1 "storage" not-satisfied mandatory? true 
+18:08:21 [6]: void Config::setLocaleIndex(int)
+    Index 40 Selected locale "nb" 
+    .. No translation for "tz_" "nb" using default (en) 
+    .. Loaded QRC translation "calamares_" "nb" 
+    .. No translation for "kb_" "nb" using default (en) 
+18:08:21 [2]: add_check_libpwquality(PasswordCheckList&, const QVariant&)::<lambda(const QString&)>
+    WARNING: libpwquality error -20 No password supplied 
+18:08:21 [2]: add_check_libpwquality(PasswordCheckList&, const QVariant&)::<lambda(const QString&)>
+    WARNING: libpwquality error -20 No password supplied 
+18:08:21 [6]: bool ChoicePage::calculateNextEnabled() const
+    No partitioning choice has been made yet 
+18:08:21 [2]: void ChoicePage::updateActionDescriptionsTr()
+    WARNING: Invalid osprober count, labels and buttons not updated. 
+18:08:22 [6]: void Calamares::ModuleManager::checkRequirements()
+    Checking module requirements .. 
+18:08:22 [6]: void Calamares::RequirementsChecker::addCheckedRequirements(Calamares::Module*)
+    Got 1 requirement results from "partition" 
+18:08:22 [6]: Calamares::RequirementsList GeneralRequirements::checkRequirements()
+    GeneralRequirements output: 
+     storage :   16106127360 
+     enoughStorage :   false 
+     RAM :   1073741824 
+     enoughRam :   true 
+     hasPower :   true 
+     hasInternet :   unchecked 
+     isRoot :   true 
+18:08:22 [6]: void Calamares::RequirementsChecker::addCheckedRequirements(Calamares::Module*)
+    Got 4 requirement results from "welcome" 
+18:08:22 [6]: void Calamares::RequirementsChecker::finished()
+    All requirements have been checked. 
+18:08:22 [6]: void Calamares::RequirementsModel::describe() const
+    Requirements model has 5 items 
+    .. requirement 0 "partitions" satisfied? false mandatory? true 
+    .. requirement 1 "storage" satisfied? false mandatory? true 
+    .. requirement 2 "ram" satisfied? true mandatory? true 
+    .. requirement 3 "power" satisfied? true mandatory? false 
+    .. requirement 4 "root" satisfied? true mandatory? true 
+18:08:22 [6]: void CheckerContainer::requirementsComplete(bool)
+    Requirements not satisfied 5 entries: 
+    .. 0 "partitions" not-satisfied mandatory? true 
+    .. 1 "storage" not-satisfied mandatory? true 
+18:08:25 [6]: void Config::setLocaleIndex(int)
+    Index 41 Selected locale "nl" 
+    .. Loaded QRC translation "tz_" "nl" 
+    .. Loaded QRC translation "calamares_" "nl" 
+    .. No translation for "kb_" "nl" using default (en) 
+18:08:25 [2]: add_check_libpwquality(PasswordCheckList&, const QVariant&)::<lambda(const QString&)>
+    WARNING: libpwquality error -20 No password supplied 
+18:08:25 [2]: add_check_libpwquality(PasswordCheckList&, const QVariant&)::<lambda(const QString&)>
+    WARNING: libpwquality error -20 No password supplied 
+18:08:25 [6]: bool ChoicePage::calculateNextEnabled() const
+    No partitioning choice has been made yet 
+18:08:25 [2]: void ChoicePage::updateActionDescriptionsTr()
+    WARNING: Invalid osprober count, labels and buttons not updated. 
+18:08:27 [6]: void Calamares::ModuleManager::checkRequirements()
+    Checking module requirements .. 
+18:08:27 [6]: void Calamares::RequirementsChecker::addCheckedRequirements(Calamares::Module*)
+    Got 1 requirement results from "partition" 
+18:08:27 [6]: Calamares::RequirementsList GeneralRequirements::checkRequirements()
+    GeneralRequirements output: 
+     storage :   16106127360 
+     enoughStorage :   false 
+     RAM :   1073741824 
+     enoughRam :   true 
+     hasPower :   true 
+     hasInternet :   unchecked 
+     isRoot :   true 
+18:08:27 [6]: void Calamares::RequirementsChecker::addCheckedRequirements(Calamares::Module*)
+    Got 4 requirement results from "welcome" 
+18:08:27 [6]: void Calamares::RequirementsChecker::finished()
+    All requirements have been checked. 
+18:08:27 [6]: void Calamares::RequirementsModel::describe() const
+    Requirements model has 5 items 
+    .. requirement 0 "partitions" satisfied? false mandatory? true 
+    .. requirement 1 "storage" satisfied? false mandatory? true 
+    .. requirement 2 "ram" satisfied? true mandatory? true 
+    .. requirement 3 "power" satisfied? true mandatory? false 
+    .. requirement 4 "root" satisfied? true mandatory? true 
+18:08:27 [6]: void CheckerContainer::requirementsComplete(bool)
+    Requirements not satisfied 5 entries: 
+    .. 0 "partitions" not-satisfied mandatory? true 
+    .. 1 "storage" not-satisfied mandatory? true 
+18:08:30 [6]: void Config::setLocaleIndex(int)
+    Index 40 Selected locale "nb" 
+    .. No translation for "tz_" "nb" using default (en) 
+    .. Loaded QRC translation "calamares_" "nb" 
+    .. No translation for "kb_" "nb" using default (en) 
+18:08:30 [2]: add_check_libpwquality(PasswordCheckList&, const QVariant&)::<lambda(const QString&)>
+    WARNING: libpwquality error -20 No password supplied 
+18:08:30 [2]: add_check_libpwquality(PasswordCheckList&, const QVariant&)::<lambda(const QString&)>
+    WARNING: libpwquality error -20 No password supplied 
+18:08:30 [6]: bool ChoicePage::calculateNextEnabled() const
+    No partitioning choice has been made yet 
+18:08:30 [2]: void ChoicePage::updateActionDescriptionsTr()
+    WARNING: Invalid osprober count, labels and buttons not updated. 
+18:08:32 [6]: void Calamares::ModuleManager::checkRequirements()
+    Checking module requirements .. 
+18:08:32 [6]: void Calamares::RequirementsChecker::addCheckedRequirements(Calamares::Module*)
+    Got 1 requirement results from "partition" 
+18:08:32 [6]: Calamares::RequirementsList GeneralRequirements::checkRequirements()
+    GeneralRequirements output: 
+     storage :   16106127360 
+     enoughStorage :   false 
+     RAM :   1073741824 
+     enoughRam :   true 
+     hasPower :   true 
+     hasInternet :   unchecked 
+     isRoot :   true 
+18:08:32 [6]: void Calamares::RequirementsChecker::addCheckedRequirements(Calamares::Module*)
+    Got 4 requirement results from "welcome" 
+18:08:32 [6]: void Calamares::RequirementsChecker::finished()
+    All requirements have been checked. 
+18:08:32 [6]: void Calamares::RequirementsModel::describe() const
+    Requirements model has 5 items 
+    .. requirement 0 "partitions" satisfied? false mandatory? true 
+    .. requirement 1 "storage" satisfied? false mandatory? true 
+    .. requirement 2 "ram" satisfied? true mandatory? true 
+    .. requirement 3 "power" satisfied? true mandatory? false 
+    .. requirement 4 "root" satisfied? true mandatory? true 
+18:08:32 [6]: void CheckerContainer::requirementsComplete(bool)
+    Requirements not satisfied 5 entries: 
+    .. 0 "partitions" not-satisfied mandatory? true 
+    .. 1 "storage" not-satisfied mandatory? true 
+18:08:34 [6]: void Config::setLocaleIndex(int)
+    Index 41 Selected locale "nl" 
+    .. Loaded QRC translation "tz_" "nl" 
+    .. Loaded QRC translation "calamares_" "nl" 
+    .. No translation for "kb_" "nl" using default (en) 
+18:08:34 [2]: add_check_libpwquality(PasswordCheckList&, const QVariant&)::<lambda(const QString&)>
+    WARNING: libpwquality error -20 No password supplied 
+18:08:34 [2]: add_check_libpwquality(PasswordCheckList&, const QVariant&)::<lambda(const QString&)>
+    WARNING: libpwquality error -20 No password supplied 
+18:08:34 [6]: bool ChoicePage::calculateNextEnabled() const
+    No partitioning choice has been made yet 
+18:08:34 [2]: void ChoicePage::updateActionDescriptionsTr()
+    WARNING: Invalid osprober count, labels and buttons not updated. 
+18:08:37 [6]: void Calamares::ModuleManager::checkRequirements()
+    Checking module requirements .. 
+18:08:37 [6]: void Calamares::RequirementsChecker::addCheckedRequirements(Calamares::Module*)
+    Got 1 requirement results from "partition" 
+18:08:37 [6]: Calamares::RequirementsList GeneralRequirements::checkRequirements()
+    GeneralRequirements output: 
+     storage :   16106127360 
+     enoughStorage :   false 
+     RAM :   1073741824 
+     enoughRam :   true 
+     hasPower :   true 
+     hasInternet :   unchecked 
+     isRoot :   true 
+18:08:37 [6]: void Calamares::RequirementsChecker::addCheckedRequirements(Calamares::Module*)
+    Got 4 requirement results from "welcome" 
+18:08:37 [6]: void Calamares::RequirementsChecker::finished()
+    All requirements have been checked. 
+18:08:37 [6]: void Calamares::RequirementsModel::describe() const
+    Requirements model has 5 items 
+    .. requirement 0 "partitions" satisfied? false mandatory? true 
+    .. requirement 1 "storage" satisfied? false mandatory? true 
+    .. requirement 2 "ram" satisfied? true mandatory? true 
+    .. requirement 3 "power" satisfied? true mandatory? false 
+    .. requirement 4 "root" satisfied? true mandatory? true 
+18:08:37 [6]: void CheckerContainer::requirementsComplete(bool)
+    Requirements not satisfied 5 entries: 
+    .. 0 "partitions" not-satisfied mandatory? true 
+    .. 1 "storage" not-satisfied mandatory? true 
+18:08:38 [6]: void Config::setLocaleIndex(int)
+    Index 40 Selected locale "nb" 
+    .. No translation for "tz_" "nb" using default (en) 
+    .. Loaded QRC translation "calamares_" "nb" 
+    .. No translation for "kb_" "nb" using default (en) 
+18:08:38 [2]: add_check_libpwquality(PasswordCheckList&, const QVariant&)::<lambda(const QString&)>
+    WARNING: libpwquality error -20 No password supplied 
+18:08:38 [2]: add_check_libpwquality(PasswordCheckList&, const QVariant&)::<lambda(const QString&)>
+    WARNING: libpwquality error -20 No password supplied 
+18:08:38 [6]: bool ChoicePage::calculateNextEnabled() const
+    No partitioning choice has been made yet 
+18:08:38 [2]: void ChoicePage::updateActionDescriptionsTr()
+    WARNING: Invalid osprober count, labels and buttons not updated. 
+18:08:42 [2]: WARNING (Qt): The X11 connection broke: I/O error (code 1)
+XIO:  fatal IO error 2 (No such file or directory) on X server ":99"
+      after 1279 requests (1279 known processed) with 0 events remaining.
