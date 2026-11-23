@@ -1,0 +1,64 @@
+name: Reproducibility test (build twice, compare)
+
+on:
+  push:
+    branches: [repro]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        id: [A, B]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
+      - name: Build the full ISO only
+        run: |
+          mkdir -p out
+          docker run --rm --privileged -e VARIANT=full -e ISO_ONLY=1 -v "$PWD":/work debian:trixie bash /work/ci/build-in-container.sh
+      - name: Keep the ISO for the comparison
+        uses: actions/upload-artifact@v4
+        with:
+          name: iso-${{ matrix.id }}
+          path: out/LMG-OS-amd64.iso
+          retention-days: 1
+          compression-level: 0
+
+  compare:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xdelta3
+      - uses: actions/download-artifact@v4
+        with:
+          name: iso-A
+          path: a
+      - uses: actions/download-artifact@v4
+        with:
+          name: iso-B
+          path: b
+      - name: Compare A and B
+        run: |
+          {
+          ls -l a b
+          sha256sum a/LMG-OS-amd64.iso b/LMG-OS-amd64.iso
+          if cmp -s a/LMG-OS-amd64.iso b/LMG-OS-amd64.iso; then echo "IDENTICAL: the two builds are byte-for-byte equal"; else echo "NOT identical"; fi
+          xdelta3 -e -9 -f -B 1073741824 -I 0 -s a/LMG-OS-amd64.iso b/LMG-OS-amd64.iso ab.xd
+          echo "xdelta A -> B: $(stat -c %s ab.xd) bytes ($(( $(stat -c %s ab.xd) / 1048576 )) MB)"
+          } 2>&1 | tee report.txt
+      - name: Publish the report on a branch
+        run: |
+          mkdir -p /tmp/rep && cp report.txt /tmp/rep/repro-report.txt
+          cd /tmp/rep && git init -q -b repro-report && git config user.name lmg-ci && git config user.email ci@users.noreply.github.com
+          git add . && git commit -q -m "repro report run ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" repro-report:repro-report
