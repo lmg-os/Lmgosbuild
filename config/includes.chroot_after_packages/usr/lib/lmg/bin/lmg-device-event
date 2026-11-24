@@ -1,0 +1,16 @@
+#!/usr/bin/python3
+"""Root side of the automatic device drivers (started by udev through systemd-run): lmg-device-event usb VENDOR PRODUCT INTERFACES NAME"""
+import os, sys, time
+sys.path.insert(0, "/usr/lib/lmg")
+import device_drivers as D
+
+def main():
+    if len(sys.argv) < 5 or "boot=live" in open("/proc/cmdline").read(): return 0
+    _, bus, vendor, product, interfaces = sys.argv[:5]; name = sys.argv[5] if len(sys.argv) > 5 else ""
+    kind = D.classify(interfaces, name)
+    time.sleep(3)                                  # let the kernel and cups finish their own work with the new device first
+    if kind == "printer": D.handle_printer()
+    elif kind in ("wifi", "bluetooth"): D.handle_firmware(kind, vendor, name or ("%s:%s" % (vendor, product)))
+    return 0
+
+if __name__ == "__main__": sys.exit(main())

@@ -1,0 +1,11 @@
+#!/bin/sh
+# Printing and scanning that work when a device is plugged in: CUPS, driverless printing over USB (ipp-usb), and the common driver families.
+# LMG Driver (lmg-device-event) makes the queue by itself. Each package is optional: one missing never breaks the build.
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -qq || true
+for p in cups cups-client cups-filters ipp-usb printer-driver-gutenprint printer-driver-escpr printer-driver-brlaser printer-driver-splix \
+         printer-driver-foo2zjs printer-driver-ptouch printer-driver-pxljr printer-driver-oki hplip sane-utils sane-airscan; do
+  apt-get install -y --no-install-recommends "$p" || echo "lmg: optional package $p skipped"
+done
+systemctl enable cups.socket cups.path ipp-usb.service 2>/dev/null || true
+exit 0

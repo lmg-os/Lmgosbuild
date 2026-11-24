@@ -30,6 +30,7 @@ python3 tests/test_fabidi.py | tee /tmp/fabidi.out; grep -q "^fabidi ok (with ms
 python3 tests/test_services.py || fail=1
 python3 tests/test_games.py || fail=1
 python3 tests/test_face.py || fail=1
+python3 tests/test_devices.py 2>&1 | tail -3 | grep -q "^OK$" || { echo "DEVICE DRIVER TEST FAILED"; fail=1; }
 python3 tests/test_store.py 2>&1 | tail -2 | tee /tmp/store.out
 grep -q "^store ok" /tmp/store.out || { echo "LMG STORE TEST FAILED"; fail=1; }
 python3 tests/test_dfolders.py | grep -q "dfolders ok" || { echo "DESKTOP FOLDERS MODEL TEST FAILED"; fail=1; }

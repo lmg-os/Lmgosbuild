@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=LMG Device Notify
+Exec=/usr/bin/python3 /usr/lib/lmg/bin/lmg-device-notify
+X-GNOME-Autostart-Delay=15
+NoDisplay=true
+Terminal=false

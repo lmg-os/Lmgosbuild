@@ -1,0 +1,52 @@
+#!/usr/bin/python3
+"""In the user's session: tells about new devices that were set up, and asks ONCE when a driver must be downloaded."""
+import json, os, subprocess, sys, time
+sys.path.insert(0, "/usr/lib/lmg"); sys.path.insert(0, "/usr/lib/lmg/modules")
+import device_drivers as D
+
+ASKED = os.path.expanduser("~/.config/lmg/device-asked.json")
+SEEN = os.path.expanduser("~/.config/lmg/device-seen.json")
+
+def load(p):
+    try: return set(json.load(open(p)))
+    except Exception: return set()
+
+def save(p, s):
+    os.makedirs(os.path.dirname(p), exist_ok=True); json.dump(sorted(s), open(p, "w"))
+
+def online():
+    try: return b"connected" in subprocess.run(["nmcli", "-t", "-f", "STATE", "general"], capture_output=True, timeout=10).stdout
+    except Exception: return False
+
+def handle(ev, asked):
+    from settings_more import L
+    from lmgcommon import admin_cmd
+    name = ev["name"]
+    if ev["action"] == "queue":
+        subprocess.run(["notify-send", "-a", "LMG Driver", "-i", "printer", L("Printer ready", "پرینتر آماده است"), L("%s is set up and can print.", "%s راه‌اندازی شد و آمادهٔ چاپ است.") % name]); return
+    if not D.should_ask(ev, asked): return
+    asked.add(ev["key"]); save(ASKED, asked)                      # once: whatever the answer is
+    if not online():
+        subprocess.run(["notify-send", "-a", "LMG Driver", "-i", "dialog-information", L("%s needs a driver", "%s درایور می‌خواهد") % name,
+                        L("Connect to the internet and open Control Panel > LMG Driver.", "به اینترنت وصل شوید و پنل کنترل ← LMG Driver را باز کنید.")]); return
+    r = subprocess.run(["notify-send", "-a", "LMG Driver", "-i", "printer" if ev["kind"] == "printer" else "network-wireless", "-t", "30000", "--wait",
+                        "-A", "yes=" + L("Install", "نصب"), L("%s needs a driver", "%s درایور می‌خواهد") % name,
+                        L("Install %s from the internet? A basic driver already works for printing.", "%s از اینترنت نصب شود؟ یک درایور ساده همین حالا برای چاپ کار می‌کند.") % ", ".join(ev["packages"])],
+                       capture_output=True, text=True)
+    if r.stdout.strip() == "yes":
+        p = subprocess.run(admin_cmd("device-install", ev["id"]), capture_output=True, text=True)
+        subprocess.run(["notify-send", "-a", "LMG Driver", L("Driver installed", "درایور نصب شد") if p.returncode == 0 else L("Could not install the driver", "درایور نصب نشد"), name])
+
+def main():
+    seen = load(SEEN); asked = load(ASKED); first = True
+    while True:
+        try:
+            for ev in D.read_events():
+                if ev["id"] in seen: continue
+                seen.add(ev["id"]); save(SEEN, seen)
+                if first and time.time() - ev.get("time", 0) > 600: continue      # old events from before this sign-in
+                handle(ev, asked)
+        except Exception: pass
+        first = False; time.sleep(3)
+
+if __name__ == "__main__": main()

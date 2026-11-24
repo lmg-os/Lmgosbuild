@@ -871,6 +871,15 @@ def _caller():
     try: return pwd.getpwuid(int(os.environ.get("PKEXEC_UID", ""))).pw_name
     except Exception: return ""
 
+def cmd_device_install():
+    """LMG Driver: install the packages of one device event after the user agreed (event id from /var/lib/lmg/device-events)."""
+    sys.path.insert(0, "/usr/lib/lmg")
+    import device_drivers
+    if len(sys.argv) < 3 or not re.fullmatch(r"[0-9]+-\w*", sys.argv[2]): print("Bad event."); return 2
+    try: ev = json.load(open(os.path.join(device_drivers.EVENTS, sys.argv[2] + ".json")))
+    except Exception: print("Unknown event."); return 1
+    ok, msg = device_drivers.install_event(ev); print(msg); return 0 if ok else 1
+
 def cmd_facelock_install():
     """Face Lock: install OpenCV and download the two small recognition models (about 40 MB). Progress lines for the Settings page."""
     F = _face()
@@ -939,7 +948,7 @@ def cmd_facelock_state():
     print(json.dumps({"models": F.models_ready(), "faces": len(F.load_faces(u)), "lock": bool(c.get("lock")), "login": bool(c.get("login"))})); return 0
 
 CMDS = {
-    "facelock-install": cmd_facelock_install, "facelock-store": cmd_facelock_store, "facelock-delete": cmd_facelock_delete,
+    "device-install": cmd_device_install, "facelock-install": cmd_facelock_install, "facelock-store": cmd_facelock_store, "facelock-delete": cmd_facelock_delete,
     "facelock-config": cmd_facelock_config, "facelock-state": cmd_facelock_state, "facelock-test": cmd_facelock_test,
     "update": cmd_update, "clean-apt": cmd_clean_apt, "clean-journal": cmd_clean_journal,
     "autoremove": cmd_autoremove, "drop-caches": cmd_drop_caches, "smart": cmd_smart,
