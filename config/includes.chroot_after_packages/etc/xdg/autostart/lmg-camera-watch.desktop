@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=LMG Camera Watch
+Exec=/usr/bin/python3 /usr/lib/lmg/bin/lmg-camera-watch
+X-GNOME-Autostart-Delay=20
+NoDisplay=true
+Terminal=false

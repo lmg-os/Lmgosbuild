@@ -5,7 +5,7 @@ sys.path.insert(0, "/usr/lib/lmg"); sys.path.insert(0, "/usr/lib/lmg/modules")
 from lmgcommon import *
 
 from settings_more import L
-MORE = ("about", "display", "taskbar", "desktop", "windows", "power", "screenshot")
+MORE = ("facelock", "about", "display", "taskbar", "desktop", "windows", "power", "screenshot")
 # key, icon, label, search words
 CATS = [("about", "computer-symbolic", L("System", "سیستم"), "about system version device name memory cpu"),
         ("display", "video-display-symbolic", L("Display", "نمایشگر"), "display screen resolution scale dpi font cursor size"),
@@ -16,6 +16,7 @@ CATS = [("about", "computer-symbolic", L("System", "سیستم"), "about system 
         ("sidebar", "view-sidebar-symbolic", t("sidebar"), "sidebar dock pin"),
         ("power", "battery-symbolic", L("Power and sleep", "برق و خواب"), "power sleep battery lid screen off button"),
         ("screenshot", "applets-screenshooter-symbolic", L("Screenshot", "اسکرین‌شات"), "screenshot print screen prtsc capture picture folder"),
+        ("facelock", "camera-web-symbolic", L("Face Lock", "قفل چهره"), "face lock camera unlock face recognition login lock screen webcam"),
         ("startup", "system-run-symbolic", t("set_startup"), "startup fast boot login automatic sign in"),
         ("keyboard", "input-keyboard-symbolic", t("keyboard"), "keyboard layout language persian"),
         ("tools", "preferences-system-symbolic", t("system_tools"), "tools sound network display default apps bottles")]
@@ -41,11 +42,27 @@ class Win(Gtk.Window):
             page = (more.Page(self, section=key) if key in MORE else mod.Page(self, section=key)); page.show_all(); self.stack.add_named(page, key)
         paned.pack1(side, False, False); paned.pack2(self.stack, True, False); paned.set_position(210)
         self.show_all(); self.show(start if start in self.btns else "about")
+        self.cam_watch()
+        GLib.timeout_add_seconds(3, lambda: (self.cam_watch(), True)[1])
+
+    def cam_watch(self):
+        """Face Lock appears in the list only while the computer has a camera (also when one is plugged in while it runs)."""
+        try:
+            import face_lock; has = bool(face_lock.cameras())
+        except Exception: has = False
+        b = self.btns["facelock"]
+        if has != getattr(self, "_cam", None):
+            self._cam = has; b.set_visible(has and self._matches("facelock"))
+            if not has and self.stack.get_visible_child_name() == "facelock": self.show("about")
+
+    def _matches(self, k):
+        q = self.search.get_text().strip().lower()
+        return (not q) or all(w in self.words[k] for w in q.split())
 
     def on_search(self, e):
         q = e.get_text().strip().lower(); first = None
         for k, b in self.btns.items():
-            hit = (not q) or all(w in self.words[k] for w in q.split()); b.set_visible(hit)
+            hit = ((not q) or all(w in self.words[k] for w in q.split())) and (k != "facelock" or getattr(self, "_cam", False)); b.set_visible(hit)
             if hit and first is None: first = k
         if q and first: self.show(first)
 

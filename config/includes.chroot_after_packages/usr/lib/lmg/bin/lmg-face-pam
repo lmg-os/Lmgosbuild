@@ -1,0 +1,22 @@
+#!/usr/bin/python3
+"""Called by PAM (pam_exec) on the lock screen and the login screen, as root. Exit 0 = face accepted, anything else = ask for the password as usual.
+Quick exits keep the password prompt from waiting: no camera, no face stored, models missing, not switched on, nobody signed in since the start."""
+import os, subprocess, sys
+sys.path.insert(0, "/usr/lib/lmg")
+import face_lock as F
+
+def session_active(user):
+    try:
+        out = subprocess.run(["loginctl", "list-sessions", "--no-legend"], capture_output=True, text=True, timeout=5).stdout
+        return any(len(l.split()) >= 3 and l.split()[2] == user for l in out.splitlines())
+    except Exception: return False
+
+def main():
+    user = os.environ.get("PAM_USER", ""); service = os.environ.get("PAM_SERVICE", "")
+    if not user or os.environ.get("PAM_TYPE", "auth") != "auth": return 1
+    if not F.wanted(F.load_cfg(), service, bool(F.load_faces(user)), session_active(user)): return 1
+    if not F.models_ready() or not F.cameras(): return 1
+    try: return 0 if F.verify(user) else 1
+    except Exception: return 1
+
+if __name__ == "__main__": sys.exit(main())

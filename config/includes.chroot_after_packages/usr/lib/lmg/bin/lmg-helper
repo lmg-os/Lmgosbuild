@@ -860,7 +860,87 @@ def cmd_repair_reboot():
     if not RC.set_env({"lmg_try": "2"}): print("The boot menu could not be prepared."); return 1
     return sh(["systemctl", "reboot"]).returncode
 
+def _face():
+    sys.path.insert(0, "/usr/lib/lmg")
+    import face_lock
+    return face_lock
+
+def _caller():
+    """The user who asked (pkexec sets PKEXEC_UID); Face Lock data always belongs to that user."""
+    import pwd
+    try: return pwd.getpwuid(int(os.environ.get("PKEXEC_UID", ""))).pw_name
+    except Exception: return ""
+
+def cmd_facelock_install():
+    """Face Lock: install OpenCV and download the two small recognition models (about 40 MB). Progress lines for the Settings page."""
+    F = _face()
+    if _live(): print("Face Lock needs an installed system."); return 3
+    print("PCT 5 Installing the camera tools...", flush=True)
+    r = sh(["apt-get", "install", "-y", "--no-install-recommends", "python3-opencv"], capture_output=True, text=True, env=dict(os.environ, DEBIAN_FRONTEND="noninteractive"))
+    if r.returncode != 0: print("ERR Could not install the camera tools. Is the computer online?", flush=True); return 1
+    import urllib.request
+    os.makedirs(F.MODELS, mode=0o755, exist_ok=True)
+    for i, (name, url) in enumerate(F.URLS.items()):
+        dest = os.path.join(F.MODELS, name)
+        if os.path.exists(dest) and os.path.getsize(dest) >= F.MIN_SIZE[name]: continue
+        print("PCT %d Downloading %s..." % (30 + i * 30, name), flush=True)
+        try:
+            with urllib.request.urlopen(url, timeout=60) as resp, open(dest + ".part", "wb") as out: shutil.copyfileobj(resp, out)
+        except Exception as e:
+            print("ERR Download failed: %s" % e, flush=True); return 1
+        if os.path.getsize(dest + ".part") < F.MIN_SIZE[name]:
+            os.remove(dest + ".part"); print("ERR The downloaded file is not a model (too small).", flush=True); return 1
+        os.replace(dest + ".part", dest)
+    print("PCT 90 Checking the models...", flush=True)
+    try: F.Engine()
+    except Exception as e:
+        print("ERR The models do not load: %s" % e, flush=True)
+        for n in F.URLS: 
+            try: os.remove(os.path.join(F.MODELS, n))
+            except OSError: pass
+        return 1
+    print("PCT 100 Ready", flush=True); return 0
+
+def cmd_facelock_store():
+    """Face Lock: save the face numbers of the calling user (JSON list of 128-number lists on stdin). Needs the administrator password,
+    so nobody who only has your open session can add their own face."""
+    F = _face(); user = _caller()
+    if not user: print("No user."); return 1
+    try:
+        faces = json.loads(sys.stdin.read())
+        assert isinstance(faces, list) and 1 <= len(faces) <= 40 and all(isinstance(f, list) and len(f) == 128 and all(isinstance(x, (int, float)) for x in f) for f in faces)
+    except Exception: print("Bad data."); return 1
+    F.save_faces(user, faces); print("Saved %d" % len(faces)); return 0
+
+def cmd_facelock_delete():
+    _face().delete_faces(_caller()); print("Deleted"); return 0
+
+def cmd_facelock_config():
+    """facelock-config lock on|off  /  login on|off  - switches Face Lock for the lock screen / login screen and updates the PAM files."""
+    F = _face()
+    if len(sys.argv) < 4 or sys.argv[2] not in ("lock", "login") or sys.argv[3] not in ("on", "off"): print("usage"); return 2
+    cfg = F.load_cfg(); cfg[sys.argv[2]] = sys.argv[3] == "on"; F.save_cfg(cfg)
+    for kind, path in F.PAM_FILES.items():
+        try:
+            old = open(path).read(); new = F.patch_pam(old, bool(cfg.get(kind)))
+            if new != old: write(path, new)
+        except OSError: pass
+    print("ok"); return 0
+
+def cmd_facelock_test():
+    F = _face(); u = _caller()
+    try: ok = F.verify(u)
+    except Exception: ok = False
+    print("match" if ok else "no match"); return 0 if ok else 1
+
+def cmd_facelock_state():
+    """Prints one JSON line: camera, models, face stored, switches."""
+    F = _face(); u = _caller(); c = F.load_cfg()
+    print(json.dumps({"models": F.models_ready(), "faces": len(F.load_faces(u)), "lock": bool(c.get("lock")), "login": bool(c.get("login"))})); return 0
+
 CMDS = {
+    "facelock-install": cmd_facelock_install, "facelock-store": cmd_facelock_store, "facelock-delete": cmd_facelock_delete,
+    "facelock-config": cmd_facelock_config, "facelock-state": cmd_facelock_state, "facelock-test": cmd_facelock_test,
     "update": cmd_update, "clean-apt": cmd_clean_apt, "clean-journal": cmd_clean_journal,
     "autoremove": cmd_autoremove, "drop-caches": cmd_drop_caches, "smart": cmd_smart,
     "update-check": cmd_update_check, "update-auto": cmd_update_auto, "update-download": cmd_update_download,

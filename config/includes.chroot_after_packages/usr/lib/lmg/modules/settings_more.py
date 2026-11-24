@@ -259,7 +259,11 @@ def page_screenshot():
         note(L("PrtSc: as chosen above   |   Alt+PrtSc: the window in front   |   Shift+PrtSc or Win+Shift+S: pick an area (Esc cancels)",
                "PrtSc: طبق انتخاب بالا   |   Alt+PrtSc: پنجرهٔ جلو   |   Shift+PrtSc یا Win+Shift+S: انتخاب ناحیه (Esc لغو می‌کند)")))]
 
-PAGES = {"screenshot": page_screenshot, "about": page_about, "display": page_display, "taskbar": page_taskbar, "desktop": page_desktop, "windows": page_windows, "power": page_power}
+def page_facelock():
+    import face_ui
+    return face_ui.page()
+
+PAGES = {"facelock": page_facelock, "screenshot": page_screenshot, "about": page_about, "display": page_display, "taskbar": page_taskbar, "desktop": page_desktop, "windows": page_windows, "power": page_power}
 
 class Page(PageBase):
     def __init__(self, win=None, section="about"):

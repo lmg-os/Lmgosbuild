@@ -29,6 +29,7 @@ python3 tests/test_migrate.py || fail=1
 python3 tests/test_fabidi.py | tee /tmp/fabidi.out; grep -q "^fabidi ok (with msgfmt)" /tmp/fabidi.out || { echo "FA BIDI TEST FAILED"; fail=1; }
 python3 tests/test_services.py || fail=1
 python3 tests/test_games.py || fail=1
+python3 tests/test_face.py || fail=1
 python3 tests/test_store.py 2>&1 | tail -2 | tee /tmp/store.out
 grep -q "^store ok" /tmp/store.out || { echo "LMG STORE TEST FAILED"; fail=1; }
 python3 tests/test_dfolders.py | grep -q "dfolders ok" || { echo "DESKTOP FOLDERS MODEL TEST FAILED"; fail=1; }
@@ -87,6 +88,8 @@ grep -q "^OK$" /tmp/drv.out || { echo "LMG DRIVER LOGIC TEST FAILED"; fail=1; }
 python3 tests/test_wine_drives.py 2>&1 | tail -3 | grep -q "^OK$" || { echo "WINE DRIVE MAPPING TEST FAILED"; fail=1; }
 xvfb-run -a -s "-screen 0 1280x720x24" python3 tests/smoke_driver_ui.py 2>&1 | tail -6 | tee /tmp/drvui.out
 grep -q "driver ui ok" /tmp/drvui.out || { echo "LMG DRIVER WINDOWS FAILED"; fail=1; }
+xvfb-run -a -s "-screen 0 1280x720x24" python3 tests/smoke_face_gui.py 2>&1 | tail -4 | tee /tmp/face.out
+grep -q "face gui ok" /tmp/face.out || { echo "FACE LOCK WINDOW FAILED"; fail=1; }
 echo "== first-run welcome"
 python3 tests/test_oobe.py 2>&1 | tail -3 | tee /tmp/oobe.out
 grep -q "^oobe ok" /tmp/oobe.out || { echo "FIRST-RUN WELCOME SERVER TEST FAILED"; fail=1; }
