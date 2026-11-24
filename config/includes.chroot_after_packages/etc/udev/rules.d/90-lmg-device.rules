@@ -1,2 +1,5 @@
-# LMG Driver: a USB device was plugged in -> lmg-device-event decides whether it needs a print queue or firmware.
-ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ENV{ID_USB_INTERFACES}!="", RUN+="/usr/bin/systemd-run --no-block --collect --unit=lmg-device-%k /usr/lib/lmg/bin/lmg-device-event usb '$env{ID_VENDOR_ID}' '$env{ID_MODEL_ID}' '$env{ID_USB_INTERFACES}' '$env{ID_MODEL_FROM_DATABASE}'"
+# LMG Driver: any USB / PCI / Thunderbolt / SDIO device that appears is looked at by lmg-device-event (print queue, firmware, function packages).
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", RUN+="/usr/bin/systemd-run --no-block --collect --unit=lmg-device-%k /usr/lib/lmg/bin/lmg-device-event add"
+ACTION=="add", SUBSYSTEM=="pci", RUN+="/usr/bin/systemd-run --no-block --collect --unit=lmg-device-pci-%k /usr/lib/lmg/bin/lmg-device-event add"
+ACTION=="add", SUBSYSTEM=="thunderbolt", RUN+="/usr/bin/systemd-run --no-block --collect --unit=lmg-device-tb-%k /usr/lib/lmg/bin/lmg-device-event add"
+ACTION=="add", SUBSYSTEM=="sdio", RUN+="/usr/bin/systemd-run --no-block --collect --unit=lmg-device-sdio-%k /usr/lib/lmg/bin/lmg-device-event add"

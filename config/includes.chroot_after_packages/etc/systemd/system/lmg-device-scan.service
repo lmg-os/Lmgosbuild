@@ -1,0 +1,12 @@
+[Unit]
+Description=LMG Driver: look at the devices that are already plugged in
+After=multi-user.target cups.service
+ConditionKernelCommandLine=!boot=live
+
+[Service]
+Type=oneshot
+ExecStartPre=/bin/sleep 45
+ExecStart=/usr/lib/lmg/bin/lmg-device-event scan
+
+[Install]
+WantedBy=multi-user.target

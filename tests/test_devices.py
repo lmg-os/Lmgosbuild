@@ -45,6 +45,28 @@ class T(unittest.TestCase):
         self.assertEqual(D.plan_usb_firmware("wifi", "0bda", set())["packages"], ["firmware-realtek"])
         self.assertEqual(D.plan_usb_firmware("wifi", "0bda", {"firmware-realtek"})["action"], "none")
         self.assertEqual(D.plan_usb_firmware("printer", "0bda", set())["action"], "none")
+    def test_firmware_from_log(self):
+        log = ("iwlwifi 0000:02:00.0: Direct firmware load for iwlwifi-cc-a0-77.ucode failed with error -2\n"
+               "rtw_8821ce 0000:03:00.0: Direct firmware load for rtw88/rtw8821c_fw.bin failed with error -2\n"
+               "amdgpu 0000:01:00.0: Direct firmware load for amdgpu/navi10_mes.bin failed with error -2\n"
+               "bluetooth hci0: Direct firmware load for rtl_bt/rtl8761bu_fw.bin failed with error -2\nsomething else\n")
+        self.assertEqual(D.firmware_from_log(log), ["firmware-amd-graphics", "firmware-iwlwifi", "firmware-realtek"]); self.assertEqual(D.firmware_from_log("all fine"), [])
+    def test_any_device(self):
+        self.assertEqual(D.class_packages("056a", "0374", ":030102:"), ["xserver-xorg-input-wacom", "libwacom-common"])
+        self.assertEqual(D.class_packages("0b97", "7761", ":0b0000:"), ["pcscd", "libccid"]); self.assertEqual(D.class_packages("1234", "5678", ":030101:"), [])
+        a = {"xserver-xorg-input-wacom", "libwacom-common", "pcscd", "firmware-realtek", "extra"}
+        p = D.plan_device({"kind": "other", "vendor": "056a", "product": "1", "interfaces": ":030000:"}, {"libwacom-common"}, a)
+        self.assertEqual((p["action"], p["packages"]), ("download", ["xserver-xorg-input-wacom"]))
+        p = D.plan_device({"kind": "wifi", "vendor": "0bda", "product": "8179", "interfaces": ":ff0000:"}, set(), a, "rtl_nic/rtl8168.fw Direct firmware load for rtl_nic/rtl8168.fw failed", ["extra"])
+        self.assertEqual(p["packages"], ["firmware-realtek", "extra"])
+        self.assertEqual(D.plan_device({"kind": "other", "vendor": "1234", "product": "1", "interfaces": ":030101:"}, set(), a)["action"], "none")     # a mouse: nothing to do
+        self.assertEqual(D.plan_device({"kind": "other", "vendor": "056a", "product": "1", "interfaces": ""}, set(), set())["action"], "none")          # not offered by the sources
+    def test_usb_devices_from_sysfs(self):
+        r = tempfile.mkdtemp(); d = os.path.join(r, "1-2"); os.makedirs(d + "/1-2:1.0")
+        for f, v in (("idVendor", "056a"), ("idProduct", "0374"), ("bDeviceClass", "00"), ("product", "Intuos")): open(os.path.join(d, f), "w").write(v + "\n")
+        for f, v in (("bInterfaceClass", "03"), ("bInterfaceSubClass", "01"), ("bInterfaceProtocol", "02")): open(os.path.join(d, "1-2:1.0", f), "w").write(v + "\n")
+        os.makedirs(os.path.join(r, "usb1")); os.makedirs(os.path.join(r, "2-1")); open(os.path.join(r, "2-1", "idVendor"), "w").write("1d6b\n"); open(os.path.join(r, "2-1", "idProduct"), "w").write("2\n"); open(os.path.join(r, "2-1", "bDeviceClass"), "w").write("09\n")
+        devs = D.usb_devices(r); self.assertEqual(len(devs), 1); self.assertEqual((devs[0]["vendor"], devs[0]["interfaces"], devs[0]["has_driver"]), ("056a", ":030102:", False))
     def test_names(self):
         self.assertEqual(D.queue_name("HP", "LaserJet P1102"), "HP_LaserJet_P1102"); self.assertTrue(D.queue_name("", "").startswith("Printer"))
     def test_events_and_ask_once(self):

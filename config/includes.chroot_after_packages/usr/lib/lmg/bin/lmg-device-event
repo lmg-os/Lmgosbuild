@@ -1,16 +1,21 @@
 #!/usr/bin/python3
-"""Root side of the automatic device drivers (started by udev through systemd-run): lmg-device-event usb VENDOR PRODUCT INTERFACES NAME"""
-import os, sys, time
+"""Root side of the automatic device drivers. Started by udev (through systemd-run) when a device appears, and once after every start (lmg-device-scan.service)
+for the devices that were already plugged in. One run at a time; devices that arrive together are handled together.
+lmg-device-event add|scan"""
+import fcntl, os, sys, time
 sys.path.insert(0, "/usr/lib/lmg")
 import device_drivers as D
 
 def main():
-    if len(sys.argv) < 5 or "boot=live" in open("/proc/cmdline").read(): return 0
-    _, bus, vendor, product, interfaces = sys.argv[:5]; name = sys.argv[5] if len(sys.argv) > 5 else ""
-    kind = D.classify(interfaces, name)
-    time.sleep(3)                                  # let the kernel and cups finish their own work with the new device first
-    if kind == "printer": D.handle_printer()
-    elif kind in ("wifi", "bluetooth"): D.handle_firmware(kind, vendor, name or ("%s:%s" % (vendor, product)))
+    if "boot=live" in open("/proc/cmdline").read(): return 0
+    os.makedirs("/run/lmg", exist_ok=True); lock = open("/run/lmg/device-event.lock", "w")
+    try: fcntl.flock(lock, fcntl.LOCK_EX)                # a second event waits for the first
+    except OSError: pass
+    time.sleep(6 if (len(sys.argv) > 1 and sys.argv[1] == "add") else 0)          # the kernel, cups and ipp-usb finish their own work first
+    try: D.handle_printer()
+    except Exception as e: sys.stderr.write("printer: %r\n" % (e,))
+    try: D.handle_devices()
+    except Exception as e: sys.stderr.write("devices: %r\n" % (e,))
     return 0
 
 if __name__ == "__main__": sys.exit(main())

@@ -84,6 +84,102 @@ def plan_usb_firmware(kind, vendor, installed):
     need = [p for p in pk if p not in installed]
     return {"action": "download" if need else "none", "packages": need}
 
+# ---------- any device: what is it, does it have a driver, what is missing ----------
+# Files the kernel asked for and did not find ("Direct firmware load for X failed") -> the Debian package that holds them.
+FIRMWARE_PREFIX = [("iwlwifi", "firmware-iwlwifi"), ("rtl_nic/", "firmware-realtek"), ("rtlwifi/", "firmware-realtek"), ("rtw88/", "firmware-realtek"), ("rtw89/", "firmware-realtek"),
+                   ("rtl_bt/", "firmware-realtek"), ("rtl8", "firmware-realtek"), ("ath9k_htc/", "firmware-atheros"), ("ath10k/", "firmware-atheros"), ("ath11k/", "firmware-atheros"),
+                   ("ath12k/", "firmware-atheros"), ("ath3k", "firmware-atheros"), ("htc_", "firmware-atheros"), ("qca/", "firmware-atheros"), ("brcm/", "firmware-brcm80211"),
+                   ("b43", "firmware-b43-installer"), ("amdgpu/", "firmware-amd-graphics"), ("radeon/", "firmware-amd-graphics"), ("mediatek/", "firmware-mediatek"),
+                   ("mt76", "firmware-mediatek"), ("mrvl/", "firmware-libertas"), ("libertas/", "firmware-libertas"), ("intel/ibt-", "firmware-intel-misc"),
+                   ("i915/", "firmware-intel-graphics"), ("intel/", "firmware-intel-misc"), ("bnx2", "firmware-bnx2"), ("tigon/", "firmware-misc-nonfree"),
+                   ("nvidia/", "firmware-nvidia-graphics"), ("cxgb", "firmware-misc-nonfree"), ("ti-connectivity/", "firmware-ti-connectivity"), ("dvb-", "firmware-misc-nonfree"),
+                   ("rt2", "firmware-ralink"), ("rt3", "firmware-ralink"), ("rt61", "firmware-ralink"), ("rt73", "firmware-ralink"), ("rtl_", "firmware-realtek")]
+
+def firmware_from_log(text):
+    """Kernel messages -> sorted list of firmware packages for the files that were missing."""
+    pk = set()
+    for m in re.finditer(r"(?:Direct firmware load for|firmware: failed to load|Failed to load firmware|firmware load for) ([\w./+\-]+)", text):
+        f = m.group(1)
+        for pre, pkg in FIRMWARE_PREFIX:
+            if f.startswith(pre):
+                pk.add(pkg); break
+    return sorted(pk)
+
+# vendor/product (or class) -> packages that give the device its function. (vendor, product or None)
+VENDOR_PKGS = {("056a", None): ["xserver-xorg-input-wacom", "libwacom-common"], ("12d1", None): ["usb-modeswitch", "modemmanager"], ("19d2", None): ["usb-modeswitch", "modemmanager"],
+               ("1199", None): ["modemmanager"], ("05c6", None): ["usb-modeswitch", "modemmanager"], ("2c7c", None): ["modemmanager"], ("1e0e", None): ["modemmanager", "usb-modeswitch"],
+               ("138a", None): ["fprintd", "libpam-fprintd"], ("06cb", None): ["fprintd", "libpam-fprintd"], ("27c6", None): ["fprintd", "libpam-fprintd"], ("147e", None): ["fprintd", "libpam-fprintd"],
+               ("046d", "c52b"): ["solaar"], ("046d", "c548"): ["solaar"], ("0bda", "2838"): ["rtl-sdr"], ("0bda", "2832"): ["rtl-sdr"], ("256f", None): ["spacenavd"],
+               ("1050", None): ["libu2f-udev"], ("20a0", None): ["libu2f-udev"], ("0451", "bef3"): ["libu2f-udev"], ("1038", None): ["xserver-xorg-input-evdev"]}
+CLASS_PKGS = {"0b": ["pcscd", "libccid"], "06": ["sane-utils", "libsane1"], "ff": []}
+
+def class_packages(vendor, product, interfaces):
+    """Packages a plugged USB device needs because of what it is."""
+    vendor, product = (vendor or "").lower(), (product or "").lower()
+    pk = list(VENDOR_PKGS.get((vendor, product)) or VENDOR_PKGS.get((vendor, None)) or [])
+    for c in re.findall(r":([0-9a-f]{2})[0-9a-f]{4}", (interfaces or "").lower()):
+        for x in CLASS_PKGS.get(c, []):
+            if x not in pk: pk.append(x)
+    return pk
+
+def plan_device(dev, installed, available, log_text="", lookup=()):
+    """dev: {kind, vendor, product, interfaces, has_driver}. Returns {action: none|download, packages, why}.
+    Sources, in order: what the device is (class/vendor table), what the kernel said it lacks (firmware), what the Debian hardware list suggests (isenkram,
+    passed in as `lookup`), and a device with no driver bound at all."""
+    why, pk = [], []
+    def add(items, reason):
+        for p in items:
+            if p not in pk and p not in installed and p in available: pk.append(p); why.append(reason)
+    add(class_packages(dev.get("vendor"), dev.get("product"), dev.get("interfaces")), "function")
+    add(firmware_from_log(log_text), "firmware")
+    add(lookup, "hardware list")
+    if dev.get("kind") in ("wifi", "bluetooth"): add(USB_FIRMWARE.get((dev.get("vendor") or "").lower(), []), "firmware")
+    return {"action": "download" if pk else "none", "packages": pk, "why": why}
+
+def usb_devices(root="/sys/bus/usb/devices"):
+    """[{vendor, product, name, interfaces, has_driver, path}] of the USB devices that are plugged in (hubs and root ports left out)."""
+    out = []
+    try: names = sorted(os.listdir(root))
+    except OSError: return out
+    def rd(p):
+        try: return open(p).read().strip()
+        except OSError: return ""
+    for n in names:
+        if ":" in n or n.startswith("usb"): continue
+        d = os.path.join(root, n); v, p = rd(d + "/idVendor"), rd(d + "/idProduct")
+        if not v or rd(d + "/bDeviceClass") == "09": continue                     # a hub
+        ifs, drv = "", False
+        for i in sorted(os.listdir(d)):
+            if i.startswith(n + ":"):
+                ifs += ":%s%s%s" % (rd("%s/%s/bInterfaceClass" % (d, i)), rd("%s/%s/bInterfaceSubClass" % (d, i)), rd("%s/%s/bInterfaceProtocol" % (d, i)))
+                if os.path.exists("%s/%s/driver" % (d, i)): drv = True
+        name = (rd(d + "/manufacturer") + " " + rd(d + "/product")).strip()
+        out.append({"vendor": v, "product": p, "name": name or "%s:%s" % (v, p), "interfaces": ifs + ":" if ifs else "", "has_driver": drv, "path": d})
+    return out
+
+def lookup_isenkram():
+    """Debian's own hardware -> package list (isenkram), when installed. Returns a list of package names."""
+    if not os.path.exists("/usr/bin/isenkram-lookup"): return []
+    return [l.strip() for l in run(["isenkram-lookup"], timeout=60).stdout.splitlines() if re.fullmatch(r"[a-z0-9][a-z0-9+.\-]+", l.strip())]
+
+def handle_devices(only=None, base=None):
+    """Look at the plugged-in devices (or one of them) and write an event for each that needs packages. Printers get their queue first."""
+    base = base or EVENTS; evs = []
+    recent = {e.get("key") for e in read_events(base) if time.time() - e.get("time", 0) < 600}
+    inst = installed_set(); log = run(["journalctl", "-k", "-b", "--no-pager", "-q"], timeout=30).stdout or run(["dmesg"]).stdout
+    iseg = lookup_isenkram()
+    for dev in usb_devices():
+        if only and dev["path"] != only: continue
+        kind = classify(dev["interfaces"], dev["name"])
+        if kind == "printer": continue                                             # handled by handle_printer
+        pl = plan_device(dict(dev, kind=kind), inst, available_set(class_packages(dev["vendor"], dev["product"], dev["interfaces"]) + firmware_from_log(log) + USB_FIRMWARE.get(dev["vendor"], []) + iseg), log, iseg)
+        if pl["action"] == "download" and "%s:%s:%s" % (kind, dev["vendor"], dev["product"]) not in recent:
+            evs.append(write_event({"kind": kind, "name": dev["name"], "key": "%s:%s:%s" % (kind, dev["vendor"], dev["product"]), "action": "download", "packages": pl["packages"], "status": "needs-driver"}, base))
+    fw = [p for p in firmware_from_log(log) if p not in inst and p in available_set(firmware_from_log(log))]
+    if fw and not only and not any(set(fw) <= set(e["packages"]) for e in evs) and "firmware:" + ",".join(fw) not in recent:
+        evs.append(write_event({"kind": "firmware", "name": "Hardware firmware", "key": "firmware:" + ",".join(fw), "action": "download", "packages": fw, "status": "needs-firmware"}, base))
+    return evs
+
 # ---------- events (for the notification in the user's session) ----------
 def write_event(ev, base=EVENTS):
     os.makedirs(base, mode=0o755, exist_ok=True)

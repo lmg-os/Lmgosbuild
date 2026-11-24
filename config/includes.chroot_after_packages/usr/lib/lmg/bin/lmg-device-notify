@@ -29,7 +29,7 @@ def handle(ev, asked):
     if not online():
         subprocess.run(["notify-send", "-a", "LMG Driver", "-i", "dialog-information", L("%s needs a driver", "%s درایور می‌خواهد") % name,
                         L("Connect to the internet and open Control Panel > LMG Driver.", "به اینترنت وصل شوید و پنل کنترل ← LMG Driver را باز کنید.")]); return
-    r = subprocess.run(["notify-send", "-a", "LMG Driver", "-i", "printer" if ev["kind"] == "printer" else "network-wireless", "-t", "30000", "--wait",
+    r = subprocess.run(["notify-send", "-a", "LMG Driver", "-i", {"printer": "printer", "wifi": "network-wireless", "bluetooth": "bluetooth"}.get(ev["kind"], "dialog-information"), "-t", "30000", "--wait",
                         "-A", "yes=" + L("Install", "نصب"), L("%s needs a driver", "%s درایور می‌خواهد") % name,
                         L("Install %s from the internet? A basic driver already works for printing.", "%s از اینترنت نصب شود؟ یک درایور ساده همین حالا برای چاپ کار می‌کند.") % ", ".join(ev["packages"])],
                        capture_output=True, text=True)
