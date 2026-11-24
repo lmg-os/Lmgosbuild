@@ -72,6 +72,20 @@ systemctl enable unattended-upgrades.service 2>/dev/null || true
 if [ -f /etc/ufw/ufw.conf ]; then sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf; fi
 if [ -f /etc/default/ufw ]; then sed -i 's/^DEFAULT_INPUT_POLICY=.*/DEFAULT_INPUT_POLICY="DROP"/' /etc/default/ufw; fi
 
+# --- LMG Connector: phones on private networks (home Wi-Fi, hotspot, LAN) may reach it. The rules live in the image itself (ufw before.rules), so they are
+#     there after every install AND every upgrade, with no password and nothing remembered per user. Other networks stay closed.
+if [ -f /etc/ufw/before.rules ] && ! grep -q "LMG Connector" /etc/ufw/before.rules; then
+  python3 - << 'PYEOF'
+p = "/etc/ufw/before.rules"; s = open(p).read()
+rules = "".join("-A ufw-before-input -s %s -p tcp --dport %d -j ACCEPT\n" % (n, port) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16") for port in (47111, 47112)) + \
+        "".join("-A ufw-before-input -s %s -p udp --dport 47110 -j ACCEPT\n" % n for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
+mark = "# End required lines\n"
+block = "\n# LMG Connector (private networks only)\n" + rules
+s = s.replace(mark, mark + block, 1) if mark in s else s.replace("COMMIT", block + "COMMIT", 1)
+open(p, "w").write(s)
+PYEOF
+fi
+
 # --- calculator: a clean name in the menu (not "galculator") ---
 for f in /usr/share/applications/*alculator*.desktop; do
   [ -f "$f" ] || continue

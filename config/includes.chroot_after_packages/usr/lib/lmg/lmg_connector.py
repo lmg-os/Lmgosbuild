@@ -172,10 +172,7 @@ class Win(Gtk.Window):
             try: os.kill(d["pid"], signal.SIGTERM)
             except OSError: pass
             return
-        if not self.s.get("connector_fw"):                      # once: let the phone through the firewall (private networks only)
-            try:
-                subprocess.run(admin_cmd("connector-fw"), timeout=120); self.s["connector_fw"] = True; save_settings(self.s)
-            except Exception: pass
+        # the firewall rules for private networks are part of the system (ufw before.rules); nothing to ask or remember here
         subprocess.Popen([sys.executable, SERVER], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
     def newcode(self, *_):

@@ -243,6 +243,7 @@ KEEP_PREFIX = (
     "etc/NetworkManager/system-connections", "etc/ssh/ssh_host", "etc/initramfs-tools/conf.d/resume",
     "etc/lightdm/lightdm.conf.d/60-lmg-autologin.conf", "etc/systemd/logind.conf.d/50-lmg-fastboot.conf",
     "etc/apt/sources.list", "etc/apt/sources.list.d", "etc/apt/trusted.gpg.d/user",
+    "etc/ufw/user.rules", "etc/ufw/user6.rules",            # the user's own firewall rules
 )
 KEEP_EXACT = (
     "etc/passwd", "etc/passwd-", "etc/shadow", "etc/shadow-", "etc/group", "etc/group-", "etc/gshadow", "etc/gshadow-",

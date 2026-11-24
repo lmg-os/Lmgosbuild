@@ -20,6 +20,16 @@ class OlderUpgrade(unittest.TestCase):
         self.assertIn("LMG_STORING", s); self.assertLess(s.index("store-mounted-upgrade"), s.index("grub-mkconfig"))
 
 
+class Firewall(unittest.TestCase):
+    def test_connector_rules_live_in_the_image_and_survive_upgrade(self):
+        hook = open(CIA + "/../hooks/live/0200-lmg-system.hook.chroot").read()
+        for port in ("47111", "47112", "47110"): self.assertIn(port, hook)
+        self.assertIn("ufw-before-input", hook)
+        import lmgupgrade as G
+        self.assertTrue(G.is_kept("etc/ufw/user.rules") if hasattr(G, "is_kept") else any("etc/ufw/user.rules" == p for p in G.KEEP_PREFIX))
+        src = open(CIA + "/usr/lib/lmg/lmg_connector.py").read(); self.assertNotIn("connector-fw", src)     # no password prompt, no remembered flag
+
+
 class Image(unittest.TestCase):
     def setUp(self):
         self.T = tempfile.mkdtemp(); self.live = self.T + "/live"; os.makedirs(self.live)
