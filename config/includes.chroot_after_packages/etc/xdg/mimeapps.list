@@ -1,10 +1,17 @@
 [Default Applications]
-application/x-minesword-doc=minesword-office.desktop;
-application/x-minesword-sheet=minesword-office.desktop;
-application/x-minesword-slide=minesword-office.desktop;
-application/x-minesword-base=minesword-office.desktop;
-application/x-minesword-draw=minesword-office.desktop;
-application/x-minesword-math=minesword-office.desktop;
+application/vnd.openxmlformats-officedocument.wordprocessingml.document=minesword-office.desktop;
+application/msword=minesword-office.desktop;
+application/vnd.oasis.opendocument.text=minesword-office.desktop;
+application/rtf=minesword-office.desktop;
+application/vnd.openxmlformats-officedocument.spreadsheetml.sheet=minesword-office.desktop;
+application/vnd.ms-excel=minesword-office.desktop;
+application/vnd.oasis.opendocument.spreadsheet=minesword-office.desktop;
+application/vnd.openxmlformats-officedocument.presentationml.presentation=minesword-office.desktop;
+application/vnd.ms-powerpoint=minesword-office.desktop;
+application/vnd.oasis.opendocument.presentation=minesword-office.desktop;
+application/vnd.oasis.opendocument.graphics=minesword-office.desktop;
+application/vnd.oasis.opendocument.formula=minesword-office.desktop;
+application/vnd.oasis.opendocument.database=minesword-office.desktop;
 application/x-ms-dos-executable=lmg-wine.desktop;
 application/x-msdownload=lmg-wine.desktop;
 application/vnd.microsoft.portable-executable=lmg-wine.desktop;

@@ -94,8 +94,8 @@ xvfb-run -a -s "-screen 0 1280x720x24" python3 tests/smoke_driver_ui.py 2>&1 | t
 grep -q "driver ui ok" /tmp/drvui.out || { echo "LMG DRIVER WINDOWS FAILED"; fail=1; }
 xvfb-run -a -s "-screen 0 1280x720x24" python3 tests/smoke_face_gui.py 2>&1 | tail -4 | tee /tmp/face.out
 grep -q "face gui ok" /tmp/face.out || { echo "FACE LOCK WINDOW FAILED"; fail=1; }
-xvfb-run -a -s "-screen 0 1280x720x24" python3 tests/smoke_office_gui.py 2>&1 | tail -4 | tee /tmp/office.out
-grep -q "office gui ok" /tmp/office.out || { echo "MINESWORD OFFICE WINDOW FAILED"; fail=1; }
+for ol in en fa; do xvfb-run -a -s "-screen 0 1280x720x24" python3 tests/smoke_office_gui.py $ol 2>&1 | tail -4 | tee /tmp/office.out
+grep -q "office gui ok" /tmp/office.out || { echo "MINESWORD OFFICE WINDOW FAILED ($ol)"; fail=1; }; done
 echo "== first-run welcome"
 python3 tests/test_oobe.py 2>&1 | tail -3 | tee /tmp/oobe.out
 grep -q "^oobe ok" /tmp/oobe.out || { echo "FIRST-RUN WELCOME SERVER TEST FAILED"; fail=1; }

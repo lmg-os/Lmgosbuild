@@ -12,16 +12,20 @@ class Core(unittest.TestCase):
         for a in O.APPS: self.assertTrue(os.path.exists(C + "/usr/share/icons/hicolor/scalable/apps/minesword-office-%s.svg" % a["id"]))
     def test_new_project_never_overwrites(self):
         a = O.new_project("doc", "Report", base=self.t); b = O.new_project("doc", "Report", base=self.t)
-        self.assertNotEqual(a, b); self.assertTrue(a.endswith("Report.mwdoc") and b.endswith("Report 2.mwdoc"))
-        self.assertEqual(zipfile.ZipFile(a).namelist()[0], "mimetype")
-        self.assertEqual(O.safe_name("a/b:c?"), "a_b_c_"); self.assertEqual(O.safe_name("  "), "Untitled")
-    def test_blank_files_are_wellformed(self):
-        for app in ("doc", "sheet", "slide", "draw", "math"):
-            z = zipfile.ZipFile(__import__("io").BytesIO(O.blank_bytes(app)))
-            self.assertEqual(z.read("mimetype").decode(), O.MIMES[app]); xml.dom.minidom.parseString(z.read("content.xml"))
+        self.assertNotEqual(a, b); self.assertTrue(a.endswith("Report.docx") and b.endswith("Report 2.docx"))
+        zipfile.ZipFile(a).testzip()
+        self.assertEqual(O.safe_name("a/b:c?"), "abc"); self.assertEqual(O.safe_name("گزارش ۱۴۰۵"), "گزارش ۱۴۰۵"); self.assertEqual(O.safe_name("报告"), "报告"); self.assertEqual(O.safe_name("  "), "Untitled")
+    def test_blank_files_are_valid_public_formats(self):
+        try: import docx, openpyxl, pptx
+        except ImportError: self.skipTest("python-docx/openpyxl/python-pptx not installed here")
+        for rtl in (False, True):
+            d = tempfile.mkdtemp(); docx.Document(O.new_project("doc", "a", d, rtl)); self.assertEqual(openpyxl.load_workbook(O.new_project("sheet", "a", d, rtl)).sheetnames, ["Sheet1"])
+        self.assertEqual(len(pptx.Presentation(O.new_project("slide", "a", d)).slides), 1)
+        for app in ("draw", "math"): z = zipfile.ZipFile(__import__("io").BytesIO(O.blank_bytes(app))); self.assertTrue(z.read("mimetype").startswith(b"application/vnd.oasis")); xml.dom.minidom.parseString(z.read("content.xml"))
         with self.assertRaises(ValueError): O.blank_bytes("base")
+        self.assertIn(b"<w:bidi/>", zipfile.ZipFile(O.new_project("doc", "r", d, True)).read("word/document.xml"))
     def test_app_for_and_launch(self):
-        self.assertEqual(O.app_for("/x/a.MWSHEET"), "sheet"); self.assertEqual(O.app_for("/x/a.docx"), "doc"); self.assertIsNone(O.app_for("/x/a.png"))
+        self.assertEqual(O.app_for("/x/a.XLSX"), "sheet"); self.assertEqual(O.app_for("/x/a.docx"), "doc"); self.assertEqual(O.app_for("/x/a.mwdoc"), None); self.assertIsNone(O.app_for("/x/a.png"))
         self.assertIn("--infilter=draw_pdf_import", O.launch_cmd("/x/a.pdf")); self.assertEqual(O.launch_cmd(None, "base")[-1], "--base")
     def test_recent_and_projects(self):
         p = O.new_project("sheet", "Budget", base=self.t); q = O.new_project("slide", "Talk", base=self.t)
@@ -40,31 +44,26 @@ class Core(unittest.TestCase):
         self.assertEqual(O.parse_apt_status("pmstatus:libreoffice-core:50.0:Unpacking libreoffice-core", s), (80, "Unpacking libreoffice-core"))
         self.assertIsNone(O.parse_apt_status("garbage", s)); self.assertIsNone(O.parse_apt_status("dlstatus:x", s))
         self.assertLessEqual(O.parse_apt_status("dlstatus:1:100:x", s)[0], 60)
-    def test_profile_tuning_keeps_existing(self):
-        self.assertTrue(O.tune_profile(self.t)); self.assertFalse(O.tune_profile(self.t))
-        xml.dom.minidom.parse(self.t + "/.config/libreoffice/4/user/registrymodifications.xcu")
+    def test_profile_tuning_merges_once(self):
+        self.assertTrue(O.tune_profile(self.t)); self.assertFalse(O.tune_profile(self.t)); f = self.t + "/.config/libreoffice/4/user/registrymodifications.xcu"
+        xml.dom.minidom.parse(f); self.assertIn("Vazirmatn", open(f).read())
+        h = tempfile.mkdtemp(); os.makedirs(h + "/.config/libreoffice/4/user"); g = h + "/.config/libreoffice/4/user/registrymodifications.xcu"
+        open(g, "w").write(O.REG_HEAD + '<item oor:path="/x"><prop oor:name="Mine" oor:op="fuse"><value>1</value></prop></item>\n</oor:items>')
+        self.assertTrue(O.tune_profile(h)); xml.dom.minidom.parse(g); self.assertIn("Mine", open(g).read()); self.assertIn("CTLFont", open(g).read())
     def test_register_user(self):
-        h = tempfile.mkdtemp(); O.MIME_XML = C + "/usr/share/mime/packages/minesword-office.xml"
-        self.assertTrue(O.register_user(h)); self.assertFalse(O.register_user(h))
-        self.assertIn("application/x-minesword-doc=minesword-office.desktop;", open(h + "/.config/mimeapps.list").read())
+        h = tempfile.mkdtemp(); self.assertTrue(O.register_user(h)); self.assertFalse(O.register_user(h))
+        s = open(h + "/.config/mimeapps.list").read(); self.assertIn("wordprocessingml.document=minesword-office.desktop;", s); self.assertNotIn("application/pdf=", s)
 
 class Integration(unittest.TestCase):
-    def test_mime_xml_and_desktop(self):
-        xml.dom.minidom.parse(C + "/usr/share/mime/packages/minesword-office.xml")
-        d = tempfile.mkdtemp(); os.makedirs(d + "/packages"); shutil.copy(C + "/usr/share/mime/packages/minesword-office.xml", d + "/packages")
-        if shutil.which("update-mime-database"):
-            subprocess.run(["update-mime-database", d], check=True, capture_output=True)
-            g = open(d + "/globs2").read()
-            for a in O.APPS:
-                if a["id"] != "pdf": self.assertIn("application/x-minesword-%s:*%s" % (a["id"], a["ext"]), g)
-        s = open(C + "/usr/share/applications/minesword-office.desktop").read()
-        for a in O.APPS:
-            if a["id"] != "pdf": self.assertIn("application/x-minesword-" + a["id"], s)
-        self.assertTrue(os.path.exists(C + "/usr/share/lmg/desktop-items/Minesword-Office.desktop"))
+    def test_desktop_files_and_defaults(self):
+        s = open(C + "/usr/share/applications/minesword-office.desktop").read(); m = open(C + "/etc/xdg/mimeapps.list").read()
+        for mt in O.MIMES_OPEN: self.assertIn(mt, s); self.assertIn(mt + "=minesword-office.desktop;", m)
+        self.assertNotIn("application/pdf=minesword", m)             # opening every PDF in an editor would be rude
+        self.assertTrue(os.path.exists(C + "/usr/share/lmg/desktop-items/Minesword-Office.desktop")); self.assertFalse(os.path.exists(C + "/usr/share/mime/packages/minesword-office.xml"))
     @unittest.skipUnless(shutil.which("soffice"), "LibreOffice not installed here")
     def test_libreoffice_opens_blank_files(self):
         t = tempfile.mkdtemp(); out = t + "/out"
-        for app in ("doc", "sheet"):
+        for app in ("doc", "sheet", "slide", "draw"):
             p = O.new_project(app, "T", base=t)
             r = subprocess.run(["soffice", "--headless", "--convert-to", "pdf", "--outdir", out, p], capture_output=True, text=True, timeout=180, env=dict(os.environ, HOME=t))
             self.assertTrue(os.path.exists(out + "/T.pdf"), r.stdout + r.stderr); os.remove(out + "/T.pdf")
