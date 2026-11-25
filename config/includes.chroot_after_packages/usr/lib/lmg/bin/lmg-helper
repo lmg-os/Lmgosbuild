@@ -880,6 +880,24 @@ def cmd_device_install():
     except Exception: print("Unknown event."); return 1
     ok, msg = device_drivers.install_event(ev); print(msg); return 0 if ok else 1
 
+def cmd_office_install():
+    """Minesword Office: download and install the LibreOffice engine. Prints 'PCT n text' lines, ends with 'ERR text' on failure."""
+    sys.path.insert(0, "/usr/lib/lmg/office")
+    import office_core as O
+    env = dict(os.environ, DEBIAN_FRONTEND="noninteractive")
+    print("PCT 1 Checking the package list...", flush=True)
+    sh(["apt-get", "update", "-qq"], capture_output=True, env=env)
+    pk = [x for x in O.PACKAGES if sh(["apt-cache", "show", x], capture_output=True).returncode == 0]
+    if "libreoffice-writer" not in pk: print("ERR The office engine is not available from the package sources. Is the computer online?", flush=True); return 1
+    p = subprocess.Popen(["apt-get", "install", "-y", "--no-install-recommends", "-o", "APT::Status-Fd=1", "-o", "Dpkg::Use-Pty=0"] + pk,
+                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=env)
+    state, last = {}, -1
+    for line in p.stdout:
+        r = O.parse_apt_status(line, state)
+        if r and r[0] != last: last = r[0]; print("PCT %d %s" % r, flush=True)
+    if p.wait() != 0 or not O.installed(): print("ERR Installing failed. Check the internet connection and try again.", flush=True); return 1
+    print("PCT 100 Ready", flush=True); return 0
+
 def cmd_facelock_install():
     """Face Lock: install OpenCV and download the two small recognition models (about 40 MB). Progress lines for the Settings page."""
     F = _face()
@@ -948,6 +966,7 @@ def cmd_facelock_state():
     print(json.dumps({"models": F.models_ready(), "faces": len(F.load_faces(u)), "lock": bool(c.get("lock")), "login": bool(c.get("login"))})); return 0
 
 CMDS = {
+    "office-install": cmd_office_install,
     "device-install": cmd_device_install, "facelock-install": cmd_facelock_install, "facelock-store": cmd_facelock_store, "facelock-delete": cmd_facelock_delete,
     "facelock-config": cmd_facelock_config, "facelock-state": cmd_facelock_state, "facelock-test": cmd_facelock_test,
     "update": cmd_update, "clean-apt": cmd_clean_apt, "clean-journal": cmd_clean_journal,

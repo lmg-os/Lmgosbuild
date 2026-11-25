@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-minesword-doc">
+    <comment>Minesword Office documents</comment>
+    <comment xml:lang="fa">اسناد ماین‌سورد آفیس</comment>
+    <sub-class-of type="application/vnd.oasis.opendocument.text"/>
+    <icon name="minesword-office-doc"/>
+    <glob pattern="*.mwdoc"/>
+  </mime-type>
+  <mime-type type="application/x-minesword-sheet">
+    <comment>Minesword Office spreadsheets</comment>
+    <comment xml:lang="fa">صفحه‌گسترده ماین‌سورد آفیس</comment>
+    <sub-class-of type="application/vnd.oasis.opendocument.spreadsheet"/>
+    <icon name="minesword-office-sheet"/>
+    <glob pattern="*.mwsheet"/>
+  </mime-type>
+  <mime-type type="application/x-minesword-slide">
+    <comment>Minesword Office presentations</comment>
+    <comment xml:lang="fa">ارائه ماین‌سورد آفیس</comment>
+    <sub-class-of type="application/vnd.oasis.opendocument.presentation"/>
+    <icon name="minesword-office-slide"/>
+    <glob pattern="*.mwslide"/>
+  </mime-type>
+  <mime-type type="application/x-minesword-base">
+    <comment>Minesword Office databases</comment>
+    <comment xml:lang="fa">پایگاه داده ماین‌سورد آفیس</comment>
+    <sub-class-of type="application/vnd.oasis.opendocument.base"/>
+    <icon name="minesword-office-base"/>
+    <glob pattern="*.mwdata"/>
+  </mime-type>
+  <mime-type type="application/x-minesword-draw">
+    <comment>Minesword Office diagrams</comment>
+    <comment xml:lang="fa">نمودار و طراحی ماین‌سورد آفیس</comment>
+    <sub-class-of type="application/vnd.oasis.opendocument.graphics"/>
+    <icon name="minesword-office-draw"/>
+    <glob pattern="*.mwdraw"/>
+  </mime-type>
+  <mime-type type="application/x-minesword-math">
+    <comment>Minesword Office formulas</comment>
+    <comment xml:lang="fa">فرمول ماین‌سورد آفیس</comment>
+    <sub-class-of type="application/vnd.oasis.opendocument.formula"/>
+    <icon name="minesword-office-math"/>
+    <glob pattern="*.mwmath"/>
+  </mime-type>
+</mime-info>

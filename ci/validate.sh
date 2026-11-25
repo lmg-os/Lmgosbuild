@@ -17,6 +17,8 @@ echo "== local .deb packages (config/packages.chroot) resolve against Debian"
 for d in config/packages.chroot/*.deb; do apt-get install -s --no-install-recommends "./$d" > /tmp/deb.log 2>&1 || { echo "cannot install $d:"; tail -15 /tmp/deb.log; fail=1; }; done
 echo "== python / shell / xml"
 apt-get install -y -qq python3 libxml2-utils gettext >/dev/null 2>&1
+op=$(python3 -c "import sys; sys.path.insert(0,'config/includes.chroot_after_packages/usr/lib/lmg/office'); import office_core as O; print(' '.join(O.PACKAGES))")
+apt-get install -s --no-install-recommends $op > /tmp/office-pk.log 2>&1 || { echo "Minesword Office engine packages cannot be installed:"; tail -15 /tmp/office-pk.log; fail=1; }
 python3 -m py_compile $(find config -name '*.py') config/includes.chroot_after_packages/usr/lib/lmg/bin/lmg-helper config/includes.chroot_after_packages/usr/lib/lmg/bin/lmg-make-xfwm-theme config/includes.chroot_after_packages/usr/lib/lmg/bin/lmg-offline-update config/includes.chroot_after_packages/usr/lib/lmg/bin/lmg-sound-daemon config/includes.chroot_after_packages/usr/lib/lmg/bin/lmg-sound-watch config/includes.chroot_after_packages/usr/lib/lmg/bin/lmg-usb-guard config/includes.chroot_after_packages/usr/lib/lmg/bin/lmg-usb-ui || fail=1
 for f in config/hooks/live/*.hook.chroot auto/config auto/clean config/includes.chroot_after_packages/usr/local/bin/*; do bash -n "$f" 2>&1 || fail=1; done
 xmllint --noout $(find config -name '*.xml' -o -name '*.policy') || fail=1
@@ -30,6 +32,7 @@ python3 tests/test_fabidi.py | tee /tmp/fabidi.out; grep -q "^fabidi ok (with ms
 python3 tests/test_services.py || fail=1
 python3 tests/test_games.py || fail=1
 python3 tests/test_face.py || fail=1
+python3 tests/test_office.py || fail=1
 python3 tests/test_devices.py 2>&1 | tail -3 | grep -q "^OK$" || { echo "DEVICE DRIVER TEST FAILED"; fail=1; }
 python3 tests/test_store.py 2>&1 | tail -2 | tee /tmp/store.out
 grep -q "^store ok" /tmp/store.out || { echo "LMG STORE TEST FAILED"; fail=1; }
@@ -91,6 +94,8 @@ xvfb-run -a -s "-screen 0 1280x720x24" python3 tests/smoke_driver_ui.py 2>&1 | t
 grep -q "driver ui ok" /tmp/drvui.out || { echo "LMG DRIVER WINDOWS FAILED"; fail=1; }
 xvfb-run -a -s "-screen 0 1280x720x24" python3 tests/smoke_face_gui.py 2>&1 | tail -4 | tee /tmp/face.out
 grep -q "face gui ok" /tmp/face.out || { echo "FACE LOCK WINDOW FAILED"; fail=1; }
+xvfb-run -a -s "-screen 0 1280x720x24" python3 tests/smoke_office_gui.py 2>&1 | tail -4 | tee /tmp/office.out
+grep -q "office gui ok" /tmp/office.out || { echo "MINESWORD OFFICE WINDOW FAILED"; fail=1; }
 echo "== first-run welcome"
 python3 tests/test_oobe.py 2>&1 | tail -3 | tee /tmp/oobe.out
 grep -q "^oobe ok" /tmp/oobe.out || { echo "FIRST-RUN WELCOME SERVER TEST FAILED"; fail=1; }

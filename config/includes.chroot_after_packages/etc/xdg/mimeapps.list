@@ -1,4 +1,10 @@
 [Default Applications]
+application/x-minesword-doc=minesword-office.desktop;
+application/x-minesword-sheet=minesword-office.desktop;
+application/x-minesword-slide=minesword-office.desktop;
+application/x-minesword-base=minesword-office.desktop;
+application/x-minesword-draw=minesword-office.desktop;
+application/x-minesword-math=minesword-office.desktop;
 application/x-ms-dos-executable=lmg-wine.desktop;
 application/x-msdownload=lmg-wine.desktop;
 application/vnd.microsoft.portable-executable=lmg-wine.desktop;

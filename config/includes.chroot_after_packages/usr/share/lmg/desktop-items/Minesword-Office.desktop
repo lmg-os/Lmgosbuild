@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Minesword Office
+Name[fa]=ماین‌سورد آفیس
+GenericName=Office Suite
+GenericName[fa]=مجموعه آفیس
+Comment=Documents, spreadsheets, presentations, databases, diagrams, formulas and PDF
+Comment[fa]=اسناد، صفحه‌گسترده، ارائه، پایگاه داده، نمودار، فرمول و PDF
+Exec=minesword-office
+Icon=minesword-office
+Terminal=false
+Categories=Office;
+Keywords=office;word;excel;powerpoint;document;spreadsheet;presentation;minesword;
+StartupWMClass=minesword-office
+StartupNotify=true
