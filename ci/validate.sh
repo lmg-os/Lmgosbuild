@@ -74,6 +74,7 @@ python3 tests/test_hud.py | grep -q "^hud ok$" || { echo "hud test failed"; pyth
 python3 tests/test_shotlib.py | grep -q "^shot ok$" || { echo "shot test failed"; python3 tests/test_shotlib.py; exit 1; }
 python3 tests/test_look_engine.py | grep -q "^look ok$" || { echo "look engine test failed"; python3 tests/test_look_engine.py; exit 1; }
 python3 -W ignore tests/test_recovery.py 2>&1 | tail -3 | grep -q "^recovery ok$" || { echo "recovery test failed"; python3 -W ignore tests/test_recovery.py; exit 1; }
+python3 tests/test_verify_multiarch.py || fail=1
 python3 -W ignore tests/test_connector.py 2>&1 | tail -30 | tee /tmp/cn.out
 grep -q "^OK$" /tmp/cn.out || { echo "LMG CONNECTOR SERVER TEST FAILED"; fail=1; }
 xvfb-run -a -s "-screen 0 1280x720x24" python3 tests/smoke_connector_gui.py 2>&1 | tail -3 | tee /tmp/cng.out

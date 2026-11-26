@@ -467,6 +467,13 @@ def install(progress):
     return rc == 0, ("" if rc == 0 else "The packages could not be installed.")
 
 
+def version_ok(out, new):
+    """dpkg-query prints one 'version|status' line per architecture (libc6 on a system with i386 enabled prints two entries). Fine when every line is fully installed
+    and at least one is the new version."""
+    rows = [t.split("|") for t in (out or "").split()]   # the format has no newline, so entries come back space-separated
+    return bool(rows) and all(len(r) == 2 and r[1].startswith("ii") for r in rows) and any(r[0] == new for r in rows)
+
+
 def verify(progress):
     """Stage 2: check that the update really is installed and the package database is healthy."""
     problems = []
@@ -476,9 +483,8 @@ def verify(progress):
         progress(100.0 * i / n, p["name"])
         r = subprocess.run(["dpkg-query", "-W", "-f", "${Version}|${db:Status-Abbrev}", p["name"]],
                            capture_output=True, text=True)
-        v = (r.stdout or "").strip().split("|")
-        if len(v) != 2 or v[0] != p["new"] or not v[1].startswith("ii"):
-            problems.append(f"{p['name']}: expected {p['new']}, found {r.stdout.strip() or 'nothing'}")
+        if not version_ok(r.stdout, p["new"]):
+            problems.append(f"{p['name']}: expected {p['new']}, found {' / '.join((r.stdout or '').split()) or 'nothing'}")
     r = subprocess.run(["dpkg", "--audit"], capture_output=True, text=True)
     if r.stdout.strip():
         problems.append("dpkg reports broken packages:\n" + r.stdout.strip()[:600])
