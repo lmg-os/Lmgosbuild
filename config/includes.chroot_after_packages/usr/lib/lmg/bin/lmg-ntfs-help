@@ -1,0 +1,45 @@
+#!/usr/bin/python3
+"""A small window that explains, step by step, what to do in Windows when a Windows drive will not open in LMG."""
+import os, sys
+sys.path.insert(0, "/usr/lib/lmg"); sys.path.insert(0, "/usr/lib/lmg/modules")
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk
+
+try:
+    from settings_more import L
+except Exception:
+    def L(en, fa): return en
+
+STEPS = [
+    (L("Start Windows", "ویندوز را روشن کنید"), L("Restart the computer and choose Windows in the boot menu.", "کامپیوتر را روشن کنید و از منوی بوت ویندوز را انتخاب کنید.")),
+    (L("Turn Fast Startup off", "راه‌اندازی سریع را خاموش کنید"),
+     L("Control Panel > Power Options > Choose what the power buttons do > Change settings that are currently unavailable. Untick \"Turn on fast startup\" and press Save changes.",
+       "Control Panel ← Power Options ← Choose what the power buttons do ← Change settings that are currently unavailable. تیک «Turn on fast startup» را بردارید و Save changes را بزنید.")),
+    (L("Check the drive", "درایو را بررسی کنید"),
+     L("Click Start, type cmd, right-click Command Prompt and choose Run as administrator. Type  chkdsk D: /f  (replace D with the letter of the drive that would not open) and press Enter. Wait until it finishes.",
+       "روی Start کلیک کنید، cmd را بنویسید، روی Command Prompt راست‌کلیک و Run as administrator را بزنید. بنویسید  chkdsk D: /f  (به‌جای D حرف درایوی را بگذارید که باز نمی‌شد) و Enter بزنید. صبر کنید تمام شود.")),
+    (L("Shut Windows down completely", "ویندوز را کامل خاموش کنید"),
+     L("Start > Power > Shut down. Do not use Hibernate or Sleep. Then start LMG OS again. The drive opens normally.",
+       "Start ← Power ← Shut down. از Hibernate و Sleep استفاده نکنید. بعد دوباره LMG OS را روشن کنید. درایو به‌طور عادی باز می‌شود.")),
+]
+NOTE = L("Your files are safe: nothing is wrong with the disk. Windows only marked the drive as not closed properly. Meanwhile you can open the drive read-only from the notification.",
+         "فایل‌های شما سالم‌اند: مشکلی در دیسک نیست. ویندوز فقط درایو را «کامل بسته‌نشده» علامت زده است. تا آن موقع می‌توانید از اعلان، درایو را فقط‌خواندنی باز کنید.")
+
+def main():
+    if L("en", "fa") == "fa": Gtk.Widget.set_default_direction(Gtk.TextDirection.RTL)
+    w = Gtk.Window(title=L("Windows drive will not open", "درایو ویندوز باز نمی‌شود")); w.set_default_size(620, 560); w.set_position(Gtk.WindowPosition.CENTER); w.connect("destroy", Gtk.main_quit)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12); box.set_border_width(22); w.add(box)
+    t = Gtk.Label(); t.set_markup("<span size='x-large' weight='bold'>%s</span>" % GLib_escape(L("What to do in Windows", "در ویندوز چه کار کنیم"))); t.set_xalign(0); box.pack_start(t, False, False, 0)
+    n = Gtk.Label(label=NOTE); n.set_line_wrap(True); n.set_xalign(0); box.pack_start(n, False, False, 4)
+    for i, (h, d) in enumerate(STEPS, 1):
+        f = Gtk.Frame(); f.set_shadow_type(Gtk.ShadowType.IN); v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4); v.set_border_width(10); f.add(v)
+        a = Gtk.Label(); a.set_markup("<b>%d. %s</b>" % (i, GLib_escape(h))); a.set_xalign(0); v.pack_start(a, False, False, 0)
+        b = Gtk.Label(label=d); b.set_line_wrap(True); b.set_xalign(0); b.set_selectable(True); v.pack_start(b, False, False, 0); box.pack_start(f, False, False, 0)
+    c = Gtk.Button(label=L("Close", "بستن")); c.connect("clicked", lambda *_: w.destroy()); box.pack_end(c, False, False, 0)
+    w.show_all(); Gtk.main()
+
+def GLib_escape(s):
+    from gi.repository import GLib; return GLib.markup_escape_text(s)
+
+if __name__ == "__main__": main()

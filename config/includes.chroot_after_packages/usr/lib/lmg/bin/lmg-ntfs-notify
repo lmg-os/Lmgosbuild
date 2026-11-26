@@ -14,12 +14,14 @@ def say(*a): subprocess.run(["notify-send", "-a", "LMG", "-i", "drive-harddisk"]
 def handle(d):
     from settings_more import L
     from lmgcommon import admin_cmd
-    name = d["label"] or d["size"] or d["dev"]; opts = ["-A", "ro=" + L("Open (read only)", "باز کردن (فقط خواندن)")]
+    name = d["label"] or d["size"] or d["dev"]; opts = ["-A", "ro=" + L("Open (read only)", "باز کردن (فقط خواندن)"), "-A", "help=" + L("Guide", "راهنما")]
     if not d["hibernated"]: opts += ["-A", "fix=" + L("Repair so I can edit", "تعمیر برای ویرایش")]
     body = (L("Windows did not shut this drive down completely, so it opens read-only to protect your files.", "ویندوز این درایو را کامل نبسته است، پس برای محافظت از فایل‌هایتان فقط‌خواندنی باز می‌شود.")
             + (" " + L("Windows is in sleep/Fast Startup: start Windows and shut it down completely to edit.", "ویندوز در حالت خواب یا راه‌اندازی سریع است: برای ویرایش، ویندوز را روشن و کامل خاموش کنید.") if d["hibernated"] else ""))
     r = subprocess.run(["notify-send", "-a", "LMG", "-i", "drive-harddisk", "-t", "60000", "--wait"] + opts + [L("Drive \"%s\" needs attention", "درایو «%s» توجه می‌خواهد") % name, body], capture_output=True, text=True).stdout.strip()
-    if r == "ro":
+    if r == "help":
+        subprocess.Popen(["/usr/bin/python3", "/usr/lib/lmg/bin/lmg-ntfs-help"], start_new_session=True)
+    elif r == "ro":
         p = subprocess.run(["udisksctl", "mount", "-b", d["dev"], "-o", "ro"], capture_output=True, text=True)
         if p.returncode: say(L("Could not open the drive", "درایو باز نشد"), p.stderr.strip()[-200:])
     elif r == "fix":
