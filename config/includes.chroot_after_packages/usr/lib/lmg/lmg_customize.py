@@ -39,7 +39,7 @@ class Win(Gtk.Window):
                                 ("boot", L("Boot & shutdown", "بوت و خاموشی"), self.pg_boot)):
             sw = Gtk.ScrolledWindow(); inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
             for m in ("start", "end", "top", "bottom"): getattr(inner, "set_margin_" + m)(6)
-            sw.add(inner); fn(inner); self.stack.add_titled(sw, key, title_)
+            inner.set_size_request(640, -1); inner.set_halign(Gtk.Align.CENTER); sw.add(inner); fn(inner); self.stack.add_titled(sw, key, title_)
         bar = Gtk.Box(spacing=8)
         self.status = Gtk.Label(label="", xalign=0); self.status.get_style_context().add_class("lmg-sub"); bar.pack_start(self.status, True, True, 0)
         lock = Gtk.Label(label="🔒 " + L('The name "LMG OS" is part of the system and stays.', 'نام «LMG OS» بخشی از سیستم است و ثابت می‌ماند.')); lock.get_style_context().add_class("lmg-sub")
@@ -83,9 +83,46 @@ class Win(Gtk.Window):
     def pg_presets(self, box):
         box.pack_start(note(L("One click gives the whole desktop a new look. Pick one, then fine-tune it in the other pages.",
                               "با یک کلیک ظاهر کل دسکتاپ عوض می‌شود. یکی را انتخاب کن و بعد در صفحه‌های دیگر ریزتنظیمش کن.")), False, False, 0)
+        grid = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, column_spacing=14, row_spacing=14, max_children_per_line=3, min_children_per_line=1)
+        grid.set_halign(Gtk.Align.START)
         for k, p in E.PRESETS.items():
-            b = Gtk.Button(label=L(*p["name"])); b.connect("clicked", lambda _b, k=k: self.take_preset(k))
-            box.pack_start(group(L(*p["name"]), row(L("Use this look", "استفاده از این ظاهر"), b)), False, False, 0)
+            look = E.from_preset(k)
+            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6); card.get_style_context().add_class("lmg-card")
+            for m in ("start", "end", "top", "bottom"): getattr(card, "set_margin_" + m)(8)
+            card.pack_start(self.preview(look), False, False, 0)
+            card.pack_start(Gtk.Label(label=L(*p["name"]), xalign=0.5), False, False, 0)
+            b = Gtk.Button(label=L("Use this look", "استفاده از این ظاهر")); b.connect("clicked", lambda _b, k=k: self.take_preset(k)); card.pack_start(b, False, False, 0)
+            grid.add(card)
+        box.pack_start(grid, False, False, 0)
+
+    def preview(self, look):
+        """A small drawing of the look: wallpaper, one window (corner radius), and the panel in its real shape."""
+        import cairo, math
+        da = Gtk.DrawingArea(); da.set_size_request(200, 120)
+        a = E.accent_pair(look)[0]; rad = look["radius"]; pr = E.panel_radius(look); style = look["panel_style"]; top = look["panel_pos"] == "top"
+        def rgb(h): return tuple(int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))
+        def rr(c, x, y, w, h, r):
+            r = max(0, min(r, w / 2, h / 2))
+            c.new_sub_path(); c.arc(x + w - r, y + r, r, -math.pi / 2, 0); c.arc(x + w - r, y + h - r, r, 0, math.pi / 2)
+            c.arc(x + r, y + h - r, r, math.pi / 2, math.pi); c.arc(x + r, y + r, r, math.pi, 1.5 * math.pi); c.close_path()
+        def draw(w_, c):
+            W, H = 200, 120; ar, ag, ab = rgb(a)
+            rr(c, 0, 0, W, H, 8); c.clip()
+            g = cairo.LinearGradient(0, 0, W, H); g.add_color_stop_rgb(0, 0.05, 0.08, 0.16); g.add_color_stop_rgb(1, ar * .55, ag * .55, ab * .55); c.set_source(g); c.paint()
+            ph = {"bar": 14, "island": 14, "dock": 16}[style]; margin = 0 if style == "bar" else 6
+            py = 0 if (top and style == "bar") else (margin if top else H - ph - margin)
+            wy = ph + 8 if top else 10
+            c.set_source_rgb(0.93, 0.95, 0.98); rr(c, 28, wy, 144, 64, rad * .8); c.fill()
+            c.set_source_rgb(ar, ag, ab); rr(c, 28, wy, 144, 12, rad * .8); c.fill(); c.rectangle(28, wy + 6, 144, 6); c.fill()
+            c.set_source_rgb(0.04, 0.07, 0.13)
+            if style == "bar": c.rectangle(0, py, W, ph)
+            elif style == "island": rr(c, 10, py, W - 20, ph, pr * .7)
+            else: rr(c, 55, py, 90, ph, pr * .7)
+            c.fill_preserve(); c.set_source_rgb(ar, ag, ab); c.set_line_width(1); c.stroke()
+            for i in range(3):
+                c.set_source_rgb(ar, ag, ab); c.arc(70 + i * 20 if style == "dock" else 20 + i * 18, py + ph / 2, 3, 0, 2 * math.pi); c.fill()
+        da.connect("draw", draw)
+        return da
 
     def take_preset(self, k):
         self.look = E.from_preset(k); self.mark(); self.status.set_text(L("Look chosen - press Apply.", "ظاهر انتخاب شد - «اعمال» را بزن."))

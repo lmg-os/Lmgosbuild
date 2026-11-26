@@ -515,21 +515,69 @@ def _run(cmd, root=None, timeout=900):
         log("%s: %r" % (" ".join(cmd), e)); return 1
 
 
-def boot_files(root="/", progress=None):
-    """Fresh initramfs for every kernel (never the live image's one), new boot menu."""
-    progress = progress or (lambda p, t: None)
+MIN_INITRD = 2 * 2**20
+
+
+def _initrd_ok(root, v):
+    try: return os.path.getsize(os.path.join(root, "boot/initrd.img-" + v)) >= MIN_INITRD
+    except OSError: return False
+
+
+def _live_kernel_for(v):
+    """The USB stick's own kernel file, when it is the very kernel version v (so a deleted kernel can be put back)."""
+    for d in ("/run/live/medium/live", "/lib/live/mount/medium/live", "/run/lmg/newos/iso/live"):
+        for n in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+            if n.startswith("vmlinuz"):
+                p = os.path.join(d, n)
+                try:
+                    if ("Linux version " + v).encode() in open(p, "rb").read(4 * 2**20) or v.encode() in open(p, "rb").read(8 * 2**20): return p
+                except OSError: pass
+    return None
+
+
+def boot_files(root="/", progress=None, report=None, strict=False):
+    """Fresh initramfs for every kernel (never the live image's one), new boot menu. Checks the result: every kernel that is in the boot menu has its file and a
+    real initramfs. Returns True when the computer can start from what was written (strict: also when the boot menu lists the kernels); report (list) collects what went wrong in plain text."""
+    progress = progress or (lambda p, t: None); rep = report if report is not None else []
     mods = os.path.join(root, "lib/modules")
     vers = sorted(os.listdir(mods)) if os.path.isdir(mods) else []
-    vers = [v for v in vers if os.path.exists(os.path.join(root, "boot/vmlinuz-" + v))]
+    vers = [v for v in vers if os.path.isdir(os.path.join(mods, v)) and os.listdir(os.path.join(mods, v))]
+    if root != "/":                                         # built inside the live system: do not let it look at the live disk and leave out the real disk's drivers
+        try:
+            os.makedirs(os.path.join(root, "etc/initramfs-tools/conf.d"), exist_ok=True)
+            open(os.path.join(root, "etc/initramfs-tools/conf.d/lmg-modules"), "w").write("MODULES=most\n")
+        except OSError: pass
+    good = []
     for i, v in enumerate(vers):
         progress(100.0 * i / max(1, len(vers) + 1), "Boot files")
-        have = os.path.exists(os.path.join(root, "boot/initrd.img-" + v))
-        _run(["update-initramfs", "-u" if have else "-c", "-k", v], root)
+        k = os.path.join(root, "boot/vmlinuz-" + v)
+        if not os.path.exists(k) or os.path.getsize(k) < 2**20:
+            src = _live_kernel_for(v)
+            if src:
+                try: shutil.copy2(src, k)
+                except OSError as e: log("kernel copy: %r" % (e,))
+        if not os.path.exists(k): rep.append("kernel %s is missing" % v); continue
+        ini = os.path.join(root, "boot/initrd.img-" + v)
+        if os.path.exists(ini) and not _initrd_ok(root, v): os.remove(ini)
+        _run(["update-initramfs", "-u" if os.path.exists(ini) else "-c", "-k", v], root, timeout=900)
+        if not _initrd_ok(root, v):
+            _run(["mkinitramfs", "-o", "/boot/initrd.img-" + v, v], root, timeout=900)
+        if _initrd_ok(root, v): good.append(v)
+        else: rep.append("initramfs of %s could not be built" % v)
     progress(90, "Boot menu")
     if shutil.which("update-grub") or root != "/":
         _run(["update-grub"], root)
+    cfg = os.path.join(root, "boot/grub/grub.cfg")
+    try: txt = open(cfg).read()
+    except OSError: txt = ""
+    if good and not all(("vmlinuz-" + v) in txt for v in good):
+        rep.append("the boot menu does not list the kernel")
+        log("boot menu check failed; grub.cfg has %d bytes" % len(txt))
+        if root != "/": _run(["grub-mkconfig", "-o", "/boot/grub/grub.cfg"], root)
+        try: txt = open(cfg).read()
+        except OSError: txt = ""
     progress(100, "")
-    return bool(vers)
+    return bool(good) and (not strict or all(("vmlinuz-" + v) in txt for v in good))
 
 
 def finish_packages(root="/"):

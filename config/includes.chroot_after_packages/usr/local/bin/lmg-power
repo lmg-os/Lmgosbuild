@@ -1,7 +1,7 @@
 #!/bin/sh
 # neon "Shutting down / Restarting / Signing out" screen, then the real action
 case "$1" in
-  lock)      exec xflock4 ;;
+  lock)      exec lmg-lock ;;
   sleep|suspend)     exec systemctl suspend ;;
   hibernate) exec systemctl hibernate ;;
 esac

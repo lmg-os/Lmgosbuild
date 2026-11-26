@@ -3,7 +3,7 @@ Engine: OpenCV's YuNet (finds the face) and SFace (turns it into 128 numbers). F
 added only with the administrator password. The password always still works.
 Honest limits: a normal webcam cannot tell a face from a good photo or video. This tool checks that the face moves a little (a still photo does not)
 and says so in Settings; an infrared camera is the safe kind. It is therefore only used on the lock screen and the login screen, never for sudo
-or the administrator prompt, and not at all before the first password sign-in after a start."""
+or the administrator prompt, and the password always still works."""
 import json, os, re, subprocess, sys, time
 
 DIR = "/var/lib/lmg/face"
@@ -59,10 +59,10 @@ def decide(scores, need=2):
     return ok >= need and sum(1 for s in scores if s < 0.15) <= 1
 
 def wanted(cfg, service, user_enrolled, session_active):
-    """Whether the face check runs for this PAM service: switched on for it, the user has a face, and the user has already signed in with the
-    password since the start (a session exists)."""
+    """Whether the face check runs for this PAM service: switched on for it and the user has a face. (session_active is kept for callers;
+    the login screen scans too, because the person switched that on on purpose; the password always still works.)"""
     kind = "lock" if service.startswith("xfce4-screensaver") else "login" if service == "lightdm" else None
-    return bool(kind and cfg.get(kind) and user_enrolled and session_active)
+    return bool(kind and cfg.get(kind) and user_enrolled)
 
 # ---------- files ----------
 def cfg_path(base=DIR): return base + "/config.json"
@@ -106,6 +106,15 @@ def delete_faces(user, base=DIR):
 
 def models_ready(base=MODELS):
     return all(os.path.exists(os.path.join(base, n)) and os.path.getsize(os.path.join(base, n)) >= MIN_SIZE[n] for n in (DETECT, RECOGN))
+
+def model_loads(path, name):
+    """True when OpenCV can really load the model (a cut-off download has the right size range but fails to parse)."""
+    try:
+        import cv2
+        if name == DETECT: cv2.FaceDetectorYN.create(path, "", (320, 320), 0.8, 0.3, 5000)
+        else: cv2.FaceRecognizerSF.create(path, "")
+        return True
+    except Exception: return False
 
 def cameras():
     entries = []

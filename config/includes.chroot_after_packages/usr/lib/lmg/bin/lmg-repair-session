@@ -1,0 +1,14 @@
+#!/bin/sh
+# Session of the "Repair" boot entries: ONLY LMG Repair. No desktop, no panel, no icons, no welcome screen, nothing of the live system.
+# Closing the window opens it again (it cannot be closed into a bare screen); the restart and power off buttons are inside the app.
+xsetroot -solid '#050912' 2>/dev/null
+xset s off -dpms s noblank 2>/dev/null
+setxkbmap -layout us,ir -option grp:alt_shift_toggle 2>/dev/null
+if command -v xfwm4 >/dev/null; then (xfwm4 --compositor=off --replace >/dev/null 2>&1 &)
+elif command -v matchbox-window-manager >/dev/null; then (matchbox-window-manager -use_titlebar no >/dev/null 2>&1 &); fi
+(command -v nm-applet >/dev/null && sleep 2 && nm-applet >/dev/null 2>&1 &) 
+ARGS=""; grep -qw "lmg.safe" /proc/cmdline && ARGS="--light"
+while true; do
+  /usr/local/bin/lmg-repair $ARGS
+  sleep 1
+done

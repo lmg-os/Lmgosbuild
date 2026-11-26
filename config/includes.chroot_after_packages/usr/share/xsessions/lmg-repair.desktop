@@ -1,0 +1,5 @@
+[Desktop Entry]
+Name=LMG OS Repair
+Comment=Repair only
+Exec=/usr/lib/lmg/bin/lmg-repair-session
+Type=Application

@@ -1,0 +1,6 @@
+#!/bin/sh
+# Lock the screen now (like Windows+L). Starts the lock daemon if it is not running; falls back to the display manager's lock.
+pgrep -x xfce4-screensaver >/dev/null 2>&1 || { (xfce4-screensaver --no-daemon >/dev/null 2>&1 &) ; sleep 1; }
+xfce4-screensaver-command --lock 2>/dev/null && exit 0
+xflock4 2>/dev/null && exit 0
+exec dm-tool lock

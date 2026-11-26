@@ -12,6 +12,7 @@
       <property name="&lt;Alt&gt;Print" type="string" value="lmg-shot --window"/>
       <property name="&lt;Shift&gt;Print" type="string" value="lmg-shot --region"/>
       <property name="&lt;Super&gt;&lt;Shift&gt;s" type="string" value="lmg-shot --region"/>
+      <property name="&lt;Super&gt;l" type="string" value="lmg-lock"/>
       <property name="&lt;Super&gt;t" type="string" value="lmg-tile toggle"/>
       <property name="&lt;Super&gt;f" type="string" value="lmg-tile float"/>
       <property name="&lt;Super&gt;&lt;Primary&gt;Left" type="string" value="lmg-tile resize L"/>

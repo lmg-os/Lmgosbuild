@@ -80,7 +80,9 @@ def run_repair(dev, progress, verify=True, rebuild_boot=True, allow_older=False)
         prog(76, "packages", ""); G.finish_packages(T)
         if rebuild_boot:
             prog(82, "bootfiles", "")
-            if not G.boot_files(T, lambda p, t: prog(82 + int(p * 0.10), "bootfiles", t)): return False, "No kernel was found after the repair."
+            rep = []
+            if not G.boot_files(T, lambda p, t: prog(82 + int(p * 0.10), "bootfiles", t), rep, strict=True):
+                return False, "The computer would still not start (" + "; ".join(rep or ["no kernel found"]) + "). The details are in /var/log/lmg-update.log of the installed system."
             prog(93, "bootloader", ""); ok, msg = reinstall_bootloader(T, dev)
             if not ok: G.log("repair: bootloader: " + msg)
         R.reset_boot_counter(T)
@@ -111,3 +113,55 @@ def terminal_in_system(dev):
     import setup_upgrade as U
     U.mount_target(dev)
     return ["xfce4-terminal", "--title", "LMG OS (installed system)", "-e", "chroot %s /bin/bash -l" % U.TARGET]
+
+
+SCAN_SKIP = {"windows", "program files", "program files (x86)", "programdata", "$recycle.bin", "system volume information", "proc", "sys", "dev", "run", "usr", "lib", "lib64",
+             "bin", "sbin", "etc", "var", "boot", "snap", "node_modules", ".cache", ".git", "appdata", "lost+found"}
+
+def _dirs_below(root, depth=3, limit=4000):
+    out = [root]; stack = [(root, 0)]
+    while stack and len(out) < limit:
+        d, n = stack.pop()
+        if n >= depth: continue
+        try: names = os.listdir(d)
+        except OSError: continue
+        for x in names:
+            p = os.path.join(d, x)
+            if x.lower() in SCAN_SKIP or not os.path.isdir(p) or os.path.islink(p): continue
+            out.append(p); stack.append((p, n + 1))
+    return out
+
+def scan_backups(dev, base="/run/lmg/scan"):
+    """Looks for LMG backups everywhere a person could have put one: the home folders of the installed system, and every other drive/partition (opened read-only for a moment,
+    Windows drives included). Returns (found, mounts): found = [{path, date, host, homes, bytes, dev, rel}] newest first; mounts must be undone with unscan()."""
+    import backup_lib as B, setup_upgrade as U
+    found, mounts, seen = [], [], set()
+    def collect(root, dv, relroot=""):
+        for d in _dirs_below(root):
+            for b in B.find_backups([d]):
+                if b["path"] in seen: continue
+                seen.add(b["path"]); b["dev"] = dv; b["rel"] = os.path.relpath(b["path"], relroot) if (dv == dev and relroot) else ""; found.append(b)
+    m = []
+    try:
+        m = U.mount_target(dev)
+        for h in [U.TARGET + "/root"] + [os.path.join(U.TARGET, "home", d) for d in (os.listdir(U.TARGET + "/home") if os.path.isdir(U.TARGET + "/home") else [])]:
+            if os.path.isdir(h): collect(h, dev, U.TARGET)
+    except Exception as e: G.log("scan backups (installed): %r" % (e,))
+    finally:
+        try: U.umount_target(m)
+        except Exception: pass
+    out = sh(["lsblk", "-rno", "NAME,FSTYPE,MOUNTPOINT,TYPE"]).stdout
+    for l in out.splitlines():
+        p = l.split(" ")
+        if len(p) < 4 or p[3] not in ("part", "disk", "crypt", "lvm") or not p[1] or p[2] or "/dev/" + p[0] == dev or p[1] in ("swap", "crypto_LUKS", "squashfs", "iso9660"): continue
+        mp = os.path.join(base, p[0]); os.makedirs(mp, exist_ok=True)
+        fs = "ntfs3" if p[1] == "ntfs" else p[1]
+        if sh(["mount", "-t", fs, "-o", "ro", "/dev/" + p[0], mp]).returncode == 0: mounts.append(mp); collect(mp, "/dev/" + p[0])
+    for d in ("/media", "/run/media", "/mnt"):                       # drives that are already open (USB sticks)
+        if os.path.isdir(d):
+            for root in [d] + [os.path.join(dp, x) for dp, dn, fn in os.walk(d) for x in dn][:200]: collect(root, "")
+    found.sort(key=lambda r: -r["date"])
+    return found, mounts
+
+def unscan(mounts):
+    for m in reversed(mounts): sh(["umount", "-l", m])

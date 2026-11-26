@@ -28,9 +28,16 @@ if grep -qw lmg-installer /proc/cmdline || [ "$(cat /etc/lmg-variant 2>/dev/null
   printf '%s ALL=(ALL) NOPASSWD: ALL\n' "$U" > /etc/sudoers.d/90-lmg-installer; chmod 440 /etc/sudoers.d/90-lmg-installer
   chown -R "$U:$U" "$H" 2>/dev/null || true
   exit 0
+elif grep -qE "lmg\.recovery|lmg\.repair" /proc/cmdline; then
+  # the "Repair" boot entries: the session is LMG Repair and nothing else (no live desktop)
+  printf '[Seat:*]\nautologin-user=%s\nautologin-user-timeout=0\nautologin-session=lmg-repair\nuser-session=lmg-repair\n' "$U" > /etc/lightdm/lightdm.conf.d/60-lmg-autologin.conf
+  rm -f "$H"/Desktop/*.desktop
+  printf '%s ALL=(ALL) NOPASSWD: ALL\n' "$U" > /etc/sudoers.d/90-lmg-repair; chmod 440 /etc/sudoers.d/90-lmg-repair
+  mkdir -p /etc/polkit-1/rules.d; printf 'polkit.addRule(function(a, s) { if (s.isInGroup("sudo")) { return polkit.Result.YES; } });\n' > /etc/polkit-1/rules.d/49-lmg-live.rules
+  chown -R "$U:$U" "$H" 2>/dev/null || true
+  exit 0
 else
-  # in the recovery environment / the USB "Repair" entry LMG Repair opens by itself instead of the welcome screen
-  grep -qE "lmg\.recovery|lmg\.repair" /proc/cmdline || printf '[Desktop Entry]\nType=Application\nName=LMG Welcome\nExec=lmg-control-panel welcome\nX-GNOME-Autostart-Delay=4\n' > "$H/.config/autostart/lmg-welcome.desktop"
+  printf '[Desktop Entry]\nType=Application\nName=LMG Welcome\nExec=lmg-control-panel welcome\nX-GNOME-Autostart-Delay=4\n' > "$H/.config/autostart/lmg-welcome.desktop"
 fi
 chown -R "$U:$U" "$H/Desktop" "$H/.config/autostart"
 # no password prompts for the live user's admin actions

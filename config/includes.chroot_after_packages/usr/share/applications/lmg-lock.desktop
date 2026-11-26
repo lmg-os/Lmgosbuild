@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Lock Screen
+Name[fa]=قفل صفحه
+Comment=Lock the screen (Super+L)
+Exec=lmg-lock
+Icon=system-lock-screen
+Categories=System;

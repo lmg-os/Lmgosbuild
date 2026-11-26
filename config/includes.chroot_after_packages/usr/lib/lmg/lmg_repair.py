@@ -43,10 +43,13 @@ def job_backup(dev, dest, progress):
         return B.create(dest, homes, lambda p, t: progress(p, "files", t))
     finally: U.umount_target(m)
 
-def job_restore(dev, archive, progress):
+def job_restore(dev, entry, progress):
     import setup_upgrade as U
     m = U.mount_target(dev)
-    try: return B.restore(archive, U.TARGET, lambda p, t: progress(p, "files", t))
+    try:
+        archive = entry if isinstance(entry, str) else entry["path"]
+        if not isinstance(entry, str) and entry.get("dev") == dev and entry.get("rel"): archive = os.path.join(U.TARGET, entry["rel"])   # it sits on the installed system itself
+        return B.restore(archive, U.TARGET, lambda p, t: progress(p, "files", t))
     finally: U.umount_target(m)
 
 # ------------------------------------------------------------------ text screen
@@ -67,10 +70,10 @@ def tui():
         if c == "1" and dev: print(); ok, msg = R.run_repair(dev, bar); print("\n" + ("Done." if ok else "FAILED: " + msg))
         elif c == "2" and dev: ok, msg = R.bootloader_only(dev, bar); print("\n" + ("Done." if ok else "FAILED: " + msg))
         elif c == "3" and dev:
-            found = B.find_backups(media_dirs())
+            found, _m = R.scan_backups(dev)
             for i, b in enumerate(found): print(" %d) %s  (%s)" % (i + 1, b["path"], time.strftime("%F %H:%M", time.localtime(b["date"]))))
             if found:
-                b = found[max(0, min(len(found) - 1, int(input("Which one? ") or 1) - 1))]; ok, msg = job_restore(dev, b["path"], bar); print("\n" + ("Done." if ok else "FAILED: %s" % (msg,)))
+                b = found[max(0, min(len(found) - 1, int(input("Which one? ") or 1) - 1))]; ok, msg = job_restore(dev, b, bar); print("\n" + ("Done." if ok else "FAILED: %s" % (msg,)))
             else: print("No backup was found on the connected drives.")
         elif c == "4" and dev: job_continue(dev); restart(); return
         elif c == "5": subprocess.run(["/bin/bash", "-l"])
@@ -238,21 +241,38 @@ def gui(light=False, run=True):
         def pick_file(self, title):
             d = Gtk.FileChooserDialog(title=title, parent=self, action=Gtk.FileChooserAction.OPEN)
             d.add_buttons(L("Cancel", "لغو"), Gtk.ResponseType.CANCEL, L("Open", "باز کردن"), Gtk.ResponseType.OK)
-            f = Gtk.FileFilter(); f.set_name("LMG backup"); f.add_pattern("lmg-backup-*.tar.gz"); d.add_filter(f); d.set_current_folder("/media")
+            f = Gtk.FileFilter(); f.set_name("LMG backup"); f.add_pattern("lmg-backup-*.tar.gz"); d.add_filter(f); d.set_current_folder("/")
             r = d.run(); p = d.get_filename(); d.destroy(); return p if r == Gtk.ResponseType.OK else None
 
         def a_restore(self, *_):
             if not self.need_dev(): return
-            found = B.find_backups(media_dirs()); path = found[0]["path"] if found else None
-            if found and len(found) > 1:
-                d = Gtk.Dialog(title=L("Choose a backup", "یک بک‌آپ انتخاب کن"), transient_for=self, modal=True)
-                cb = Gtk.ComboBoxText()
-                for b in found: cb.append(b["path"], "%s  -  %s" % (time.strftime("%F %H:%M", time.localtime(b["date"])), b["path"]))
-                cb.set_active(0); d.get_content_area().pack_start(cb, False, False, 12); d.add_button("OK", Gtk.ResponseType.OK); d.show_all(); d.run(); path = cb.get_active_id(); d.destroy()
-            elif not found: path = self.pick_file(L("Find a backup file", "فایل بک‌آپ را پیدا کن"))
-            if not path: return
-            if self.ask(L("Restore this backup?", "این بک‌آپ بازیابی شود؟"), L("Files from the backup replace files with the same name. Other files stay.", "فایل‌های بک‌آپ جای فایل‌های هم‌نام را می‌گیرند. بقیه می‌مانند.")):
-                self.start_job(L("Restoring the backup", "بازیابی بک‌آپ"), lambda pr: job_restore(self.dev, path, pr))
+            self.msg.set_text(L("Looking for your backups on all drives...", "در حال جستجوی بک‌آپ‌ها روی همه درایوها..."))
+            def work():
+                try: return R.scan_backups(self.dev)
+                except Exception as e: return e
+            def done(res):
+                self.msg.set_text("")
+                found, mounts = ([], []) if isinstance(res, Exception) else res
+                self.scan_mounts = getattr(self, "scan_mounts", []) + mounts
+                entry = None
+                if found:
+                    d = Gtk.Dialog(title=L("Choose a backup", "یک بک‌آپ انتخاب کن"), transient_for=self, modal=True)
+                    cb = Gtk.ComboBoxText()
+                    for i, b in enumerate(found): cb.append(str(i), "%s  -  %s  (%s)" % (time.strftime("%F %H:%M", time.localtime(b["date"])), b["host"] or "?", os.path.basename(b["path"])))
+                    cb.set_active(0); d.get_content_area().pack_start(Gtk.Label(label=L("Found %d backup(s). Newest first:" % len(found), "%d بک‌آپ پیدا شد. جدیدترین اول:" % len(found)), xalign=0), False, False, 8)
+                    d.get_content_area().pack_start(cb, False, False, 8); d.add_button(L("Browse...", "انتخاب دستی..."), 2); d.add_button(L("Cancel", "لغو"), Gtk.ResponseType.CANCEL); d.add_button("OK", Gtk.ResponseType.OK)
+                    d.show_all(); r = d.run(); i = cb.get_active_id(); d.destroy()
+                    if r == Gtk.ResponseType.OK and i is not None: entry = found[int(i)]
+                    elif r == 2:
+                        p = self.pick_file(L("Find a backup file", "فایل بک‌آپ را پیدا کن")); entry = {"path": p, "dev": "", "rel": ""} if p else None
+                else:
+                    self.ask(L("No backup was found", "بک‌آپی پیدا نشد"), L("No LMG backup file was found on any drive. You can choose one by hand.", "فایل بک‌آپ LMG روی هیچ درایوی پیدا نشد. می‌توانی دستی انتخاب کنی."))
+                    p = self.pick_file(L("Find a backup file", "فایل بک‌آپ را پیدا کن")); entry = {"path": p, "dev": "", "rel": ""} if p else None
+                if not entry or not entry.get("path"): return False
+                if self.ask(L("Restore this backup?", "این بک‌آپ بازیابی شود؟"), L("Files from the backup replace files with the same name. Other files stay.", "فایل‌های بک‌آپ جای فایل‌های هم‌نام را می‌گیرند. بقیه می‌مانند.")):
+                    self.start_job(L("Restoring the backup", "بازیابی بک‌آپ"), lambda pr: job_restore(self.dev, entry, pr))
+                return False
+            threading.Thread(target=lambda: GLib.idle_add(done, work()), daemon=True).start()
 
         def a_backup(self, *_):
             if not self.need_dev(): return

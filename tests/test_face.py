@@ -32,7 +32,7 @@ class Pure(unittest.TestCase):
         c = {"lock": True, "login": False}
         self.assertTrue(F.wanted(c, "xfce4-screensaver", True, True))
         self.assertFalse(F.wanted(c, "lightdm", True, True))                   # login switched off
-        self.assertFalse(F.wanted(c, "xfce4-screensaver", True, False))        # nobody signed in since the start: password first
+        self.assertTrue(F.wanted(c, "xfce4-screensaver", True, False))         # password still works; scan is allowed after a start
         self.assertFalse(F.wanted(c, "xfce4-screensaver", False, True))        # no face stored
         for svc in ("sudo", "polkit-1", "su", "login"): self.assertFalse(F.wanted({"lock": True, "login": True}, svc, True, True), svc)
 
