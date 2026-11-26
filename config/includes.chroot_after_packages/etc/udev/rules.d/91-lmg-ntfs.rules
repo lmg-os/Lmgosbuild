@@ -1,0 +1,2 @@
+# A Windows drive that Windows left "dirty" is found and explained (lmg-ntfs-scan), so the user is not left with "wrong fs type, bad superblock".
+ACTION=="add|change", SUBSYSTEM=="block", ENV{ID_FS_TYPE}=="ntfs", RUN+="/usr/bin/systemd-run --no-block --collect --unit=lmg-ntfs-%k /usr/lib/lmg/bin/lmg-ntfs-scan add"

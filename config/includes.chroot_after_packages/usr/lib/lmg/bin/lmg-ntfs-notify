@@ -1,0 +1,41 @@
+#!/usr/bin/python3
+"""In the user's session: when a Windows drive is 'dirty', says so in plain words and offers: open read-only (safe) or repair so it can be changed."""
+import json, os, subprocess, sys, time
+sys.path.insert(0, "/usr/lib/lmg"); sys.path.insert(0, "/usr/lib/lmg/modules")
+import ntfs_assist as N
+RT = os.environ.get("XDG_RUNTIME_DIR", "/tmp"); ASKED = os.path.join(RT, "lmg-ntfs-asked.json")
+
+def asked():
+    try: return set(json.load(open(ASKED)))
+    except Exception: return set()
+
+def say(*a): subprocess.run(["notify-send", "-a", "LMG", "-i", "drive-harddisk"] + list(a))
+
+def handle(d):
+    from settings_more import L
+    from lmgcommon import admin_cmd
+    name = d["label"] or d["size"] or d["dev"]; opts = ["-A", "ro=" + L("Open (read only)", "باز کردن (فقط خواندن)")]
+    if not d["hibernated"]: opts += ["-A", "fix=" + L("Repair so I can edit", "تعمیر برای ویرایش")]
+    body = (L("Windows did not shut this drive down completely, so it opens read-only to protect your files.", "ویندوز این درایو را کامل نبسته است، پس برای محافظت از فایل‌هایتان فقط‌خواندنی باز می‌شود.")
+            + (" " + L("Windows is in sleep/Fast Startup: start Windows and shut it down completely to edit.", "ویندوز در حالت خواب یا راه‌اندازی سریع است: برای ویرایش، ویندوز را روشن و کامل خاموش کنید.") if d["hibernated"] else ""))
+    r = subprocess.run(["notify-send", "-a", "LMG", "-i", "drive-harddisk", "-t", "60000", "--wait"] + opts + [L("Drive \"%s\" needs attention", "درایو «%s» توجه می‌خواهد") % name, body], capture_output=True, text=True).stdout.strip()
+    if r == "ro":
+        p = subprocess.run(["udisksctl", "mount", "-b", d["dev"], "-o", "ro"], capture_output=True, text=True)
+        if p.returncode: say(L("Could not open the drive", "درایو باز نشد"), p.stderr.strip()[-200:])
+    elif r == "fix":
+        p = subprocess.run(admin_cmd("ntfs-repair", d["dev"]), capture_output=True, text=True)
+        if p.returncode == 0: subprocess.run(["udisksctl", "mount", "-b", d["dev"]], capture_output=True); say(L("Drive repaired", "درایو تعمیر شد"), name)
+        else: say(L("Could not repair the drive", "درایو تعمیر نشد"), (p.stdout + p.stderr).strip()[-200:])
+
+def main():
+    seen = asked()
+    while True:
+        try:
+            for d in N.load():
+                k = d["dev"] + ":" + d.get("uuid", "")
+                if k in seen: continue
+                seen.add(k); json.dump(sorted(seen), open(ASKED, "w")); handle(d)
+        except Exception: pass
+        time.sleep(4)
+
+if __name__ == "__main__": main()

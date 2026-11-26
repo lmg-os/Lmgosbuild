@@ -16,7 +16,7 @@ apt-get install -s --no-install-recommends $pk calamares calamares-settings-debi
 echo "== local .deb packages (config/packages.chroot) resolve against Debian"
 for d in config/packages.chroot/*.deb; do apt-get install -s --no-install-recommends "./$d" > /tmp/deb.log 2>&1 || { echo "cannot install $d:"; tail -15 /tmp/deb.log; fail=1; }; done
 echo "== python / shell / xml"
-apt-get install -y -qq python3 libxml2-utils gettext >/dev/null 2>&1
+apt-get install -y -qq python3 libxml2-utils gettext ntfs-3g >/dev/null 2>&1
 op=$(python3 -c "import sys; sys.path.insert(0,'config/includes.chroot_after_packages/usr/lib/lmg/office'); import office_core as O; print(' '.join(O.PACKAGES))")
 apt-get install -s --no-install-recommends $op > /tmp/office-pk.log 2>&1 || { echo "Minesword Office engine packages cannot be installed:"; tail -15 /tmp/office-pk.log; fail=1; }
 python3 -m py_compile $(find config -name '*.py') config/includes.chroot_after_packages/usr/lib/lmg/bin/lmg-helper config/includes.chroot_after_packages/usr/lib/lmg/bin/lmg-make-xfwm-theme config/includes.chroot_after_packages/usr/lib/lmg/bin/lmg-offline-update config/includes.chroot_after_packages/usr/lib/lmg/bin/lmg-sound-daemon config/includes.chroot_after_packages/usr/lib/lmg/bin/lmg-sound-watch config/includes.chroot_after_packages/usr/lib/lmg/bin/lmg-usb-guard config/includes.chroot_after_packages/usr/lib/lmg/bin/lmg-usb-ui || fail=1
@@ -75,6 +75,7 @@ python3 tests/test_shotlib.py | grep -q "^shot ok$" || { echo "shot test failed"
 python3 tests/test_look_engine.py | grep -q "^look ok$" || { echo "look engine test failed"; python3 tests/test_look_engine.py; exit 1; }
 python3 -W ignore tests/test_recovery.py 2>&1 | tail -3 | grep -q "^recovery ok$" || { echo "recovery test failed"; python3 -W ignore tests/test_recovery.py; exit 1; }
 python3 tests/test_verify_multiarch.py || fail=1
+python3 tests/test_ntfs.py || fail=1
 python3 -W ignore tests/test_connector.py 2>&1 | tail -30 | tee /tmp/cn.out
 grep -q "^OK$" /tmp/cn.out || { echo "LMG CONNECTOR SERVER TEST FAILED"; fail=1; }
 xvfb-run -a -s "-screen 0 1280x720x24" python3 tests/smoke_connector_gui.py 2>&1 | tail -3 | tee /tmp/cng.out

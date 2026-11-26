@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=LMG Windows Drive Notify
+Exec=/usr/bin/python3 /usr/lib/lmg/bin/lmg-ntfs-notify
+X-GNOME-Autostart-Delay=12
+NoDisplay=true
+Terminal=false

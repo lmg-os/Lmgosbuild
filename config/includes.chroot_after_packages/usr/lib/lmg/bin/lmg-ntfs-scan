@@ -1,0 +1,11 @@
+#!/usr/bin/python3
+"""Root: finds NTFS drives that Windows left 'dirty' (not closed properly) and writes /run/lmg/ntfs-state.json for the notifier. Run by udev and once after start."""
+import fcntl, os, sys, time
+sys.path.insert(0, "/usr/lib/lmg")
+import ntfs_assist as N
+os.makedirs("/run/lmg", exist_ok=True); lock = open("/run/lmg/ntfs-scan.lock", "w")
+try: fcntl.flock(lock, fcntl.LOCK_EX)
+except OSError: pass
+time.sleep(3 if len(sys.argv) > 1 and sys.argv[1] == "add" else 0)
+try: N.scan()
+except Exception as e: sys.stderr.write("ntfs-scan: %r\n" % (e,))

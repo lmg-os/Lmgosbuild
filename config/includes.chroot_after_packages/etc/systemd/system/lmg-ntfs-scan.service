@@ -1,0 +1,11 @@
+[Unit]
+Description=LMG: look for Windows drives that were not closed properly
+After=multi-user.target
+
+[Service]
+Type=oneshot
+ExecStartPre=/bin/sleep 20
+ExecStart=/usr/lib/lmg/bin/lmg-ntfs-scan scan
+
+[Install]
+WantedBy=multi-user.target

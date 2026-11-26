@@ -898,6 +898,11 @@ def cmd_office_install():
     if p.wait() != 0 or not O.installed(): print("ERR Installing failed. Check the internet connection and try again.", flush=True); return 1
     print("PCT 100 Ready", flush=True); return 0
 
+def cmd_ntfs_repair():
+    """Clears the 'dirty' mark of a Windows drive (ntfsfix). Refused when Windows is hibernated on it."""
+    sys.path.insert(0, "/usr/lib/lmg"); import ntfs_assist
+    ok, msg = ntfs_assist.repair(sys.argv[2] if len(sys.argv) > 2 else ""); print(msg); return 0 if ok else 1
+
 def cmd_facelock_install():
     """Face Lock: install OpenCV and download the two small recognition models (about 40 MB). Progress lines for the Settings page."""
     F = _face()
@@ -966,6 +971,7 @@ def cmd_facelock_state():
     print(json.dumps({"models": F.models_ready(), "faces": len(F.load_faces(u)), "lock": bool(c.get("lock")), "login": bool(c.get("login"))})); return 0
 
 CMDS = {
+    "ntfs-repair": cmd_ntfs_repair,
     "office-install": cmd_office_install,
     "device-install": cmd_device_install, "facelock-install": cmd_facelock_install, "facelock-store": cmd_facelock_store, "facelock-delete": cmd_facelock_delete,
     "facelock-config": cmd_facelock_config, "facelock-state": cmd_facelock_state, "facelock-test": cmd_facelock_test,
