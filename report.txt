@@ -1,0 +1,86 @@
+Unable to find image 'debian:trixie' locally
+trixie: Pulling from library/debian
+133e21d3e00f: Pulling fs layer
+133e21d3e00f: Verifying Checksum
+133e21d3e00f: Download complete
+133e21d3e00f: Pull complete
+Digest: sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2
+Status: Downloaded newer image for debian:trixie
+== sources on this system
+debian.sources
+Types: deb
+# http://snapshot.debian.org/archive/debian/20261123T000000Z
+URIs: http://deb.debian.org/debian
+Suites: trixie trixie-updates
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
+
+Types: deb
+# http://snapshot.debian.org/archive/debian-security/20261123T000000Z
+URIs: http://deb.debian.org/debian-security
+Suites: trixie-security
+Components: main
+blocked: 5 v4 rules
+
+== A. check with Debian blocked (what the person sees without a choice)
+{"checked": 1795666296, "count": 3, "remaining": 1718608, "total": 1718608, "downloaded": false, "packages": ["libzstd1", "login.defs", "passwd"], "error": null}
+   -> took 18 s
+
+== B. check through a one-time server (ftp.de.debian.org stands in for the .ir mirror)
+{"checked": 1795666316, "count": 3, "remaining": 1718608, "total": 1718608, "downloaded": false, "packages": ["libzstd1", "login.defs", "passwd"], "error": null}
+   -> took 20 s
+
+== C. sources of the one-time server
+Types: deb
+# http://snapshot.debian.org/archive/debian/20261123T000000Z
+URIs: http://ftp.de.debian.org/debian
+Suites: trixie trixie-updates
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
+
+Types: deb
+# http://snapshot.debian.org/archive/debian-security/20261123T000000Z
+URIs: http://ftp.de.debian.org/debian-security
+Suites: trixie-security
+Components: main
+sources.list
+sources.list.d
+
+== D. log tail
+2026-11-26 04:11:35 $ apt-get update
+Ign:1 http://blocked-third-party.example/repo ./ InRelease
+Ign:2 http://deb.debian.org/debian trixie InRelease
+Ign:3 http://deb.debian.org/debian trixie-updates InRelease
+Ign:4 http://deb.debian.org/debian-security trixie-security InRelease
+Err:1 http://blocked-third-party.example/repo ./ InRelease
+  Could not connect to blocked-third-party.example:80 (10.255.255.1), connection timed out
+  Unable to connect to blocked-third-party.example:http:
+Err:4 http://deb.debian.org/debian-security trixie-security InRelease
+  Unable to connect to deb.debian.org:http:
+Err:3 http://deb.debian.org/debian trixie-updates InRelease
+  Unable to connect to deb.debian.org:http:
+Err:2 http://deb.debian.org/debian trixie InRelease
+  Could not connect to debian.map.fastlydns.net:80 (199.232.186.132), connection timed out Unable to connect to deb.debian.org:http:
+  Unable to connect to deb.debian.org:http:
+Reading package lists...
+W: Failed to fetch http://deb.debian.org/debian/dists/trixie/InRelease  Unable to connect to deb.debian.org:http:
+W: Failed to fetch http://deb.debian.org/debian/dists/trixie-updates/InRelease  Unable to connect to deb.debian.org:http:
+W: Failed to fetch http://deb.debian.org/debian-security/dists/trixie-security/InRelease  Unable to connect to deb.debian.org:http:
+W: Failed to fetch http://blocked-third-party.example/repo/./InRelease  Unable to connect to blocked-third-party.example:http:
+W: Some index files failed to download. They have been ignored, or old ones used instead.
+2026-11-26 04:11:37 this update uses the server http://ftp.de.debian.org/debian (one time only)
+2026-11-26 04:11:54 $ apt-get update
+Get:1 http://ftp.de.debian.org/debian trixie InRelease [140 kB]
+Get:2 http://ftp.de.debian.org/debian trixie-updates InRelease [47.3 kB]
+Get:3 http://ftp.de.debian.org/debian-security trixie-security InRelease [43.4 kB]
+Get:4 http://ftp.de.debian.org/debian trixie/main amd64 Packages [9679 kB]
+Get:5 http://ftp.de.debian.org/debian trixie-updates/main amd64 Packages [1108 B]
+Get:6 http://ftp.de.debian.org/debian-security trixie-security/main amd64 Packages [311 kB]
+Ign:7 http://blocked-third-party.example/repo ./ InRelease
+Err:7 http://blocked-third-party.example/repo ./ InRelease
+  Could not connect to blocked-third-party.example:80 (10.255.255.1), connection timed out
+  Unable to connect to blocked-third-party.example:http:
+Fetched 10.2 MB in 16s (627 kB/s)
+Reading package lists...
+W: Failed to fetch http://blocked-third-party.example/repo/./InRelease  Unable to connect to blocked-third-party.example:http:
+W: Some index files failed to download. They have been ignored, or old ones used instead.
