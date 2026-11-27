@@ -639,17 +639,33 @@ def umount_all(mounts):
         subprocess.run(["umount", "-l", m], capture_output=True)
 
 
-def live_source():
-    """The new system when running from the live USB: the squashfs live-boot already mounted."""
-    for p in ("/run/live/rootfs/filesystem.squashfs", "/usr/lib/live/mount/rootfs/filesystem.squashfs"):
-        if os.path.isdir(p) and os.path.exists(os.path.join(p, "etc/lmg-release")):
-            return p, []
-    for p in ("/run/live/medium/live/filesystem.squashfs", "/usr/lib/live/mount/medium/live/filesystem.squashfs"):
-        if os.path.exists(p):
-            m = "/run/lmg/newos/root"
-            os.makedirs(m, exist_ok=True)
-            if _run(["mount", "-t", "squashfs", "-o", "loop,ro", p, m]) == 0:
-                return m, [m]
+def _has_release(p):
+    return os.path.isdir(p) and os.path.exists(os.path.join(p, "etc/lmg-release"))
+
+def live_source(run=None, glob_=None):
+    """The healthy system when running from the live USB: the squashfs live-boot already mounted (any mount point), or the squashfs file on the
+    medium (any name, any of the usual places), which is mounted here. Returns (path, [mounts to undo]) or (None, [])."""
+    import glob as _glob
+    run = run or _run; glob_ = glob_ or _glob.glob
+    for p in ("/run/live/rootfs/filesystem.squashfs", "/usr/lib/live/mount/rootfs/filesystem.squashfs", "/lib/live/mount/rootfs/filesystem.squashfs"):
+        if _has_release(p): return p, []
+    for p in glob_("/run/live/rootfs/*") + glob_("/usr/lib/live/mount/rootfs/*") + glob_("/lib/live/mount/rootfs/*"):
+        if _has_release(p): return p, []
+    try:
+        out = subprocess.run(["findmnt", "-rn", "-t", "squashfs", "-o", "TARGET"], capture_output=True, text=True, timeout=10).stdout.split("\n")
+        for p in out:
+            if p and _has_release(p): return p, []
+    except Exception: pass
+    files = []
+    for d in ("/run/live/medium/live", "/usr/lib/live/mount/medium/live", "/lib/live/mount/medium/live", "/run/live/findiso/live", "/run/lmg/newos/iso/live"):
+        files += sorted(glob_(d + "/*.squashfs"), key=lambda f: (os.path.basename(f) != "filesystem.squashfs", f))
+    for p in files:
+        m = "/run/lmg/newos/root"
+        os.makedirs(m, exist_ok=True)
+        if run(["mount", "-t", "squashfs", "-o", "loop,ro", p, m]) == 0:
+            if _has_release(m): return m, [m]
+            run(["umount", m])
+    log("live_source: nothing found (tried the live-boot mount points, findmnt -t squashfs, %d squashfs files)" % len(files))
     return None, []
 
 

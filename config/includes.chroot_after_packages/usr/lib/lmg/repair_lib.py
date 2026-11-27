@@ -66,7 +66,7 @@ def run_repair(dev, progress, verify=True, rebuild_boot=True, allow_older=False)
     import setup_upgrade as U
     prog = progress or (lambda p, k, t: None)
     src, srcm = G.live_source(); mounted = []
-    if not src: return False, "The healthy system image was not found."
+    if not src: return False, "The healthy system image was not found. Start the repair from the LMG OS USB stick again (without removing it); if you started it through Ventoy or from an ISO file, write the ISO to the stick directly."
     try:
         prog(1, "check", ""); ok, txt = check_disk(dev); G.log("repair fsck %s: %s" % (dev, txt))
         if not ok: return False, "The disk has errors that could not be fixed automatically:\n" + txt
