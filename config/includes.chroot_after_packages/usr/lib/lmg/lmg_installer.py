@@ -446,8 +446,17 @@ class Win(Gtk.Window):
         self.body.pack_end(b, False, False, 0); self.body.show_all()
 
 
+def lighten():
+    """The installer copies ~2 GB while the compositor (picom: shadows, blur, animations) redraws every window - on a weak graphics chip that makes the
+    installer slow and laggy. For the installer's lifetime there are no compositor effects and no GTK animations (the installed system is not touched)."""
+    try: subprocess.run(["pkill", "-x", "picom"], timeout=5)
+    except Exception: pass
+    try: Gtk.Settings.get_default().set_property("gtk-enable-animations", False)
+    except Exception: pass
+
 def main():
-    if "--fresh" in sys.argv:        # skip the search for an older system: straight to the installer
+    if "--fresh" in sys.argv:
+        lighten()        # skip the search for an older system: straight to the installer
         os.execvp("sudo", ["sudo", "-E", "calamares"]) if os.geteuid() != 0 else os.execvp("calamares", ["calamares"])
     if "--preview-setup" in sys.argv:   # only for screenshots / tests: the setup pages without any system access
         s = load_settings(); init_i18n(s); load_css()
@@ -460,6 +469,7 @@ def main():
         sys.exit("LMG OS is already installed.")
     if os.geteuid() != 0:
         os.execvp("sudo", ["sudo", "-E", sys.executable] + sys.argv)
+    lighten()
     s = load_settings(); init_i18n(s); load_css()
     def open_main():
         w = Win(); w.connect("destroy", Gtk.main_quit)

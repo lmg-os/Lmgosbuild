@@ -61,7 +61,8 @@ systemctl enable lmg-late.service 2>/dev/null || true
 # update-grub counts failed LMG OS starts (only in LMG's own menu entries); the stock script is kept as update-grub.real
 dpkg-divert --local --rename --add --divert /usr/sbin/update-grub.real /usr/sbin/update-grub >/dev/null 2>&1 || true
 install -m 755 /usr/lib/lmg/bin/lmg-update-grub /usr/sbin/update-grub
-systemctl enable lmg-boot-ok.service lmg-recovery-watchdog.service lmg-grub-refresh.service lmg-device-scan.service lmg-ntfs-scan.service 2>/dev/null || true
+systemctl enable lmg-boot-ok.service lmg-recovery-watchdog.service lmg-grub-refresh.service lmg-device-scan.service lmg-ntfs-scan.service lmg-crash-check.service 2>/dev/null || true
+mkdir -p /var/log/journal    # keep the logs of earlier starts: LMG Stop reads them after a failed start
 # the shutdown helper of unattended-upgrades keeps a Python process (~20 MB); the timers still install updates
 systemctl mask unattended-upgrades.service 2>/dev/null || true
 systemctl mask NetworkManager-wait-online.service apt-daily.timer apt-daily-upgrade.timer man-db.timer e2scrub_all.timer 2>/dev/null || true

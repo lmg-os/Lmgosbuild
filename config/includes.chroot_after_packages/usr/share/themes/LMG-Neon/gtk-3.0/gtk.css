@@ -115,7 +115,7 @@ dialog, messagedialog { background-color: @lmg_surface2; }
 /* all panel buttons: flat, round, calm */
 .xfce4-panel button, #XfcePanelWindow button {
   background-image: none; background-color: transparent;
-  border: 1px solid transparent; border-radius: 12px;
+  border: 1px solid transparent; border-radius: 10px;
   margin: 4px 2px; padding: 0 7px; box-shadow: none; min-height: 0; min-width: 0;
   transition: background-color 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
 }
@@ -126,7 +126,7 @@ dialog, messagedialog { background-color: @lmg_surface2; }
 .xfce4-panel button:active, #XfcePanelWindow button:active { background-color: alpha(@lmg_neon, 0.28); }
 /* Start button: a glowing pill */
 #whiskermenu-button, .xfce4-panel #whiskermenu-button {
-  border: 1px solid alpha(@lmg_neon, 0.9); border-radius: 14px; margin: 4px 6px 4px 4px; padding: 0 8px;
+  border: 1px solid alpha(@lmg_neon, 0.9); border-radius: 12px; margin: 4px 6px 4px 4px; padding: 0 8px;
   background-image: linear-gradient(to bottom, alpha(@lmg_neon, 0.30), alpha(@lmg_neon, 0.08));
   box-shadow: 0 0 12px alpha(@lmg_neon, 0.35);
 }
@@ -152,7 +152,7 @@ decoration:backdrop { border-color: alpha(#ffffff, 0.1); box-shadow: 0 6px 18px 
 
 /* ---------- LMG apps: control panel, sidebar, tutorial, settings ---------- */
 .lmg-side { background-image: linear-gradient(to bottom, #0a1226, #060a14); border-right: 1px solid alpha(#ffffff, 0.06); }
-.lmg-nav { background: transparent; border: 1px solid transparent; border-radius: 12px; padding: 10px 14px; margin: 2px 10px; color: @lmg_dim; box-shadow: none; }
+.lmg-nav { background: transparent; border: 1px solid transparent; border-radius: 10px; padding: 10px 14px; margin: 2px 10px; color: @lmg_dim; box-shadow: none; }
 .lmg-nav:hover { background-color: alpha(#ffffff, 0.07); border-color: transparent; color: @lmg_text; box-shadow: none; }
 .lmg-nav.active { background-image: linear-gradient(to right, alpha(@lmg_neon, 0.32), alpha(@lmg_neon, 0.12)); border-color: alpha(@lmg_neon, 0.45); color: #ffffff; font-weight: 600; box-shadow: 0 4px 16px alpha(@lmg_neon, 0.22); }
 .lmg-title { font-size: 20px; font-weight: 700; color: @lmg_text; }
@@ -189,7 +189,7 @@ window#XfceNotifyWindow, #XfceNotifyWindow { background-color: #070d1c; border: 
   background-image: linear-gradient(to bottom, alpha(#101a30, 0.97), alpha(#070c1a, 0.98));
   border: 1px solid alpha(#ffffff, 0.12); border-radius: 18px; box-shadow: 0 18px 50px alpha(#000000, 0.65);
 }
-#whiskermenu-window entry { border-radius: 99px; padding: 2px 12px; min-height: 0; font-size: 10pt; background-color: alpha(#ffffff, 0.07); border-color: alpha(#ffffff, 0.1); }
+#whiskermenu-window entry { border-radius: 10px; padding: 2px 12px; min-height: 0; font-size: 10pt; background-color: alpha(#ffffff, 0.07); border-color: alpha(#ffffff, 0.1); }
 #whiskermenu-window entry:focus { border-color: @lmg_neon; box-shadow: 0 0 0 3px alpha(@lmg_neon, 0.3); }
 #whiskermenu-window button { border-radius: 10px; padding: 4px 10px; min-height: 0; background-color: transparent; border-color: transparent; box-shadow: none; }
 #whiskermenu-window button:hover { background-color: alpha(#ffffff, 0.09); border-color: transparent; box-shadow: none; }

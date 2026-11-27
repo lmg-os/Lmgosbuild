@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=LMG Stop screen
+Exec=/usr/lib/lmg/bin/lmg-stop --pending
+NoDisplay=true
+X-GNOME-Autostart-Delay=3

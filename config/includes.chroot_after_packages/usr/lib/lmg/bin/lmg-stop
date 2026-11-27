@@ -1,0 +1,119 @@
+#!/usr/bin/python3
+"""LMG Stop screen: full-screen blue "your computer ran into a problem" page with a stop code, the reason, what to do, and a restart countdown.
+  lmg-stop --pending            show the problem found at this start (lmg-crash-check wrote it); no restart
+  lmg-stop --code C --reason R --restart 20   show it now and restart after 20 s (for programs that must stop the system)
+  lmg-stop --test               preview with example text; never restarts
+Keys: Space or P = stop / continue the countdown (and read the details), R = restart now, Esc = close (only when it does not restart)."""
+import argparse, os, subprocess, sys
+sys.path.insert(0, "/usr/lib/lmg"); sys.path.insert(0, "/usr/lib/lmg/modules")
+import gi; gi.require_version("Gtk", "3.0"); gi.require_version("Gdk", "3.0")
+from gi.repository import Gtk, Gdk, GLib
+import stop_lib as S
+try:
+    from settings_more import L
+    import lmgcommon; lmgcommon.init_i18n(lmgcommon.load_settings())
+except Exception:
+    def L(en, fa): return en
+
+CSS = b"""
+window.stop { background-image: linear-gradient(135deg, #0a3aa6, #0b57d0 60%, #1a6fe8); color: #ffffff; }
+.face { font-size: 120pt; font-weight: 300; }
+.title { font-size: 26pt; font-weight: 600; }
+.line { font-size: 13pt; }
+.code { font-family: monospace; font-size: 13pt; background-color: rgba(0,0,0,0.22); border-radius: 8px; padding: 10px 14px; }
+.count { font-size: 15pt; font-weight: 600; }
+button.stopbtn { background-image: none; background-color: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.5); border-radius: 8px; padding: 8px 18px; font-size: 12pt; box-shadow: none; }
+button.stopbtn:hover { background-color: rgba(255,255,255,0.30); }
+textview.details, textview.details text { background-color: rgba(0,0,0,0.30); color: #e8f0ff; font-family: monospace; font-size: 10pt; }
+progressbar trough { background-color: rgba(255,255,255,0.25); min-height: 6px; border-radius: 3px; }
+progressbar progress { background-color: #ffffff; min-height: 6px; border-radius: 3px; }
+"""
+
+class Screen(Gtk.Window):
+    def __init__(self, info, restart, preview):
+        super().__init__(); self.info = info; self.left = restart; self.total = restart; self.paused = False; self.preview = preview
+        self.get_style_context().add_class("stop"); self.set_decorated(False); self.fullscreen(); self.set_keep_above(True)
+        prov = Gtk.CssProvider(); prov.load_from_data(CSS); Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 5)
+        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14); outer.set_halign(Gtk.Align.CENTER); outer.set_valign(Gtk.Align.CENTER); outer.set_size_request(760, -1)
+        for m in ("start", "end", "top", "bottom"): getattr(outer, "set_margin_" + m)(40)
+        self.add(outer)
+        def lab(text, cls, wrap=True):
+            l = Gtk.Label(label=text, xalign=0); l.set_line_wrap(wrap); l.set_selectable(False); l.get_style_context().add_class(cls); outer.pack_start(l, False, False, 0); return l
+        lab(":(", "face", False)
+        lab(L("LMG OS ran into a problem and needs to restart.", "ال‌ام‌جی او‌اس به مشکلی خورد و باید دوباره راه‌اندازی شود."), "title")
+        lab(info["reason"], "line")
+        lab(L("What you can do: ", "چه کار کنی: ") + info["advice"], "line")
+        lab(L("Stop code: ", "کد خطا: ") + "%s  (%s)" % (info["code"], info["name"]) + ("\n" + L("Report saved: ", "گزارش ذخیره شد: ") + info["report"] if info.get("report") else ""), "code")
+        self.bar = Gtk.ProgressBar(); self.cnt = lab("", "count")
+        if restart: outer.pack_start(self.bar, False, False, 0)
+        self.sw = Gtk.ScrolledWindow(); self.sw.set_min_content_height(220); self.sw.set_no_show_all(True)
+        self.tv = Gtk.TextView(editable=False, monospace=True); self.tv.get_style_context().add_class("details"); self.tv.set_wrap_mode(Gtk.WrapMode.WORD_CHAR); self.sw.add(self.tv); outer.pack_start(self.sw, True, True, 0)
+        row = Gtk.Box(spacing=10); outer.pack_start(row, False, False, 0)
+        def btn(text, cb):
+            b = Gtk.Button(label=text); b.get_style_context().add_class("stopbtn"); b.connect("clicked", cb); row.pack_start(b, False, False, 0); return b
+        self.pbtn = btn(L("Stop the countdown (Space)", "توقف شمارش (Space)"), lambda *_: self.toggle()) if restart else None
+        btn(L("Show details", "نمایش جزئیات"), lambda *_: self.details())
+        btn(L("Open reports folder", "پوشهٔ گزارش‌ها"), lambda *_: subprocess.Popen(["xdg-open", S.DIR]))
+        btn(L("Restart now (R)", "راه‌اندازی دوباره (R)") if restart else L("Close (Esc)", "بستن (Esc)"), lambda *_: self.go())
+        self.connect("key-press-event", self.key); self.update()
+        if restart: GLib.timeout_add(1000, self.tick)
+        self.show_all(); self.sw.hide()
+
+    def update(self):
+        if not self.total: self.cnt.set_text(""); return
+        self.bar.set_fraction(1 - self.left / float(self.total))
+        self.cnt.set_text(L("Restarting automatically in %d s", "راه‌اندازی خودکار تا %d ثانیه دیگر") % self.left if not self.paused
+                          else L("Restart stopped. Read what you need, then press R or Space.", "راه‌اندازی دوباره متوقف شد. هرچه لازم است بخوان، بعد R یا Space بزن."))
+
+    def tick(self):
+        if self.paused: return True
+        self.left -= 1; self.update()
+        if self.left <= 0: self.go(); return False
+        return True
+
+    def toggle(self):
+        if not self.total: return
+        self.paused = not self.paused
+        if self.paused: self.details()
+        self.pbtn.set_label(L("Continue the countdown (Space)", "ادامهٔ شمارش (Space)") if self.paused else L("Stop the countdown (Space)", "توقف شمارش (Space)")); self.update()
+
+    def details(self):
+        text = ""
+        if self.info.get("report"):
+            try: text = open(self.info["report"], errors="replace").read()
+            except OSError: pass
+        self.tv.get_buffer().set_text(text or self.info.get("log", "") or L("No log text.", "متن لاگ نیست."))
+        self.sw.show_all()
+
+    def go(self):
+        if self.preview or not self.total:
+            Gtk.main_quit(); return
+        subprocess.Popen(["systemctl", "reboot", "-i"]); Gtk.main_quit()
+
+    def key(self, w, e):
+        k = Gdk.keyval_name(e.keyval) or ""
+        if k in ("space", "p", "P"): self.toggle()
+        elif k in ("r", "R"): self.go()
+        elif k == "Escape" and not self.total: Gtk.main_quit()
+        return True
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument("--pending", action="store_true"); ap.add_argument("--test", action="store_true")
+    ap.add_argument("--code", default="LMG-STOP-00FF"); ap.add_argument("--name", default="UNKNOWN_PROBLEM"); ap.add_argument("--reason", default=""); ap.add_argument("--advice", default="")
+    ap.add_argument("--restart", type=int, default=0); a = ap.parse_args()
+    if a.test:
+        info = {"code": "LMG-STOP-0001", "name": "ROOT_FILESYSTEM_NOT_FOUND", "reason": S.RULES[0][3], "advice": S.RULES[0][4], "log": "Kernel panic - not syncing: VFS: Unable to mount root fs on unknown-block(0,0)\n(this is a preview)"}
+        restart, preview = a.restart or 20, True
+    elif a.pending:
+        info = S.take_pending()
+        if not info: return 0
+        restart, preview = 0, False
+    else:
+        report = S.make_report(a.reason, a.code, a.name, a.reason, a.advice); path = ""
+        try: path = S.save_report(report, a.code)
+        except OSError: pass
+        info = {"code": a.code, "name": a.name, "reason": a.reason or S.UNKNOWN[2], "advice": a.advice or S.UNKNOWN[3], "report": path, "log": report}
+        restart, preview = a.restart, False
+    Screen(info, restart, preview).connect("destroy", Gtk.main_quit); Gtk.main(); return 0
+
+if __name__ == "__main__": sys.exit(main())

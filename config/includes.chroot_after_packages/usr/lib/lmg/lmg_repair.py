@@ -114,6 +114,7 @@ def gui(light=False, run=True):
     class Win(Gtk.Window):
         def __init__(self):
             super().__init__(title="LMG OS Repair"); self.set_default_size(1000, 680); self.maximize(); self.set_icon_name("lmg-repair")
+            if any(k in open("/proc/cmdline").read().split() for k in ("lmg.repair", "lmg.recovery")): self.fullscreen(); self.set_decorated(False)
             self.installs = []; self.dev = R.cmdline_root(); self.job = None
             self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.NONE if light else Gtk.StackTransitionType.CROSSFADE); self.add(self.stack)
             self.stack.add_named(self.menu_page(), "menu"); self.stack.add_named(self.job_page(), "job")

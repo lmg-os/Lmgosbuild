@@ -126,7 +126,19 @@ def accent_css(look):
         % (a, b, b, a, a)
         + "scale highlight, progressbar progress, levelbar block.filled { background-image: linear-gradient(to right, %s, %s); }\n" % (a, b)
         + (".lmg-card { border-radius: %dpx; }\n" % (r + 4))
-        + _panel_css(p) + _menu_css(p))
+        + _shape_css(p) + _panel_css(p) + _menu_css(p))
+
+def control_radius(p):
+    """Radius of every button, search box and list row in the panel and the start menu: follows the window corner radius (at most 12 px),
+    so Sharp is square everywhere and the default is softly rounded everywhere, never a mix of squares and pills."""
+    return max(0, min(12, p["radius"]))
+
+def _shape_css(p):
+    c = control_radius(p)
+    return (".xfce4-panel button, #XfcePanelWindow button { border-radius: %dpx; }\n" % c
+            + "#whiskermenu-button, .xfce4-panel #whiskermenu-button { border-radius: %dpx; }\n" % (c + 2 if c else 0)
+            + "#whiskermenu-window entry, #whiskermenu-window button, #whiskermenu-window treeview.view:selected, #whiskermenu-window row { border-radius: %dpx; }\n" % c
+            + "levelbar block { border-radius: %dpx; }\n" % (99 if c else 0))
 
 def _menu_css(p):
     a = accent_pair(p)[0]; mr = p["menu_radius"]

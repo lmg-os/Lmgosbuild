@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=LMG Stop screen (preview)
+Name[fa]=پیش‌نمایش صفحهٔ خطای LMG
+Comment=Shows how the LMG problem screen looks. It does not restart the computer.
+Exec=/usr/lib/lmg/bin/lmg-stop --test
+Icon=dialog-error
+Categories=System;

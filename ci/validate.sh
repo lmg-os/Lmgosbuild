@@ -77,6 +77,7 @@ python3 -W ignore tests/test_recovery.py 2>&1 | tail -3 | grep -q "^recovery ok$
 python3 tests/test_verify_multiarch.py || fail=1
 python3 tests/test_ntfs.py || fail=1
 python3 tests/test_bootfiles.py || fail=1
+python3 tests/test_stop.py | grep -q "^stop ok$" || { echo "STOP SCREEN LIB TEST FAILED"; fail=1; }
 python3 -W ignore tests/test_connector.py 2>&1 | tail -30 | tee /tmp/cn.out
 grep -q "^OK$" /tmp/cn.out || { echo "LMG CONNECTOR SERVER TEST FAILED"; fail=1; }
 xvfb-run -a -s "-screen 0 1280x720x24" python3 tests/smoke_connector_gui.py 2>&1 | tail -3 | tee /tmp/cng.out

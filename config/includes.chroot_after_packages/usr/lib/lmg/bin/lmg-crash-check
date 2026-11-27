@@ -1,0 +1,10 @@
+#!/usr/bin/python3
+"""Runs once at every start (root): did the previous start end in a real problem (kernel panic, disk error, ...)? If yes, writes a report to
+/var/lib/lmg/crash/ and leaves a note, so the LMG Stop screen shows after sign-in. A power cut or a normal shutdown shows nothing."""
+import sys
+sys.path.insert(0, "/usr/lib/lmg")
+import stop_lib as S
+try: ver = open("/etc/lmg-version").read().strip()
+except Exception: ver = ""
+try: S.check_previous(version=ver)
+except Exception: pass

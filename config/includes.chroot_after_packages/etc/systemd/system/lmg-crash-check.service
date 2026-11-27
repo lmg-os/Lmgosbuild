@@ -1,0 +1,9 @@
+[Unit]
+Description=LMG OS: look for the reason of a failed previous start
+ConditionKernelCommandLine=!boot=live
+After=local-fs.target systemd-journald.service
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/lmg/bin/lmg-crash-check
+[Install]
+WantedBy=multi-user.target

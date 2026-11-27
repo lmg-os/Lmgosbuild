@@ -560,7 +560,7 @@ class Installer:
             nonlocal txt
             if re.search(r"^%s=" % k, txt, re.M): txt = re.sub(r"^%s=.*$" % k, "%s=%s" % (k, v), txt, flags=re.M)
             else: txt += "\n%s=%s\n" % (k, v)
-        setv("GRUB_DISTRIBUTOR", '"LMG OS"'); setv("GRUB_CMDLINE_LINUX_DEFAULT", '"quiet splash apparmor=1 security=apparmor"')
+        setv("GRUB_DISTRIBUTOR", '"LMG OS"'); setv("GRUB_CMDLINE_LINUX_DEFAULT", '"quiet splash vt.color=0x1f panic=20 apparmor=1 security=apparmor"')
         setv("GRUB_TIMEOUT", "5" if self.other_os else "3")
         setv("GRUB_DISABLE_OS_PROBER", "false")                      # Windows and other Linux systems get their own lines in the boot menu
         open(g, "w").write(txt)
