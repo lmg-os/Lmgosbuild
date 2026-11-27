@@ -87,7 +87,9 @@ def mount_target(dev):
         if sh(["mount", spec, mp]).returncode == 0: mounted.append(mp)
     for b in ("dev", "proc", "sys", "run"):
         os.makedirs(TARGET + "/" + b, exist_ok=True)
-        if sh(["mount", "--rbind", "/" + b, TARGET + "/" + b]).returncode == 0: mounted.append(TARGET + "/" + b)
+        if sh(["mount", "--rbind", "/" + b, TARGET + "/" + b]).returncode == 0:
+            sh(["mount", "--make-rslave", TARGET + "/" + b])      # private copy: unmounting it later must NOT unmount the live /dev/pts, /proc... (that broke every terminal)
+            mounted.append(TARGET + "/" + b)
     return mounted
 
 
