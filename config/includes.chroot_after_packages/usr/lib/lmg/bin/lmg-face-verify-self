@@ -1,0 +1,16 @@
+#!/usr/bin/python3
+"""Root helper for the lock screen (see lmg-face-pam). Checks only the face of the user who called it through sudo (SUDO_USER), only when Face Lock is
+switched on for the lock screen, and only answers with its exit code: 0 = this is that user's face."""
+import os, sys
+sys.path.insert(0, "/usr/lib/lmg")
+import face_lock as F
+
+def main():
+    user = os.environ.get("SUDO_USER", "")
+    if os.geteuid() != 0 or not user or user == "root": return 1
+    if not F.load_cfg().get("lock") or not F.load_faces(user): return 1
+    if not F.models_ready() or not F.cameras(): return 1
+    try: return 0 if F.verify(user) else 1
+    except Exception: return 1
+
+if __name__ == "__main__": sys.exit(main())

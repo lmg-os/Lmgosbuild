@@ -1,0 +1,2 @@
+# Face Lock on the lock screen: any user may ask for the check of their OWN face (the helper reads SUDO_USER and only answers yes or no)
+ALL ALL=(root) NOPASSWD: /usr/lib/lmg/bin/lmg-face-verify-self

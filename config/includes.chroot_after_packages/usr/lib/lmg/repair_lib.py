@@ -128,6 +128,7 @@ def _dirs_below(root, depth=3, limit=4000):
         for x in names:
             p = os.path.join(d, x)
             if x.lower() in SCAN_SKIP or not os.path.isdir(p) or os.path.islink(p): continue
+            if len(out) >= limit: break
             out.append(p); stack.append((p, n + 1))
     return out
 
@@ -158,8 +159,7 @@ def scan_backups(dev, base="/run/lmg/scan"):
         fs = "ntfs3" if p[1] == "ntfs" else p[1]
         if sh(["mount", "-t", fs, "-o", "ro", "/dev/" + p[0], mp]).returncode == 0: mounts.append(mp); collect(mp, "/dev/" + p[0])
     for d in ("/media", "/run/media", "/mnt"):                       # drives that are already open (USB sticks)
-        if os.path.isdir(d):
-            for root in [d] + [os.path.join(dp, x) for dp, dn, fn in os.walk(d) for x in dn][:200]: collect(root, "")
+        if os.path.isdir(d): collect(d, "")                          # collect() already looks 3 folders deep (a full os.walk of a big drive took minutes)
     found.sort(key=lambda r: -r["date"])
     return found, mounts
 
