@@ -86,6 +86,11 @@ def run_repair(dev, progress, verify=True, rebuild_boot=True, allow_older=False)
             prog(93, "bootloader", ""); ok, msg = reinstall_bootloader(T, dev)
             if not ok: G.log("repair: bootloader: " + msg)
         R.reset_boot_counter(T)
+        if old_v != new_v:   # the repair brought a different version: treat it like an upgrade (welcome screen once, history, per-user settings brought up to date at sign-in)
+            try:
+                G.write_marker(T, old_v, new_v); U.queue_welcome(T)
+                G.write_json(T + "/var/lib/lmg/update-result.json", {"kind": "upgrade", "ok": True, "message": "", "from": old_v, "to": new_v, "ts": int(time.time())})
+            except Exception as e: G.log("repair: upgrade markers: %r" % (e,))
         try:
             os.makedirs(T + "/var/lib/lmg", exist_ok=True)
             json.dump({"ts": int(time.time()), "from": old_v, "image": new_v, "files": st}, open(T + "/var/lib/lmg/repair-history.json", "w"))

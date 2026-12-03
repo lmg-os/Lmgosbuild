@@ -449,10 +449,8 @@ class Win(Gtk.Window):
 
 
 def lighten():
-    """The installer copies ~2 GB while the compositor (picom: shadows, blur, animations) redraws every window - on a weak graphics chip that makes the
-    installer slow and laggy. For the installer's lifetime there are no compositor effects and no GTK animations (the installed system is not touched)."""
-    try: subprocess.run(["pkill", "-x", "picom"], timeout=5)
-    except Exception: pass
+    """The installer copies ~2 GB: no GTK animations while it runs. The compositor (picom) is NOT stopped: the desktop icons/folders, the sidebar and the
+    right-click menu need it and would fall back to plain XFCE (that was a bug)."""
     try: Gtk.Settings.get_default().set_property("gtk-enable-animations", False)
     except Exception: pass
 

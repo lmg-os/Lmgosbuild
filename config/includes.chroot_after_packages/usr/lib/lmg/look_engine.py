@@ -1,7 +1,7 @@
 """LMG Customize engine: one "look" dict -> every file / setting that makes up the desktop's appearance.
 Pure Python (no GTK), so it can be tested anywhere. The GUI (lmg_customize.py) only edits the dict and calls apply().
 The product name is NOT part of the look: GRUB entry, boot screen text and About always say "LMG OS" (PROTECTED_NAME)."""
-import colorsys, json, os, re, shutil, subprocess
+import time, colorsys, json, os, re, shutil, subprocess
 
 PROTECTED_NAME = "LMG OS"
 HOME = os.path.expanduser("~")
@@ -134,9 +134,9 @@ def control_radius(p):
     return max(0, min(12, p["radius"]))
 
 def _shape_css(p):
-    c = control_radius(p)
-    return (".xfce4-panel button, #XfcePanelWindow button { border-radius: %dpx; }\n" % c
-            + "#whiskermenu-button, .xfce4-panel #whiskermenu-button { border-radius: %dpx; }\n" % (c + 2 if c else 0)
+    c = control_radius(p); pc = min(c, 8)   # inside the panel every button (start, launchers, tray, open windows) has the same modest radius: never pills
+    return (".xfce4-panel button, #XfcePanelWindow button { border-radius: %dpx; }\n" % pc
+            + "#whiskermenu-button, .xfce4-panel #whiskermenu-button { border-radius: %dpx; }\n" % pc
             + "#whiskermenu-window entry, #whiskermenu-window button, #whiskermenu-window treeview.view:selected, #whiskermenu-window row { border-radius: %dpx; }\n" % c
             + "levelbar block { border-radius: %dpx; }\n" % (99 if c else 0))
 
@@ -159,7 +159,7 @@ def _panel_css(p):
     if p["panel_style"] == "bar": return ""
     rad = panel_radius(p)
     return ("#XfcePanelWindow { border-radius: %dpx; border: 1px solid alpha(%s, 0.55); }\n"
-            ".xfce4-panel { border-radius: %dpx; }\n" % (rad, a, rad))
+            "" % (rad, a))
 
 def picom_conf(look):
     l = look; r = l["radius"]
@@ -334,7 +334,10 @@ def apply(look, run=_run, restart=True):
     if look["accent"] != "blue" or accent_delta(look) != 0: build_xfwm_theme(look)
     if icon_theme_name(look) == "LMG-Custom": build_icon_theme(look); run(["gtk-update-icon-cache", "-f", "-t", HOME + "/.local/share/icons/LMG-Custom"])
     apply_app_icons(look)
-    _xfconf(xfconf_plan(look), run)
+    plan = xfconf_plan(look)
+    # running programs keep the old pictures when the icon theme is rebuilt under the same name: switch away and back so every GTK program reloads
+    run(["xfconf-query", "-c", "xsettings", "-p", "/Net/IconThemeName", "-n", "-t", "string", "-s", "hicolor"]); time.sleep(0.4)
+    _xfconf(plan, run)
     if restart:
         run(["xfce4-panel", "-r"]); run(["sh", "-c", "lmg-session-apply >/dev/null 2>&1 &"])
         run(["sh", "-c", "pkill -f 'lmg-tile daemon'; " + ("setsid lmg-tile daemon >/dev/null 2>&1 &" if look["tiling"] else "true")])

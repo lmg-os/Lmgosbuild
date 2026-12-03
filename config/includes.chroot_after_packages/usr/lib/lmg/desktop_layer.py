@@ -746,8 +746,10 @@ def main():
             _s = load_settings(); init_i18n(_s); load_css(); host = _sb.Sidebar()
     except Exception as e:
         print("lmg: sidebar not hosted here:", e, file=sys.stderr)
-    def watch():  # compositor went away later: a transparent window would turn black and hide the wallpaper - step aside, the launcher brings xfdesktop's icons back
-        if not scr.is_composited():
+    lost = [0]
+    def watch():  # compositor went away for good (not just restarted by Customize/session-apply, which takes a few seconds): a transparent window would turn black - step aside, the launcher brings xfdesktop's icons back
+        lost[0] = 0 if scr.is_composited() else lost[0] + 1
+        if lost[0] >= 8:
             print("compositor lost - leaving the icons to xfdesktop", file=sys.stderr); L.hide()
             if host is not None:   # the sidebar lived in this process: start it on its own again
                 import subprocess; subprocess.Popen(["lmg-sidebar"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

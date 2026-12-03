@@ -107,11 +107,13 @@ dialog, messagedialog { background-color: @lmg_surface2; }
 
 /* ---------- XFCE panel (single bottom taskbar, LMG 1.2): neon frame, round quiet buttons, underline marks open windows ---------- */
 .xfce4-panel, #XfcePanelWindow, #XfcePanelWindow * { color: @lmg_text; }
-#XfcePanelWindow, .xfce4-panel.background {
+#XfcePanelWindow {
   background-image: linear-gradient(to bottom, #0d1630, #060914 60%, #04060e);
   border: 2px solid @lmg_neon;
   box-shadow: inset 0 0 12px alpha(@lmg_neon, 0.5), inset 0 1px 0 alpha(#ffffff, 0.08);
 }
+/* plugins that run in their own window (start menu, sound, battery, keyboard) must not paint a window background of their own */
+window.xfce4-panel:not(#XfcePanelWindow) { background-color: transparent; background-image: none; border: none; box-shadow: none; }
 /* all panel buttons: flat, round, calm */
 .xfce4-panel button, #XfcePanelWindow button {
   background-image: none; background-color: transparent;
@@ -126,14 +128,14 @@ dialog, messagedialog { background-color: @lmg_surface2; }
 .xfce4-panel button:active, #XfcePanelWindow button:active { background-color: alpha(@lmg_neon, 0.28); }
 /* Start button: a glowing pill */
 #whiskermenu-button, .xfce4-panel #whiskermenu-button {
-  border: 1px solid alpha(@lmg_neon, 0.9); border-radius: 12px; margin: 4px 6px 4px 4px; padding: 0 8px;
+  border: 1px solid alpha(@lmg_neon, 0.9); border-radius: 10px; margin: 4px 6px 4px 4px; padding: 0 8px;
   background-image: linear-gradient(to bottom, alpha(@lmg_neon, 0.30), alpha(@lmg_neon, 0.08));
   box-shadow: 0 0 12px alpha(@lmg_neon, 0.35);
 }
 #whiskermenu-button:hover { background-image: linear-gradient(to bottom, alpha(@lmg_neon, 0.45), alpha(@lmg_neon, 0.15)); box-shadow: 0 0 16px alpha(@lmg_neon, 0.55); }
 /* open windows (the only non-flat panel buttons): soft tile with a neon bar under it; the active one glows */
 #XfcePanelWindow button:not(.flat), .xfce4-panel button:not(.flat) {
-  border: 1px solid alpha(#ffffff, 0.06); background-color: alpha(#ffffff, 0.05); margin: 4px 2px; padding: 0 9px;
+  border: 1px solid transparent; border-radius: 10px; background-image: none; background-color: transparent; margin: 4px 2px; padding: 0 9px;
   box-shadow: inset 0 -3px 0 alpha(@lmg_neon, 0.55);
 }
 #XfcePanelWindow button:not(.flat):hover { background-color: alpha(#ffffff, 0.12); border-color: alpha(@lmg_cyan, 0.5); box-shadow: inset 0 -3px 0 @lmg_cyan, 0 0 10px alpha(@lmg_neon, 0.3); }
