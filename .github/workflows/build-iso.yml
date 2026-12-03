@@ -6,16 +6,38 @@ on:
   workflow_dispatch:
     inputs:
       variants: {description: 'JSON list of variants to build', default: '["full","net"]'}
+      delta_old: {description: 'Only make an update file: tag of the OLD release (e.g. build-26). Leave empty for a normal build.', default: ''}
+      delta_new: {description: 'Only make an update file: tag of the NEW release (e.g. build-32)', default: ''}
 
 concurrency:
-  group: build-iso
+  group: build-iso${{ inputs.delta_old != '' && '-delta' || '' }}
   cancel-in-progress: true
 
 permissions:
   contents: write
 
 jobs:
+  delta:
+    if: inputs.delta_old != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Make the update file (old ISO -> new ISO) and attach it to the new release
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          sudo apt-get install -y -qq xdelta3 >/dev/null
+          mkdir d && cd d
+          gh release download "${{ inputs.delta_old }}" --repo "${{ github.repository }}" -p LMG-OS-amd64.iso -O old.iso
+          gh release download "${{ inputs.delta_new }}" --repo "${{ github.repository }}" -p LMG-OS-amd64.iso -O new.iso
+          out="LMG-OS-update-from-${{ inputs.delta_old }}-to-${{ inputs.delta_new }}.xdelta"
+          xdelta3 -e -9 -S none -B 2147483648 -I 0 -s old.iso new.iso "$out"
+          xdelta3 -d -s old.iso "$out" check.iso && cmp check.iso new.iso && echo "update file verified"
+          sha256sum "$out" new.iso | tee "$out.sha256"
+          gh release upload "${{ inputs.delta_new }}" "$out" "$out.sha256" --repo "${{ github.repository }}" --clobber
+          ls -la "$out"
+
   validate:
+    if: inputs.delta_old == ''
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -33,6 +55,7 @@ jobs:
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" build-logs:build-logs-validate || true
 
   build:
+    if: inputs.delta_old == ''
     needs: validate
     runs-on: ubuntu-24.04
     timeout-minutes: 120
