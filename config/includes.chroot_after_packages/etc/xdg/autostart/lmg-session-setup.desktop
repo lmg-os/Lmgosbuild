@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=LMG Session Setup
+Exec=lmg-session-setup
+OnlyShowIn=XFCE;
+X-GNOME-Autostart-enabled=true
