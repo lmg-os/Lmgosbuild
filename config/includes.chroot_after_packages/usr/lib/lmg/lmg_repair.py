@@ -213,7 +213,7 @@ def gui(light=False, run=True):
             self.ring.busy = False; self.ring.pct = 100 if ok else self.ring.pct; self.ring.queue_draw()
             if ok:
                 for k in STEPS: self.steps[k].set_text("✔  " + L(*LABEL[k]))
-                self.bar.set_fraction(1.0); self.j_result.set_markup("<span size='large' foreground='#3ddc97'>%s</span>" % GLib.markup_escape_text(L("Done.", "انجام شد.")))
+                self.bar.set_fraction(1.0); self.j_result.set_markup("<span size='large' foreground='#3ddc97'>%s</span>" % GLib.markup_escape_text(L("Done.", "انجام شد.") + ((" " + str(msg)) if msg else "")))
             else: self.j_result.set_markup("<span foreground='#ff6b6b'>%s</span>" % GLib.markup_escape_text(L("It did not work: ", "انجام نشد: ") + str(msg)))
             b1 = Gtk.Button(label=L("Back", "بازگشت")); b1.connect("clicked", lambda *_: self.stack.set_visible_child_name("menu")); self.j_buttons.pack_start(b1, False, False, 0)
             if ok:

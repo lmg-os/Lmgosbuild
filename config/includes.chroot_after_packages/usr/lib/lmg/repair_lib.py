@@ -1,7 +1,7 @@
 """LMG Repair engine: put healthy system files (from the live image / recovery image) over an installed LMG OS whose files are damaged.
 Accounts, /home, passwords, network, settings and the user's own programs are never touched (same rules as LMG Upgrade).
 progress(pct, key, text) - key is one of: open check files packages bootfiles bootloader done."""
-import json, os, re, subprocess, sys, time
+import json, os, re, shutil, subprocess, sys, time
 sys.path.insert(0, "/usr/lib/lmg")
 import lmgupgrade as G
 import recovery_lib as R
@@ -78,6 +78,8 @@ def run_repair(dev, progress, verify=True, rebuild_boot=True, allow_older=False)
         prog(10, "files", "")
         st = repair_files(src, T, lambda p, t: prog(10 + int(p * 0.65), "files", t), verify)
         prog(76, "packages", ""); G.finish_packages(T)
+        pkgs, pkmsg = repair_packages(T, lambda t: prog(78, "packages", t))
+        if pkgs: G.finish_packages(T)
         if rebuild_boot:
             prog(82, "bootfiles", "")
             rep = []
@@ -96,11 +98,54 @@ def run_repair(dev, progress, verify=True, rebuild_boot=True, allow_older=False)
             json.dump({"ts": int(time.time()), "from": old_v, "image": new_v, "files": st}, open(T + "/var/lib/lmg/repair-history.json", "w"))
         except OSError: pass
         prog(100, "done", "")
-        return True, ""
+        return True, pkmsg
     except Exception as e:
         G.log("repair failed: %r" % (e,)); return False, str(e)
     finally:
         U.umount_target(mounted); G.umount_all(srcm)
+
+def parse_verify(out):
+    """Files that `dpkg --verify` reports as damaged: deleted, or changed program/library files. A changed configuration file (flag c) is the user's own edit, so it counts only when it is gone."""
+    bad = []
+    for l in out.splitlines():
+        parts = l.split()
+        if not parts or not parts[-1].startswith("/"): continue
+        flags = l[:l.rfind(parts[-1])]
+        if " c " in " " + flags.strip() + " " and parts[0] != "missing": continue
+        bad.append(parts[-1])
+    return bad
+
+def owning_packages(T, files, run=None):
+    run = run or (lambda c: sh(["chroot", T] + c).stdout)
+    pk = set()
+    for i in range(0, len(files), 150):
+        for l in run(["dpkg-query", "-S"] + files[i:i + 150]).splitlines():
+            if ": /" in l:
+                for n in l.split(": /")[0].split(","): pk.add(n.strip().split(":")[0])
+    return sorted(pk)
+
+def repair_packages(T, progress=None):
+    """Damaged files that the healthy image does not contain (programs the user installed, drivers, extra packages): found with the package database and put back by re-installing those packages. Needs the internet. Returns (damaged package names, still_broken_message or "")."""
+    r = subprocess.run(["chroot", T, "dpkg", "--verify"], capture_output=True, text=True, timeout=1800)
+    files = parse_verify(r.stdout)
+    pk = owning_packages(T, files) if files else []
+    G.log("repair: %d damaged package files, packages: %s" % (len(files), " ".join(pk)))
+    if not pk: return [], ""
+    if progress: progress("Re-installing %d damaged packages" % len(pk))
+    rs = os.path.join(T, "etc/resolv.conf")
+    if not os.path.exists(rs) or os.path.islink(rs) and not os.path.exists(os.path.realpath(rs)):
+        try:
+            if os.path.islink(rs): os.remove(rs)
+            shutil.copy("/etc/resolv.conf", rs)
+        except Exception as e: G.log("repair: resolv.conf: %r" % (e,))
+    env = dict(os.environ, DEBIAN_FRONTEND="noninteractive", LC_ALL="C")
+    subprocess.run(["chroot", T, "apt-get", "update"], capture_output=True, text=True, timeout=600, env=env)
+    r = subprocess.run(["chroot", T, "apt-get", "install", "--reinstall", "-y", "--no-install-recommends", "-o", "Dpkg::Options::=--force-confmiss", "-o", "Dpkg::Options::=--force-confnew"] + pk,
+                       capture_output=True, text=True, timeout=3600, env=env)
+    G.log("repair: reinstall rc=%d %s" % (r.returncode, (r.stderr or r.stdout)[-400:]))
+    if r.returncode != 0:
+        return pk, "Some programs could not be re-installed (is the internet connected?): " + ", ".join(pk[:12])
+    return pk, ""
 
 def bootloader_only(dev, progress=None):
     import setup_upgrade as U

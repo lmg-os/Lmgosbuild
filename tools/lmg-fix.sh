@@ -61,6 +61,60 @@ sys.exit(0 if ok else 2)
 PY
 RC=${PIPESTATUS[0]}
 
+hr "3b. Damaged files of packages the USB image does not contain (programs you installed, drivers...): checked with the package database, re-installed (needs internet)"
+python3 - "$DEV" <<'PY' 2>&1 | tee -a "$LOG"
+import sys, os, re, subprocess, shutil
+sys.path.insert(0, "/usr/lib/lmg")
+import setup_upgrade as U
+try: import repair_lib as R
+except Exception as e: print("repair_lib:", e); sys.exit(1)
+if not hasattr(R, "repair_packages"):      # the USB is older than this script: same logic here
+    def parse_verify(out):
+        bad = []
+        for l in out.splitlines():
+            parts = l.split()
+            if not parts or not parts[-1].startswith("/"): continue
+            flags = l[:l.rfind(parts[-1])]
+            if " c " in " " + flags.strip() + " " and parts[0] != "missing": continue
+            bad.append(parts[-1])
+        return bad
+    def owning(T, files):
+        pk = set()
+        for i in range(0, len(files), 150):
+            out = subprocess.run(["chroot", T, "dpkg-query", "-S"] + files[i:i+150], capture_output=True, text=True).stdout
+            for l in out.splitlines():
+                if ": /" in l:
+                    for n in l.split(": /")[0].split(","): pk.add(n.strip().split(":")[0])
+        return sorted(pk)
+    def repair_packages(T, progress=None):
+        r = subprocess.run(["chroot", T, "dpkg", "--verify"], capture_output=True, text=True, timeout=1800)
+        files = parse_verify(r.stdout); pk = owning(T, files) if files else []
+        print("  damaged package files: %d" % len(files)); print("  files:", " ".join(files[:40]))
+        print("  packages:", " ".join(pk))
+        if not pk: return [], ""
+        rs = T + "/etc/resolv.conf"
+        if not os.path.exists(rs):
+            try:
+                if os.path.islink(rs): os.remove(rs)
+                shutil.copy("/etc/resolv.conf", rs)
+            except Exception: pass
+        env = dict(os.environ, DEBIAN_FRONTEND="noninteractive", LC_ALL="C")
+        subprocess.run(["chroot", T, "apt-get", "update"], capture_output=True, text=True, timeout=600, env=env)
+        r = subprocess.run(["chroot", T, "apt-get", "install", "--reinstall", "-y", "--no-install-recommends", "-o", "Dpkg::Options::=--force-confmiss", "-o", "Dpkg::Options::=--force-confnew"] + pk, capture_output=True, text=True, timeout=3600, env=env)
+        print("  apt rc=%d %s" % (r.returncode, (r.stderr or r.stdout)[-600:]))
+        return pk, ("" if r.returncode == 0 else "reinstall failed")
+else: repair_packages = R.repair_packages
+mounted = U.mount_target(sys.argv[1]); T = U.TARGET
+try:
+    for round_ in (1, 2):
+        pk, msg = repair_packages(T)
+        print("  round %d: %d packages %s %s" % (round_, len(pk), "re-installed" if pk and not msg else "", msg))
+        if not pk or msg: break
+    try: import lmgupgrade as G; G.finish_packages(T)
+    except Exception as e: print("  finish:", e)
+finally: U.umount_target(mounted)
+PY
+
 hr "4. Per-user fixes + version label $VER"
 python3 - "$DEV" "$VER" <<'PY' 2>&1 | tee -a "$LOG"
 import sys, os, shutil, re, time, json, subprocess
