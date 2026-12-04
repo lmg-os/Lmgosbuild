@@ -154,17 +154,11 @@ def panel_radius(p):
     if p["panel_style"] == "bar": return 0
     return min(28, p["radius"] + (4 if p["panel_style"] == "island" else 8))
 
-def _wrapper_css(p):
-    # sound / battery / keyboard / clock run in their own windows: they must paint exactly what the panel paints behind them, or the desktop shows through as holes
-    if p["panel_opacity"] >= 100 and p["panel_style"] == "bar": return ""
-    r, g, b = hex_rgb(p["panel_color"])
-    return "window.xfce4-panel:not(#XfcePanelWindow) { background-image: none; background-color: rgba(%d, %d, %d, %.2f); }\n" % (r, g, b, p["panel_opacity"] / 100)
-
 def _panel_css(p):
     a = accent_pair(p)[0]
-    if p["panel_style"] == "bar": return _wrapper_css(p)
+    if p["panel_style"] == "bar": return ""
     rad = panel_radius(p)
-    return _wrapper_css(p) + ("#XfcePanelWindow { border-radius: %dpx; border: 1px solid alpha(%s, 0.55); }\n"
+    return ("#XfcePanelWindow { border-radius: %dpx; border: 1px solid alpha(%s, 0.55); }\n"
             "" % (rad, a))
 
 def picom_conf(look):
