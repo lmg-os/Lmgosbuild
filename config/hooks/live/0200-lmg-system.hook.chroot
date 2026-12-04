@@ -246,3 +246,8 @@ APTC
 mkdir -p /usr/share/lmg
 dpkg-query -W -f='${Package}\n' | sort -u > /usr/share/lmg/base-packages.txt
 chmod 644 /usr/share/lmg/base-packages.txt
+
+# panel plugins run INSIDE the panel (not as separate windows): one background, rounded ends, no see-through or square boxes
+for f in pulseaudio power-manager-plugin xkb whiskermenu systray; do
+  [ -f /usr/share/xfce4/panel/plugins/$f.desktop ] && sed -i 's/^X-XFCE-Internal=.*/X-XFCE-Internal=TRUE/I' /usr/share/xfce4/panel/plugins/$f.desktop
+done
