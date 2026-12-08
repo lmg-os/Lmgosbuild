@@ -111,7 +111,32 @@ GLYPH = {
     "A": [[(0, 1), (0.08, 0.35), (0.22, 0), (0.38, 0), (0.52, 0.35), (0.6, 1)], [(0.14, 0.62), (0.46, 0.62)]],
     "E": [[(0.58, 0), (0, 0), (0, 1), (0.58, 1)], [(0, 0.5), (0.45, 0.5)]],
     "C": [[(0.58, 0.15), (0.45, 0), (0.15, 0), (0, 0.18), (0, 0.82), (0.15, 1), (0.45, 1), (0.58, 0.85)]],
-    "N": [[(0, 1), (0, 0), (0.6, 1), (0.6, 0)]], "T": [[(0, 0), (0.6, 0)], [(0.3, 0), (0.3, 1)]],
+    "U": [[(0, 0), (0, 0.82), (0.14, 1), (0.46, 1), (0.6, 0.82), (0.6, 0)]],
+    "B": [[(0, 1), (0, 0), (0.45, 0), (0.58, 0.1), (0.58, 0.4), (0.45, 0.5), (0, 0.5)], [(0.45, 0.5), (0.6, 0.6), (0.6, 0.9), (0.46, 1), (0, 1)]],
+    "O": [[(0.15, 0), (0.45, 0), (0.6, 0.15), (0.6, 0.85), (0.45, 1), (0.15, 1), (0, 0.85), (0, 0.15), (0.15, 0)]],
+    "S": [[(0.6, 0.12), (0.46, 0), (0.14, 0), (0, 0.14), (0, 0.38), (0.14, 0.5), (0.46, 0.5), (0.6, 0.62), (0.6, 0.86), (0.46, 1), (0.14, 1), (0, 0.88)]],
+    "P": [[(0, 1), (0, 0), (0.45, 0), (0.6, 0.12), (0.6, 0.4), (0.45, 0.52), (0, 0.52)]],
+    "F": [[(0.6, 0), (0, 0), (0, 1)], [(0, 0.5), (0.45, 0.5)]],
+    "N": [[(0, 1), (0, 0), (0.6, 1), (0.6, 0)]],
+    "I": [[(0.1, 0), (0.5, 0)], [(0.3, 0), (0.3, 1)], [(0.1, 1), (0.5, 1)]],
+    "D": [[(0, 0), (0, 1), (0.4, 1), (0.6, 0.8), (0.6, 0.2), (0.4, 0), (0, 0)]],
+    "K": [[(0, 0), (0, 1)], [(0.6, 0), (0, 0.55), (0.6, 1)]],
+    "V": [[(0, 0), (0.3, 1), (0.6, 0)]], "W": [[(0, 0), (0.12, 1), (0.3, 0.5), (0.48, 1), (0.6, 0)]],
+    "X": [[(0, 0), (0.6, 1)], [(0.6, 0), (0, 1)]], "Y": [[(0, 0), (0.3, 0.5), (0.6, 0)], [(0.3, 0.5), (0.3, 1)]],
+    "H": [[(0, 0), (0, 1)], [(0.6, 0), (0.6, 1)], [(0, 0.5), (0.6, 0.5)]], "Z": [[(0, 0), (0.6, 0), (0, 1), (0.6, 1)]],
+    "J": [[(0.6, 0), (0.6, 0.85), (0.45, 1), (0.15, 1), (0, 0.85)]],
+    "0": [[(0.15, 0), (0.45, 0), (0.6, 0.15), (0.6, 0.85), (0.45, 1), (0.15, 1), (0, 0.85), (0, 0.15), (0.15, 0)], [(0.5, 0.1), (0.1, 0.9)]],
+    "1": [[(0.1, 0.2), (0.3, 0), (0.3, 1)]], "2": [[(0, 0.15), (0.15, 0), (0.45, 0), (0.6, 0.15), (0.6, 0.4), (0, 1), (0.6, 1)]],
+    "3": [[(0, 0.05), (0.5, 0), (0.6, 0.15), (0.6, 0.4), (0.4, 0.5), (0.6, 0.6), (0.6, 0.85), (0.5, 1), (0, 0.95)], [(0.2, 0.5), (0.4, 0.5)]],
+    "4": [[(0.45, 1), (0.45, 0), (0, 0.65), (0.6, 0.65)]],
+    "5": [[(0.58, 0), (0.05, 0), (0, 0.45), (0.45, 0.4), (0.6, 0.55), (0.6, 0.85), (0.45, 1), (0, 0.95)]],
+    "6": [[(0.55, 0), (0.15, 0), (0, 0.2), (0, 0.85), (0.15, 1), (0.45, 1), (0.6, 0.85), (0.6, 0.6), (0.45, 0.5), (0, 0.55)]],
+    "7": [[(0, 0), (0.6, 0), (0.25, 1)]],
+    "8": [[(0.15, 0), (0.45, 0), (0.55, 0.12), (0.55, 0.38), (0.45, 0.5), (0.15, 0.5), (0.05, 0.38), (0.05, 0.12), (0.15, 0)], [(0.15, 0.5), (0.05, 0.62), (0, 0.88), (0.15, 1), (0.45, 1), (0.6, 0.88), (0.55, 0.62), (0.45, 0.5)]],
+    "9": [[(0.6, 0.45), (0.45, 0.5), (0.15, 0.5), (0, 0.4), (0, 0.15), (0.15, 0), (0.45, 0), (0.6, 0.15), (0.6, 0.8), (0.45, 1), (0.05, 1)]],
+    ">": [[(0, 0.15), (0.5, 0.5), (0, 0.85)]], "+": [[(0.3, 0.25), (0.3, 0.75)], [(0.05, 0.5), (0.55, 0.5)]],
+    "%": [[(0.6, 0), (0, 1)], [(0, 0), (0.15, 0), (0.15, 0.2), (0, 0.2), (0, 0)], [(0.45, 0.8), (0.6, 0.8), (0.6, 1), (0.45, 1), (0.45, 0.8)]],
+    ".": [[(0.3, 0.95), (0.3, 1)]], ":": [[(0.3, 0.2), (0.3, 0.26)], [(0.3, 0.74), (0.3, 0.8)]], "-": [[(0.1, 0.5), (0.5, 0.5)]], "_": [[(0, 1), (0.6, 1)]], "T": [[(0, 0), (0.6, 0)], [(0.3, 0), (0.3, 1)]],
     "R": [[(0, 1), (0, 0), (0.45, 0), (0.6, 0.12), (0.6, 0.38), (0.45, 0.52), (0, 0.52)], [(0.3, 0.52), (0.6, 1)]],
 }
 NOISE = "ANTEGMCLR"
@@ -240,4 +265,123 @@ def draw(cr, w, h, t, background=False, fade_out=None):
         draw_word(cr, "GAME CENTER", tx, cy + big * 0.52, sm, sm * 0.30, sm * 0.12, (0.78, 0.92, 1.0), MAG, reveal=1.0, t=t, scramble=seg(t, 2.4, 3.15), glow=1.0)
     if fade_out is not None and t > fade_out:
         a = 1 - seg(t, fade_out, DURATION); cr.pop_group_to_source(); cr.paint_with_alpha(a)
+    cr.restore()
+
+
+# ---------------- game launch ("turbo start") ----------------
+LAUNCH_DURATION = 4.6
+SLAMS = (("TURBO", 0.45), ("BOOST", 0.95), ("MAX FPS", 1.45), ("UNLOCKED", 1.95))
+TERM = ("> CPU CORES ........ UNLOCKED", "> GPU CLOCK ......... +25%", "> RAM CLEANED ...... 1024 MB", "> FPS LIMIT ........ OFF", "> PROFILE .......... LOADED")
+BANDS = "TURBO MODE   LMG GAME CENTER   BOOST   MAX PERFORMANCE   "
+
+def _clean(txt): return "".join(c for c in txt.upper() if c in GLYPH or c == " ")[:14]
+
+def _slam(cr, txt, cx, cy, sm, q, t, col2=CYAN, hold=1.0):
+    """Big word that slams in from large, with an RGB-ish glitch split on impact."""
+    if q <= 0: return
+    k = 1 + 1.6 * (1 - ease_out(clamp(q * 7))); a = clamp(q * 9) * hold
+    wd = word_width(txt, sm, sm * 0.22)
+    for dx, col, am in ((-7, VIO, 0.55), (7, WHITE, 0.45), (0, None, 1.0)):
+        if col is not None and q > 0.45: continue
+        cr.save(); cr.translate(cx + dx * (1 - clamp(q * 2.2)), cy); cr.scale(k, k); cr.push_group()
+        c1, c2 = ((1, 1, 1), col2) if col is None else (col, col)
+        draw_word(cr, txt, -wd / 2, -sm / 2, sm, sm * 0.22, sm * 0.115, c1, c2, 1.0, t, 1.0, 1.4)
+        cr.pop_group_to_source(); cr.paint_with_alpha(a * am); cr.restore()
+
+def _fit(txt, h, wmax):
+    sm = h * 0.16
+    while word_width(txt, sm, sm * 0.22) > wmax and sm > 8: sm *= 0.93
+    return sm
+
+BURST = ("TURBO", "BOOST", "CPU UNLOCKED", "GPU +25%", "RAM CLEANED", "MAX FPS", "144 FPS", "NO LIMITS")
+BURST_T0, BURST_DT = 1.35, 0.21
+
+def draw_launch(cr, w, h, t, title="GAME", background=False, fade_out=None):
+    """Turbo start played when a game launches (Red-Magic style): the logo charges and slides left like in the app intro, then words
+    fire off at the right, ending in GAME ON. Past LAUNCH_DURATION it just holds (ring keeps turning) until the game window is there.
+    The backdrop is a translucent dark veil; background=True first paints a sample wallpaper so the preview video shows the see-through."""
+    import cairo
+    cr.save()
+    if background:
+        cr.set_source(_grad(cr, 0, 0, w, h, [(0, (0.10, 0.28, 0.55), 1), (0.5, (0.35, 0.55, 0.80), 1), (1, (0.10, 0.20, 0.40), 1)])); cr.paint()
+        cr.set_source_rgba(1, 1, 1, 0.85); cr.rectangle(w * 0.08, h * 0.12, w * 0.34, h * 0.5); cr.fill()
+        cr.set_source_rgba(0.1, 0.1, 0.12, 0.9); cr.rectangle(w * 0.5, h * 0.3, w * 0.4, h * 0.45); cr.fill()
+    cx0, cy = w / 2, h * 0.5; R = h * 0.2; FX = 0.20
+    D = LAUNCH_DURATION; end_in = D + 100 if fade_out is None else fade_out
+    if fade_out is not None and t > fade_out: cr.push_group()
+    veil = 0.68 * ease_out(seg(t, 0.0, 0.35))
+    cr.push_group()
+    cr.set_source(_grad(cr, 0, 0, 0, h, [(0, (0.0, 0.02, 0.07), 1), (1, (0.0, 0.0, 0.03), 1)])); cr.paint()
+    cr.pop_group_to_source(); cr.paint_with_alpha(veil)
+    # faint marquee bands
+    cr.save(); cr.translate(w / 2, h / 2); cr.rotate(-0.21)
+    for dy, sp, dr in ((-0.32, 260, 1), (0.0, 340, -1), (0.32, 280, 1)):
+        sm = h * 0.15; per = word_width(BANDS, sm, sm * 0.22) + sm; off = (t * sp * dr) % per
+        cr.push_group()
+        for k in (-1, 0, 1, 2):
+            draw_word(cr, BANDS, -per / 2 + k * per + off - per * 0.5, h * dy - sm / 2, sm, sm * 0.22, sm * 0.04, VIO, MAG, 1.0, t, 1.0, 0.0)
+        cr.pop_group_to_source(); cr.paint_with_alpha(0.10 * ease_out(seg(t, 0.0, 0.6))); cr.restore() if False else cr.paint_with_alpha(0.0)
+    cr.restore()
+    # logo: charge in the middle, then slide left
+    chg = ease_in_out(seg(t, 0.0, 1.0)); mv = seg(t, 1.0, 1.7); mvx = ease_back(mv)
+    lx = cx0 + (w * FX - cx0) * mvx; sc = 1 - 0.15 * ease_out(mv)
+    spin = 45 * chg ** 2 + 2.2 * max(0.0, t - 1.0) + 0.9 * t
+    a_in = ease_out(seg(t, 0.0, 0.35)); boost = chg * (1 - seg(t, 1.0, 1.4)) + 0.7 * (1 if 1.35 < t < 3.0 else 0)
+    speed_lines(cr, lx, cy, R * 0.9 * sc, w * 0.7, clamp(boost), t * (1 + 2 * boost), w, h)
+    sh = (math.sin(t * 70) * 5 * chg * (1 - seg(t, 0.85, 1.0))) if t < 1.0 else 0
+    if 0 < mv < 1:
+        for k in range(1, 6):
+            q = clamp(mv - k * 0.05); xx = cx0 + (w * FX - cx0) * ease_back(q)
+            cr.save(); cr.translate(xx, cy); cr.push_group(); draw_logo(cr, R * (1 - 0.15 * ease_out(q)), 1, 1, 1.0, 0, spin); cr.pop_group_to_source(); cr.paint_with_alpha(0.16 * (1 - k / 6)); cr.restore()
+    cr.save(); cr.translate(lx + sh, cy)
+    orbit(cr, R * sc, t, 0.9 * a_in, 1 + 6 * chg * (1 - seg(t, 1.0, 1.8)))
+    fl = math.sin(seg(t, 0.85, 1.1) * math.pi) if 0.85 < t < 1.1 else 0
+    draw_logo(cr, R * sc, 1, a_in, 1.0 + 0.8 * fl, 0.5 + 0.5 * math.sin(t * 6) if t > 1.8 else 0, spin)
+    cr.restore()
+    for k, col in enumerate((CYAN, WHITE)):
+        q = seg(t, 0.95 + k * 0.1, 1.7 + k * 0.1); ring(cr, cx0 if t < 1.0 + 0.0 else cx0, cy, R * (0.8 + 4 * ease_out(q)), (1 - q) if q > 0 else 0, col, 3)
+    # the burst of words, right of the logo
+    tx = w * 0.37; wmax = w * 0.58; n = len(BURST)
+    for i, txt in enumerate(BURST):
+        t0 = BURST_T0 + i * BURST_DT; q = (t - t0) / BURST_DT
+        if q < 0 or q > 1.4: continue
+        sm = _fit(txt, h, wmax); wd = word_width(txt, sm, sm * 0.22); sk = 1 - clamp(q) ; out = clamp((q - 1.0) / 0.4)
+        cr.save(); cr.translate(tx + (wmax * 0.35 * out) + 40 * ease_out(1 - clamp(q * 3)), cy - sm / 2)
+        cr.push_group()
+        jit = (int(t * 60) % 3 - 1) * 4 * (1 - clamp(q * 2))
+        for dx, c1, c2, am in ((-9, VIO, VIO, .5), (9, WHITE, WHITE, .4), (jit, (1, 1, 1), CYAN, 1.0)):
+            if dx not in (jit,) and q > 0.5: continue
+            cr.push_group(); draw_word(cr, txt, dx, 0, sm, sm * 0.22, sm * 0.115, c1, c2, ease_out(clamp(q * 4)), t, clamp(q * 3), 1.4)
+            cr.pop_group_to_source(); cr.paint_with_alpha(am); 
+        cr.pop_group_to_source(); cr.paint_with_alpha(1 - out); cr.restore()
+        if q < 0.35:   # white scan flash over the word's box
+            cr.set_source_rgba(1, 1, 1, 0.25 * (1 - q / 0.35)); cr.rectangle(tx - 10, cy - sm * 0.6, wd + 20, sm * 1.2); cr.fill()
+    # terminal lines under the burst
+    ty = h * 0.74; ts = h * 0.022
+    for i, ln in enumerate(TERM):
+        t0 = 1.5 + i * 0.3; k = int(clamp((t - t0) / 0.28) * len(ln))
+        if k <= 0: continue
+        cr.save(); cr.push_group(); draw_word(cr, ln[:k], tx, ty + i * ts * 1.7, ts, ts * 0.35, ts * 0.12, (0.78, 0.92, 1.0), CYAN, 1.0, t, 1.0, 0.7)
+        cr.pop_group_to_source(); cr.paint_with_alpha(1 - seg(t, 2.9, 3.1) * 0.0 if False else (1 - seg(t, 2.95, 3.15))); cr.restore()
+    # FPS counter and progress bar
+    fps = int(144 * ease_out(seg(t, 0.2, 2.9))); fs = h * 0.07; num = str(fps); wd = word_width(num, fs, fs * 0.2)
+    cr.save(); cr.push_group(); draw_word(cr, num, w * 0.93 - wd - fs * 1.7, h * 0.06, fs, fs * 0.2, fs * 0.09, (1, 1, 1), CYAN, 1.0, t, 1.0, 1.2)
+    draw_word(cr, "FPS", w * 0.93 - fs * 1.5, h * 0.06 + fs * 0.45, fs * 0.5, fs * 0.125, fs * 0.05, (0.78, 0.92, 1.0), CYAN, 1.0, t, 1.0, 0.8)
+    cr.pop_group_to_source(); cr.paint_with_alpha(ease_out(seg(t, 0.2, 0.6))); cr.restore()
+    p = ease_out(seg(t, 0.1, 3.0)); by = h * 0.965
+    cr.set_source_rgba(0.1, 0.3, 0.7, 0.3); cr.rectangle(0, by, w, h * 0.012); cr.fill(); cr.set_source_rgba(*CYAN, 1); cr.rectangle(0, by, w * p, h * 0.012); cr.fill()
+    # finale: GAME ON slams in at the right and stays (the ring keeps turning) until the game is on screen
+    go_t = BURST_T0 + n * BURST_DT
+    if t >= go_t:
+        q = (t - go_t) / 0.8; sm = _fit("GAME ON", h, wmax) * 1.12; wd = word_width("GAME ON", sm, sm * 0.22)
+        fl2 = 0.18 * (1 - seg(t, go_t, go_t + 0.3))
+        cr.set_source_rgba(1, 1, 1, fl2); cr.rectangle(0, 0, w, h); cr.fill()
+        _slam(cr, "GAME ON", tx + wd / 2, cy - h * 0.02, sm, q, t)
+        ttl = _clean(title)
+        if ttl.strip() and t > go_t + 0.3:
+            tsz = h * 0.05; wt = word_width(ttl, tsz, tsz * 0.3)
+            draw_word(cr, ttl, tx, cy + sm * 0.62, tsz, tsz * 0.3, tsz * 0.1, (0.78, 0.92, 1.0), CYAN, ease_out(seg(t, go_t + 0.3, go_t + 0.8)), t, seg(t, go_t + 0.3, go_t + 0.9), 1.0)
+        ring(cr, lx, cy, R * (1 + 5 * ease_out(seg(t, go_t, go_t + 0.9))), 1 - seg(t, go_t, go_t + 0.9), CYAN, 3)
+    if fade_out is not None and t > fade_out:
+        cr.pop_group_to_source(); cr.paint_with_alpha(1 - seg(t, fade_out, fade_out + 0.4))
     cr.restore()

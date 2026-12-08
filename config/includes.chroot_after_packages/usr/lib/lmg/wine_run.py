@@ -110,12 +110,22 @@ def ensure_vkd3d():
         else: open(mark, "w").write("gave up\n")
     except Exception as e: open(LOG, "a").write("vkd3d: %r\n" % (e,))
 
+def restore_compositor():
+    subprocess.run(["/usr/local/bin/lmg-session-apply"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+
 def game_start(plan):
     """While the game runs: no compositor effects, background programs paused, the machine's performance mode on. Returns the function that undoes it."""
     undone = []
     def sh(*a): return subprocess.run(list(a), capture_output=True, text=True).returncode
     if plan["suspend_compositor"] and sh("pgrep", "-x", "picom") == 0:
-        sh("pkill", "-x", "picom"); undone.append(lambda: subprocess.Popen(["picom", "-b"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+        sh("pkill", "-x", "picom")
+        # bring the compositor back with the user's own settings (a bare "picom -b" lost the shadows, animations and round menus)
+        undone.append(restore_compositor)
+        # if this launcher is killed (window closed, logout of the game, crash) the watchdog still brings it back
+        try:
+            subprocess.Popen(["setsid", "sh", "-c", 'while kill -0 %d 2>/dev/null; do sleep 2; done; sleep 1; pgrep -u $(id -u) -x picom >/dev/null || /usr/local/bin/lmg-session-apply' % os.getpid()],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, start_new_session=True)
+        except Exception: pass
     if plan["background"] == "pause":
         stopped = []
         for name in ("tumbler", "tumblerd", "xfce4-notifyd", "evolution-data-server", "trackerd", "tracker-miner-fs-3", "baloo_file"):
@@ -169,6 +179,11 @@ def main():
             open(LOG, "a").write("game plan: %s tier=%s api=%s scale=%s\n" % (plan["name"], plan["tier"], plan["api"], plan["scale"]))
     except Exception as e: open(LOG, "a").write("game plan: %r\n" % (e,)); plan = None
     undo = game_start(plan) if plan and low.endswith(".exe") else None
+    import signal
+    def _bye(*a): raise SystemExit(1)                              # closing the launcher must still undo everything below
+    for sg in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+        try: signal.signal(sg, _bye)
+        except Exception: pass
     try: rc = run(cmd, env)
     finally:
         if undo: undo()
