@@ -1,0 +1,4 @@
+#!/bin/sh
+# last thing before power-off/reboot: a black screen (the console default is blue for the LMG Stop screen)
+for t in /dev/tty0 /dev/console; do printf '\033[?25l\033[30;40m\033[2J\033[H' > $t 2>/dev/null && break; done
+exit 0

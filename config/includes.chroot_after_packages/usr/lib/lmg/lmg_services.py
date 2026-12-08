@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Minesword Services: the system tools of LMG OS in one app (live persistence, USB maker, cleaning, drivers, repair,
+"""Minesword Services: the system tools of LMG OS in one app (USB maker, cleaning, drivers, repair,
 services, firewall, backup). Everything privileged goes through lmg-helper (pkexec)."""
 import json, os, re, subprocess, sys
 sys.path.insert(0, "/usr/lib/lmg")
@@ -247,7 +247,7 @@ class LinksPage(PageBase):
         self.box.pack_start(card(grid), False, False, 0)
 
 
-TOOLS = [("svc_tools", "applications-system-symbolic", LinksPage), ("svc_persist", "media-removable-symbolic", PersistPage),
+TOOLS = [("svc_tools", "applications-system-symbolic", LinksPage),
          ("svc_usb", "drive-removable-media-symbolic", UsbPage), ("svc_clean", "edit-clear-all-symbolic", CleanPage),
          ("svc_drivers", "video-display-symbolic", DriversPage), ("svc_boot", "system-reboot-symbolic", BootPage),
          ("svc_services", "preferences-system-symbolic", ServicesPage), ("svc_firewall", "security-high-symbolic", FirewallPage),

@@ -1,0 +1,2 @@
+# the language chosen in LMG Settings applies to the whole desktop (also for homes made by older versions)
+[ -f "$HOME/.config/lmg/locale.conf" ] && . "$HOME/.config/lmg/locale.conf"

@@ -247,3 +247,8 @@ fonts-droid-fallback
 fonts-unfonts-core
 iproute2
 tlp
+
+# package installer for .deb files + Persian language packs for the system and its apps
+gdebi
+gdebi-core
+locales
