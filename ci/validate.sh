@@ -32,7 +32,6 @@ python3 tests/test_fabidi.py | tee /tmp/fabidi.out; grep -q "^fabidi ok (with ms
 python3 tests/test_services.py || fail=1
 python3 tests/test_games.py || fail=1
 python3 -W ignore tests/test_taskbar.py 2>&1 | tail -3 | grep -q "^OK$" || { echo "TASKBAR TEST FAILED"; fail=1; }
-python3 -W ignore tests/test_services_extra.py 2>&1 | tail -3 | grep -q "^OK$" || { echo "SERVICES EXTRA TEST FAILED"; fail=1; }
 python3 -W ignore tests/test_game_library.py 2>&1 | tail -3 | grep -q "^OK$" || { echo "GAME LIBRARY TEST FAILED"; fail=1; }
 python3 -W ignore tests/test_sidebar_layout.py 2>&1 | tail -3 | grep -q "^OK$" || { echo "SIDEBAR LAYOUT TEST FAILED"; fail=1; }
 python3 tests/test_face.py || fail=1
@@ -89,6 +88,7 @@ xvfb-run -a -s "-screen 0 1280x720x24" python3 tests/smoke_connector_gui.py 2>&1
 grep -q "connector gui ok" /tmp/cng.out || { echo "LMG CONNECTOR WINDOW FAILED"; fail=1; }
 echo "== LMG Driver"
 apt-get install -y -qq python3-psutil python3-cairo wmctrl >/dev/null 2>&1
+python3 -W ignore tests/test_services_extra.py 2>&1 | tail -3 | grep -q "^OK$" || { echo "SERVICES EXTRA TEST FAILED"; fail=1; }
 xvfb-run -a -s "-screen 0 1280x720x24" python3 tests/smoke_taskmgr_gui.py 2>&1 | tail -4 | tee /tmp/tmg.out
 grep -q "taskmgr gui ok" /tmp/tmg.out || { echo "TASK MANAGER WINDOW FAILED"; fail=1; }
 python3 tests/test_taskmgr_data.py | grep -q "taskmgr data ok" || { echo "TASK MANAGER DATA TEST FAILED"; fail=1; }
