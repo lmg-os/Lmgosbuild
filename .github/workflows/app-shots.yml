@@ -34,7 +34,7 @@ jobs:
               sleep 7; import -window root /work/out/'"$n"'.png; kill %2 2>/dev/null; true'
             echo "$n: $(ls -s /work/out/$n.png 2>/dev/null | cut -d' ' -f1) KB"
           }
-          for m in welcome update upgrade ram taskmgr hardware test disk gaming; do shot cp-$m python3 $L/control_panel.py $m; done
+          for m in welcome update upgrade ram taskmgr hardware test disk; do shot cp-$m python3 $L/control_panel.py $m; done
           for a in about display appearance taskbar desktop windows sidebar power startup keyboard tools; do shot settings-$a python3 $L/lmg_settings.py $a; done
           shot packages python3 $L/lmg_packages.py
           shot services python3 $L/lmg_services.py
