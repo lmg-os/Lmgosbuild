@@ -1,0 +1,87 @@
+"""lmg-game-launch ID | PATH : starts a game from the LMG Game Center.
+1) really boosts the computer (game_boost) 2) plays the launch animation with what REALLY happened 3) starts the game
+4) fades the animation out when the game window is there 5) when the game ends, everything is put back."""
+import os, signal, subprocess, sys, time
+sys.path.insert(0, "/usr/lib/lmg")
+import game_library as G, game_boost
+
+MAX_WAIT = 30.0
+
+def window_ids():
+    try: return {l.split()[0] for l in subprocess.run(["wmctrl", "-l"], capture_output=True, text=True, timeout=3).stdout.splitlines() if l.strip()}
+    except Exception: return set()
+
+class Run:
+    def __init__(self, game, overlay_cls=None):
+        self.game, self.prof = game, G.profile(game); self.undo = None; self.proc = None; self.pid = None; self.overlay = None; self.t0 = time.monotonic(); self.before = set()
+        self.overlay_cls = overlay_cls; self.done = False; self.rc = 0
+
+    def prepare(self):
+        results = []
+        if self.prof["boost"]:
+            self.undo, results = game_boost.apply({"cpu": True, "gpu": True, "ram": True, "compositor": True, "background": True}); game_boost.save_last(results)
+            if any(r["key"] == "fx" for r in results):            # if we are killed, the watchdog still brings the desktop effects back
+                try: subprocess.Popen(["setsid", "sh", "-c", 'while kill -0 %d 2>/dev/null; do sleep 2; done; sleep 1; pgrep -u $(id -u) -x picom >/dev/null || /usr/local/bin/lmg-session-apply' % os.getpid()],
+                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, start_new_session=True)
+                except Exception: pass
+        return results
+
+    def start_game(self):
+        try: import lmg_hud; hud = lmg_hud.env(self.prof["fps"] if self.prof["fps"] is not None else None)
+        except Exception: hud = {}
+        argv, env = G.launch_command(self.game, hud)
+        self.before = window_ids()
+        try: self.proc = subprocess.Popen(argv, env=dict(os.environ, **env), start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except Exception as e:
+            print("lmg-game-launch: cannot start", argv, e, file=sys.stderr); self.rc = 127; return False
+        return True
+
+    def game_alive(self):
+        if self.game["kind"] == "steam" and self.game.get("appid"):
+            self.pid = self.pid or G.steam_pid(self.game["appid"])
+            if self.pid: return os.path.exists("/proc/%d" % self.pid)
+            return time.monotonic() - self.t0 < MAX_WAIT + 20        # Steam is still starting the game
+        if self.proc is not None and self.proc.poll() is None: return True
+        if self.game["kind"] == "desktop":      # gtk-launch returns at once: the game is alive while its new window exists
+            return bool(window_ids() - self.before) or time.monotonic() - self.t0 < 15
+        return False
+
+    def game_shown(self):
+        """True when a new window appeared, or the game's process has been running for a while."""
+        return bool(window_ids() - self.before) or (self.game["kind"] == "steam" and self.pid is not None)
+
+    def finish(self):
+        if self.done: return
+        self.done = True
+        if self.undo:
+            try: self.undo()
+            except Exception: pass
+
+def main(argv):
+    if len(argv) < 2: return 2
+    d = G.load(); key = argv[1]; game = next((g for g in d["games"] if g["id"] == key), None)
+    if game is None and os.path.exists(key): game = G.make_game(G.kind_of_path(key), G.name_from_path(key), os.path.abspath(key))
+    if game is None: print("unknown game", key, file=sys.stderr); return 2
+    import gi; gi.require_version("Gtk", "3.0"); from gi.repository import Gtk, GLib
+    r = Run(game)
+    for sg in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT): signal.signal(sg, lambda *a: (r.finish(), os._exit(1)))
+    results = r.prepare()
+    if not r.start_game(): r.finish(); return r.rc
+    state = {"over": None}
+    def watch():
+        ov = state["over"]
+        if ov is not None and not ov.closed and ov.elapsed() > 1.0:
+            if (r.game_shown() and ov.elapsed() > ov.words_end) or ov.elapsed() > MAX_WAIT or not r.game_alive(): ov.finish()
+        if not r.game_alive() and (ov is None or ov.closed):
+            Gtk.main_quit(); return False
+        return True
+    if r.prof["animation"]:
+        import game_overlay, gc_anim
+        words = game_boost.words_for(results); lines = game_boost.lines_for(results)
+        ov = game_overlay.Overlay(game["name"], words, lines); ov.words_end = gc_anim.BURST_T0 + (len(words) + 1) * gc_anim.BURST_DT + 0.8
+        state["over"] = ov; ov.start()
+    GLib.timeout_add(250, watch)
+    Gtk.main(); r.finish(); return 0
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

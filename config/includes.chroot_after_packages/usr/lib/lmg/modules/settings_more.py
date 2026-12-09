@@ -135,6 +135,9 @@ def page_display():
         group(L("Screens", "نمایشگرها"),
         button_row(L("Resolution, refresh rate, several screens", "وضوح، نرخ تازه‌سازی، چند نمایشگر"), L("Open display settings", "باز کردن تنظیمات نمایشگر"), ["xfce4-display-settings"]))]
 
+def _tb_settings():
+    s = load_settings(); return s, (lambda: save_settings(s))
+
 def page_taskbar():
     ch = "xfce4-panel"; P = "/panels/panel-1/"
     pos = xget(ch, P + "position", "p=10;x=0;y=0"); where = "top" if re.match(r"p=[5-8];", pos) else "bottom"
@@ -154,7 +157,8 @@ def page_taskbar():
         group(L("Clock", "ساعت"),
         combo_row(L("Time format", "قالب زمان"), [("%R", L("24 hour (14:30)", "۲۴ ساعته (14:30)")), ("%I:%M %p", L("12 hour (2:30 PM)", "۱۲ ساعته (2:30 PM)")), ("%R:%S", L("24 hour with seconds", "۲۴ ساعته با ثانیه"))],
                   fmt, lambda v: clock and xset(ch, "/plugins/%s/digital-format" % clock, "string", v)),
-        button_row(L("Date, time zone and network time", "تاریخ، منطقهٔ زمانی و زمان شبکه"), L("Open", "باز کردن"), ["xfce4-terminal", "-e", "bash -c 'timedatectl; echo; echo \"sudo timedatectl set-timezone Asia/Tehran\"; exec bash'"]))]
+        button_row(L("Date, time zone and network time", "تاریخ، منطقهٔ زمانی و زمان شبکه"), L("Open", "باز کردن"), ["xfce4-terminal", "-e", "bash -c 'timedatectl; echo; echo \"sudo timedatectl set-timezone Asia/Tehran\"; exec bash'"])),
+        __import__("taskbar_ui").build(*_tb_settings())]
 
 def set_fit(v):
     names = ["0"]

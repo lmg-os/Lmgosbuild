@@ -151,12 +151,17 @@ class Win(Gtk.Window):
                              scale_row(L("Unfocused windows", "پنجره‌های غیرفعال (شفافیت)"), 60, 100, 1, l["inactive_opacity"], lambda v: self.set("inactive_opacity", v), " %"),
                              combo_row(L("Animations", "انیمیشن‌ها"), (("smooth", L("Smooth", "نرم")), ("fast", L("Fast", "سریع")), ("off", L("Off", "خاموش"))), l["anim"], lambda v: self.set("anim", v))), False, False, 0)
 
+    def _taskbar_card(self):
+        import taskbar_ui
+        s = load_settings(); return taskbar_ui.build(s, lambda: save_settings(s))
+
     def pg_panel(self, box):
         l = self.look
         box.pack_start(group(L("Panel", "پنل"), combo_row(L("Style", "حالت"), (("bar", L("Full-width bar", "نوار کامل")), ("island", L("Floating island", "جزیرهٔ شناور")), ("dock", L("Small dock", "داک کوچک"))), l["panel_style"], lambda v: self.set("panel_style", v)),
                              combo_row(L("Position", "جایگاه"), (("bottom", L("Bottom", "پایین")), ("top", L("Top", "بالا"))), l["panel_pos"], lambda v: self.set("panel_pos", v)),
                              scale_row(L("Height", "ارتفاع"), 24, 64, 1, l["panel_size"], lambda v: self.set("panel_size", v), " px"),
                              scale_row(L("Opacity", "شفافیت"), 30, 100, 1, l["panel_opacity"], lambda v: self.set("panel_opacity", v), " %")), False, False, 0)
+        box.pack_start(self._taskbar_card(), False, False, 0)
         fc = Gtk.FileChooserButton(title=L("Start button picture", "تصویر دکمهٔ استارت"), action=Gtk.FileChooserAction.OPEN)
         flt = Gtk.FileFilter(); flt.set_name("PNG / SVG / JPG")
         for pat in ("*.png", "*.svg", "*.jpg", "*.jpeg"): flt.add_pattern(pat)

@@ -161,10 +161,10 @@ def main():
             env = dict(env, **{k: v for k, v in plan["env"].items() if k not in env or k in ("DXVK_CONFIG",)})
             if plan["api"] == "d3d12": ensure_vkd3d()
             if plan["gamescope"]: cmd = plan["gamescope"] + ["wine", "start", "/wait", "/unix", path]
-            elif plan["suspend_compositor"] or plan["background"] != "none": cmd = ["wine", "start", "/wait", "/unix", path]
+            elif plan["suspend_compositor"] or plan["background"] != "none" or os.environ.get("LMG_BOOST_DONE"): cmd = ["wine", "start", "/wait", "/unix", path]
             open(LOG, "a").write("game plan: %s tier=%s api=%s scale=%s\n" % (plan["name"], plan["tier"], plan["api"], plan["scale"]))
     except Exception as e: open(LOG, "a").write("game plan: %r\n" % (e,)); plan = None
-    undo = game_start(plan) if plan and low.endswith(".exe") else None
+    undo = game_start(plan) if plan and low.endswith(".exe") and not os.environ.get("LMG_BOOST_DONE") else None   # the Game Center already boosted
     import signal
     def _bye(*a): raise SystemExit(1)                              # closing the launcher must still undo everything below
     for sg in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):

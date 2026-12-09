@@ -1,0 +1,159 @@
+#!/usr/bin/python3
+"""LMG Game Center: your games in one place (found automatically or added by hand), a profile for each game, one-click boosted launch with
+the turbo animation, a catalogue of popular games, and the gaming settings (FPS counter, Windows gaming support)."""
+import os, subprocess, sys, threading
+_D = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [_D, os.path.join(_D, "modules")]
+from lmgcommon import *
+from modules.settings_more import L, group, sw_row, combo_row, note, title
+import game_library as G
+
+CSS = b"""
+.gc-hero { background: linear-gradient(135deg, #1a0b3d, #0b2a55); border-radius: 16px; padding: 18px 22px; }
+.gc-hero label { color: #fff; }
+.gc-title { font-size: 22px; font-weight: 800; letter-spacing: 1px; }
+.gc-tile { background: rgba(120,80,255,0.12); border: 1px solid rgba(140,110,255,0.45); border-radius: 14px; padding: 12px; }
+.gc-tile:hover { background: rgba(120,80,255,0.28); }
+.gc-play { background: linear-gradient(90deg, #7b3cff, #00c8ff); color: #fff; font-weight: 800; border-radius: 10px; border: none; padding: 6px 18px; }
+"""
+
+def hud_apply(s):
+    try:
+        import lmg_hud; lmg_hud.write_config(dict(lmg_hud.settings(), **{k: bool(s.get(k, True)) for k in ("gaming_hud_temp", "gaming_hud_usage", "gaming_hud_ram")}))
+    except Exception: pass
+
+class Library(PageBase):
+    def __init__(self, win=None):
+        super().__init__(win); self.d = G.load()
+        hero = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4); hero.get_style_context().add_class("gc-hero")
+        h = Gtk.Label(label="LMG GAME CENTER", xalign=0); h.get_style_context().add_class("gc-title"); hero.pack_start(h, False, False, 0)
+        hero.pack_start(Gtk.Label(label=L("Pick a game and press PLAY: the computer is boosted for real, then the game starts.", "یک بازی انتخاب کنید و PLAY بزنید: رایانه واقعاً تقویت می‌شود و بعد بازی شروع می‌شود."), xalign=0, wrap=True), False, False, 0)
+        self.box.pack_start(hero, False, False, 0)
+        bar = Gtk.Box(spacing=8)
+        for lab, cb in ((L("Find my games", "پیدا کردن بازی‌ها"), self.scan), (L("Add a game…", "افزودن بازی…"), self.add_manual)):
+            b = Gtk.Button(label=lab); b.connect("clicked", cb); bar.pack_start(b, False, False, 0)
+        self.msg = Gtk.Label(label="", xalign=0); bar.pack_start(self.msg, True, True, 6); self.box.pack_start(bar, False, False, 0)
+        self.grid = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=4, column_spacing=12, row_spacing=12, homogeneous=True)
+        self.box.pack_start(self.grid, False, False, 0)
+        self.render(); GLib.idle_add(self.scan)
+
+    def render(self):
+        for c in self.grid.get_children(): self.grid.remove(c)
+        if not self.d["games"]: self.grid.add(Gtk.Label(label=L("No games yet. Press “Find my games” or “Add a game…”.", "هنوز بازی‌ای نیست. «پیدا کردن بازی‌ها» یا «افزودن بازی…» را بزنید."), wrap=True))
+        for g in sorted(self.d["games"], key=lambda x: x["name"].lower()):
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6); v.get_style_context().add_class("gc-tile")
+            ic = Gtk.Image.new_from_icon_name("input-gaming-symbolic", Gtk.IconSize.DIALOG); v.pack_start(ic, False, False, 0)
+            v.pack_start(Gtk.Label(label=g["name"], wrap=True, justify=Gtk.Justification.CENTER, max_width_chars=18), False, False, 0)
+            v.pack_start(Gtk.Label(label={"steam": "Steam", "exe": "Windows", "desktop": "Linux", "native": "Linux"}[g["kind"]]), False, False, 0)
+            r = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER)
+            p = Gtk.Button(label="PLAY"); p.get_style_context().add_class("gc-play"); p.connect("clicked", lambda _b, g=g: self.play(g)); r.pack_start(p, False, False, 0)
+            o = Gtk.Button(label="⚙"); o.connect("clicked", lambda _b, g=g: self.options(g)); r.pack_start(o, False, False, 0); v.pack_start(r, False, False, 0)
+            self.grid.add(v)
+        self.grid.show_all()
+
+    def scan(self, *_):
+        self.msg.set_text(L("Looking for games…", "در حال جستجوی بازی‌ها…"))
+        def work():
+            f = G.detect_all()
+            def done():
+                n = G.sync(self.d, f); G.save(self.d); self.render()
+                self.msg.set_text(L("%d new game(s) found" % n, "%d بازی تازه پیدا شد" % n) if n else L("Your list is up to date", "فهرست شما به‌روز است")); return False
+            GLib.idle_add(done)
+        threading.Thread(target=work, daemon=True).start()
+
+    def add_manual(self, *_):
+        d = Gtk.FileChooserNative(title=L("Choose the game's program", "برنامهٔ بازی را انتخاب کنید"), action=Gtk.FileChooserAction.OPEN, transient_for=self.get_toplevel())
+        if d.run() == Gtk.ResponseType.ACCEPT:
+            p = d.get_filename(); g = G.make_game(G.kind_of_path(p), G.name_from_path(p), p)
+            self.msg.set_text(L("Added", "اضافه شد") if G.add(self.d, g) else L("Already in the list", "قبلاً در فهرست است")); G.save(self.d); self.render()
+
+    def play(self, g):
+        self.msg.set_text(L("Starting %s…" % g["name"], "در حال اجرای %s…" % g["name"])); spawn(["lmg-game-launch", g["id"]])
+
+    def options(self, g):
+        p = G.profile(g); dlg = Gtk.Dialog(title=g["name"], transient_for=self.get_toplevel(), modal=True); dlg.add_button(L("Close", "بستن"), Gtk.ResponseType.CLOSE)
+        b = dlg.get_content_area(); b.set_spacing(8); b.set_border_width(14)
+        def setp(k, v): g.setdefault("profile", {})[k] = v; G.save(self.d)
+        b.pack_start(sw_row(L("Boost the computer when playing", "تقویت رایانه هنگام بازی"), p["boost"], lambda v: setp("boost", v)), False, False, 0)
+        b.pack_start(sw_row(L("Show the launch animation", "نمایش انیمیشن شروع"), p["animation"], lambda v: setp("animation", v)), False, False, 0)
+        b.pack_start(combo_row(L("FPS counter", "نمایشگر FPS"), (("auto", L("Follow the global switch", "طبق تنظیم کلی")), ("on", L("Always on", "همیشه روشن")), ("off", L("Off", "خاموش"))),
+                               "auto" if p["fps"] is None else "on" if p["fps"] else "off", lambda v: setp("fps", {"auto": None, "on": True, "off": False}[v])), False, False, 0)
+        b.pack_start(sw_row(L("Use GameMode (Linux games)", "استفاده از GameMode (بازی‌های لینوکس)"), p["gamemode"], lambda v: setp("gamemode", v)), False, False, 0)
+        for key, lab in (("args", L("Extra launch arguments", "آرگومان‌های اضافه")), ("env", L("Extra environment (A=1 B=2)", "متغیرهای محیطی (A=1 B=2)"))):
+            e = Gtk.Entry(text=p[key], placeholder_text=lab); e.connect("changed", lambda w, k=key: setp(k, w.get_text())); b.pack_start(Gtk.Label(label=lab, xalign=0), False, False, 0); b.pack_start(e, False, False, 0)
+        if g["kind"] == "steam":
+            b.pack_start(note(L("For the FPS counter inside Steam games, also set the game's Launch Options to:  mangohud %command%", "برای نمایش FPS در بازی‌های Steam، در Launch Options بازی بنویسید:  mangohud %command%")), False, False, 0)
+        rm = Gtk.Button(label=L("Remove from the list", "حذف از فهرست")); rm.get_style_context().add_class("destructive-action")
+        rm.connect("clicked", lambda *_: (G.remove(self.d, g["id"]), G.save(self.d), self.render(), dlg.destroy())); b.pack_start(rm, False, False, 0)
+        dlg.show_all(); dlg.run(); dlg.destroy()
+
+class Catalog(PageBase):
+    def __init__(self, win=None):
+        super().__init__(win); self.box.pack_start(heading(L("Popular games", "بازی‌های محبوب"), L("Ideas for what to play. Steam games open their store page (or install through Steam if it is installed). Not every game runs on Linux — check ProtonDB.", "ایده برای بازی کردن. بازی‌های Steam صفحهٔ فروشگاه را باز می‌کنند (یا با Steam نصب می‌شوند). همهٔ بازی‌ها روی لینوکس اجرا نمی‌شوند — ProtonDB را ببینید.")), False, False, 0)
+        self.search = Gtk.SearchEntry(placeholder_text=L("Search…", "جستجو…")); self.search.connect("search-changed", lambda *_: self.fill()); self.box.pack_start(self.search, False, False, 0)
+        self.list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6); self.box.pack_start(card(self.list), False, False, 0); self.fill()
+    def fill(self):
+        for c in self.list.get_children(): self.list.remove(c)
+        q = self.search.get_text().lower().strip(); names = [g["name"] for g in G.load()["games"]]
+        for e in G.catalog(names):
+            if q and q not in (e["name"] + " " + e["genre"]).lower(): continue
+            h = Gtk.Box(spacing=10); h.pack_start(Gtk.Label(label=e["name"], xalign=0), True, True, 0); h.pack_start(Gtk.Label(label=e["genre"]), False, False, 8)
+            if e["installed"]: h.pack_end(Gtk.Label(label="✔ " + L("in your library", "در کتابخانه")), False, False, 0)
+            elif e["apt"]:
+                b = Gtk.Button(label=L("Install", "نصب")); b.connect("clicked", lambda _b, a=e["apt"]: spawn(["xfce4-terminal", "-e", "sudo apt install %s" % a])); h.pack_end(b, False, False, 0)
+            elif e["appid"]:
+                b = Gtk.Button(label=L("Get on Steam", "دریافت از Steam")); b.connect("clicked", lambda _b, a=e["appid"]: spawn(["steam", "steam://install/%d" % a] if shutil_which("steam") else ["xdg-open", G.STEAM_STORE % a])); h.pack_end(b, False, False, 0)
+            self.list.pack_start(h, False, False, 0)
+        self.list.show_all()
+
+def shutil_which(x):
+    import shutil; return shutil.which(x)
+
+class Settings(PageBase):
+    def __init__(self, win=None):
+        super().__init__(win); self.s = load_settings()
+        self.box.pack_start(heading(L("Game settings", "تنظیمات بازی"), None), False, False, 0)
+        def sset(k, v):
+            self.s[k] = v; save_settings(self.s); hud_apply(self.s)
+        self.box.pack_start(group(L("FPS counter", "نمایشگر FPS"),
+            sw_row(L("Show FPS while playing", "نمایش FPS هنگام بازی"), self.s.get("gaming_fps", False), lambda v: sset("gaming_fps", v)),
+            sw_row(L("Temperatures (CPU and graphics card)", "دمای پردازنده و کارت گرافیک"), self.s.get("gaming_hud_temp", True), lambda v: sset("gaming_hud_temp", v)),
+            sw_row(L("CPU and graphics card usage", "میزان استفاده از پردازنده و گرافیک"), self.s.get("gaming_hud_usage", True), lambda v: sset("gaming_hud_usage", v)),
+            sw_row(L("Memory use", "مصرف حافظه"), self.s.get("gaming_hud_ram", True), lambda v: sset("gaming_hud_ram", v))), False, False, 0)
+        try:
+            import lmg_hud
+            if not lmg_hud.available(): self.box.pack_start(note(L("MangoHud is not installed yet — a simple FPS counter is used until you install it below.", "MangoHud هنوز نصب نیست — تا نصب آن از پایین، یک شمارندهٔ ساده استفاده می‌شود.")), False, False, 0)
+        except Exception: pass
+        from driverui import DriverCard
+        self.wg = DriverCard("gaming", "Windows Gaming", L("Graphics libraries, Wine for 32-bit games, GameMode and the FPS counter.", "کتابخانه‌های گرافیکی، Wine برای بازی‌های ۳۲ بیتی، GameMode و نمایشگر FPS."))
+        self.box.pack_start(self.wg, False, False, 0)
+    def on_show(self): self.wg.start()
+    def on_hide(self): self.wg.stop()
+
+PAGES = [("lib", "input-gaming-symbolic", L("My games", "بازی‌های من"), Library), ("cat", "view-grid-symbolic", L("Popular games", "بازی‌های محبوب"), Catalog), ("set", "preferences-system-symbolic", L("Settings", "تنظیمات"), Settings)]
+
+class Win(Gtk.Window):
+    def __init__(self):
+        super().__init__(title="LMG Game Center"); self.set_default_size(1000, 680); self.set_icon_name("input-gaming")
+        paned = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL); self.add(paned)
+        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); side.get_style_context().add_class("lmg-side")
+        tl = Gtk.Label(label="GAME CENTER"); tl.get_style_context().add_class("gc-title"); tl.set_margin_top(16); tl.set_margin_bottom(10); side.pack_start(tl, False, False, 0)
+        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=150); self.pages = {}; self.btns = {}
+        for key, icon, lab, cls in PAGES:
+            b = Gtk.Button(); b.get_style_context().add_class("lmg-nav"); b.set_relief(Gtk.ReliefStyle.NONE)
+            h = Gtk.Box(spacing=8); h.pack_start(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.BUTTON), False, False, 0); h.pack_start(Gtk.Label(label=lab, xalign=0), True, True, 0); b.add(h)
+            b.connect("clicked", lambda _b, k=key: self.show(k)); side.pack_start(b, False, False, 0); self.btns[key] = b
+            p = cls(self); p.show_all(); self.stack.add_named(p, key); self.pages[key] = p
+        paned.pack1(side, False, False); paned.pack2(self.stack, True, False); paned.set_position(220); self.show_all(); self.show("lib")
+    def show(self, k):
+        self.stack.set_visible_child_name(k)
+        for n, b in self.btns.items(): (b.get_style_context().add_class if n == k else b.get_style_context().remove_class)("active")
+        for n, p in self.pages.items():
+            f = getattr(p, "on_show" if n == k else "on_hide", None)
+            if f: f()
+
+def main():
+    s = load_settings(); init_i18n(s); load_css()
+    pr = Gtk.CssProvider(); pr.load_from_data(CSS); Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), pr, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
+    w = Win(); w.connect("destroy", Gtk.main_quit); Gtk.main()
+
+if __name__ == "__main__": main()

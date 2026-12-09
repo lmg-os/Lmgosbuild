@@ -239,7 +239,7 @@ class LinksPage(PageBase):
         for key, icon, cmd in (("svc_l_packages", "lmg-packages", ["lmg-packages"]), ("svc_l_settings", "lmg-settings", ["lmg-settings"]),
                                ("svc_l_panel", "lmg-control-panel", ["lmg-control-panel"]), ("svc_l_task", "utilities-system-monitor", ["lmg-control-panel", "taskmgr"]),
                                ("svc_l_disk", "drive-harddisk", ["lmg-control-panel", "disk"]), ("svc_l_upgrade", "lmg-upgrade", ["lmg-control-panel", "upgrade"]),
-                               ("svc_l_gaming", "applications-games", ["lmg-control-panel", "gaming"]), ("svc_l_terminal", "utilities-terminal", ["xfce4-terminal"])):
+                               ("svc_l_gaming", "applications-games", ["lmg-game-center"]), ("svc_l_terminal", "utilities-terminal", ["xfce4-terminal"])):
             b = Gtk.Button(); b.set_relief(Gtk.ReliefStyle.NONE)
             v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
             v.pack_start(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.DIALOG), False, False, 0); v.pack_start(Gtk.Label(label=t(key)), False, False, 0)
@@ -252,6 +252,10 @@ TOOLS = [("svc_tools", "applications-system-symbolic", LinksPage),
          ("svc_drivers", "video-display-symbolic", DriversPage), ("svc_boot", "system-reboot-symbolic", BootPage),
          ("svc_services", "preferences-system-symbolic", ServicesPage), ("svc_firewall", "security-high-symbolic", FirewallPage),
          ("svc_backup", "document-save-symbolic", BackupPage)]
+import services_extra as _X
+for _n, _i, _c in (("svc_health", "utilities-system-monitor-symbolic", _X.HealthPage), ("svc_startup", "system-run-symbolic", _X.StartupPage), ("svc_logs", "text-x-generic-symbolic", _X.LogsPage),
+                   ("svc_net", "network-wired-symbolic", _X.NetPage), ("svc_big", "drive-harddisk-symbolic", _X.BigFilesPage)):
+    TOOLS.append((_n, _i, _c))
 
 
 class Win(Gtk.Window):
@@ -265,7 +269,7 @@ class Win(Gtk.Window):
         for key, icon, cls in TOOLS:
             b = Gtk.Button(); b.get_style_context().add_class("lmg-nav"); b.set_relief(Gtk.ReliefStyle.NONE)
             h = Gtk.Box(spacing=8); h.pack_start(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.BUTTON), False, False, 0)
-            h.pack_start(Gtk.Label(label=t(key), xalign=0), True, True, 0); b.add(h)
+            h.pack_start(Gtk.Label(label=_X.NAMES.get(key) or t(key), xalign=0), True, True, 0); b.add(h)
             b.connect("clicked", lambda _b, k=key: self.show(k)); side.pack_start(b, False, False, 0); self.btns[key] = b
             page = cls(self); page.show_all(); self.stack.add_named(page, key); self.pages[key] = page
         paned.pack1(side, False, False); paned.pack2(self.stack, True, False); paned.set_position(230)

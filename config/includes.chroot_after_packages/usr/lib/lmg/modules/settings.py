@@ -1,6 +1,7 @@
 import json
 import os, subprocess
 from lmgcommon import *
+from modules.settings_more import L
 
 class Page(PageBase):
     SECTIONS = ["appearance", "sidebar", "startup", "keyboard", "tools"]
@@ -46,6 +47,8 @@ class Page(PageBase):
         sb.pack_start(self._row(t("sidebar_pin"), pin), False, False, 0)
         dock = Gtk.Switch(active=self.s.get("sidebar_mode") == "dock"); dock.connect("notify::active", lambda w, _p: self.set("sidebar_mode", "dock" if w.get_active() else "overlay"))
         sb.pack_start(self._row(t("sidebar_dock"), dock), False, False, 0)
+        eb = Gtk.Button(label=L("Choose sidebar widgets…", "انتخاب ویجت‌های سایدبار…")); eb.connect("clicked", lambda *_: launch_app(["lmg-sidebar-edit"]))
+        sb.pack_start(self._row(L("Widgets (64 to choose from)", "ویجت‌ها (۶۴ مورد برای انتخاب)"), eb), False, False, 0)
         self._add("sidebar", card(sb))
 
         # fast boot
