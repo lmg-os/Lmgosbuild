@@ -252,3 +252,8 @@ tlp
 gdebi
 gdebi-core
 locales
+
+# ===== Persian support for the whole system (translations of Debian/XFCE programs, spell checking, office) =====
+task-persian
+aspell-fa
+locales

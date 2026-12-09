@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Accounts
+Name[fa]=حساب‌ها
+Comment=Create and manage user accounts
+Comment[fa]=ساخت و مدیریت حساب‌های کاربری
+Exec=lmg-control-panel accounts
+Icon=lmg-control-panel
+Terminal=false
+Categories=Settings;System;
+StartupNotify=true

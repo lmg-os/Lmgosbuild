@@ -3,17 +3,11 @@ from lmgcommon import *
 import psutil
 
 class Page(PageBase):
-    def on_show(self): self.drv.start()
-    def on_hide(self): self.drv.stop()
-
     def __init__(self, win=None):
         super().__init__(win)
         self.box.pack_start(heading(t("test_title"), t("test_sub")), False, False, 0)
         self.btn = Gtk.Button(label=t("test_btn")); self.btn.get_style_context().add_class("suggested-action")
         self.btn.set_halign(Gtk.Align.START); self.btn.connect("clicked", self.go); self.box.pack_start(self.btn, False, False, 0)
-        from driverui import DriverCard
-        self.drv = DriverCard()
-        self.box.pack_start(self.drv, False, False, 0)
         self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE); self.box.pack_start(self.list, False, False, 0)
 
     def checks(self):

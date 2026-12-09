@@ -75,7 +75,13 @@ def detect(lspci_text=None, lsusb_text=None, has_battery=None, wine=None, vulkan
     hp = bool(re.search(r"ID 03f0:", usb)) and printers
     bat = has_battery if has_battery is not None else bool(os.path.isdir("/sys/class/power_supply") and any(n.startswith("BAT") for n in os.listdir("/sys/class/power_supply")))
     wn = wine if wine is not None else bool(shutil.which("wine") or shutil.which("wine64"))
-    return {"gpus": gpus, "wifi": wifi, "audio_intel": audio_intel, "printers": printers, "hp": hp, "laptop": bat, "wine": wn}
+    try: cpuinfo = open("/proc/cpuinfo").read()
+    except Exception: cpuinfo = ""
+    cpu = "intel" if "GenuineIntel" in cpuinfo else "amd" if "AuthenticAMD" in cpuinfo else ""
+    bt = bool(re.search(r"bluetooth", usb, re.I)) or any(d["cls"] == "0d11" for d in devs)
+    fp = bool(re.search(r"ID (138a|06cb|27c6|147e|04f3):.*(fingerprint|finger)", usb, re.I)) or bool(re.search(r"fingerprint", usb, re.I))
+    eth = sorted({d["vendor"] for d in devs if d["cls"] == "0200"})
+    return {"cpu": cpu, "bluetooth": bt, "fingerprint": fp, "eth": eth, "gpus": gpus, "wifi": wifi, "audio_intel": audio_intel, "printers": printers, "hp": hp, "laptop": bat, "wine": wn}
 
 
 # ------------------------------------------------------------------ what to offer
@@ -106,6 +112,20 @@ def items(hw):
         out.append({"id": "audio-sof", "cat": "firmware", "en": "Sound firmware (Intel)", "fa": "firmware صدا (Intel)", "pkgs": ["firmware-sof-signed"]})
     if hw["printers"]:
         out.append({"id": "printer", "cat": "printer", "en": "Printer drivers", "fa": "درایور چاپگر", "pkgs": ["cups", "printer-driver-all"] + (["hplip"] if hw["hp"] else [])})
+    if hw.get("cpu") == "intel":
+        out.append({"id": "microcode", "cat": "firmware", "en": "Processor microcode (Intel) - security and stability fixes", "fa": "میکروکد پردازنده (Intel) - رفع مشکلات امنیتی و پایداری", "pkgs": ["intel-microcode"]})
+    if hw.get("cpu") == "amd":
+        out.append({"id": "microcode", "cat": "firmware", "en": "Processor microcode (AMD) - security and stability fixes", "fa": "میکروکد پردازنده (AMD) - رفع مشکلات امنیتی و پایداری", "pkgs": ["amd64-microcode"]})
+    if hw.get("bluetooth"):
+        out.append({"id": "bluetooth", "cat": "firmware", "en": "Bluetooth support and firmware", "fa": "پشتیبانی و firmware بلوتوث", "pkgs": ["bluez", "blueman", "firmware-atheros", "firmware-realtek"]})
+    if "10ec" in hw.get("eth", []):
+        out.append({"id": "eth-realtek", "cat": "firmware", "en": "Realtek network card firmware", "fa": "firmware کارت شبکه Realtek", "pkgs": ["firmware-realtek"]})
+    if "14e4" in hw.get("eth", []):
+        out.append({"id": "eth-broadcom", "cat": "firmware", "en": "Broadcom network card firmware", "fa": "firmware کارت شبکه Broadcom", "pkgs": ["firmware-bnx2", "firmware-misc-nonfree"]})
+    if hw.get("fingerprint"):
+        out.append({"id": "fingerprint", "cat": "firmware", "en": "Fingerprint reader support", "fa": "پشتیبانی اثرانگشت", "pkgs": ["fprintd", "libpam-fprintd"]})
+    if hw.get("laptop"):
+        out.append({"id": "laptop", "cat": "firmware", "en": "Laptop power and heat control (longer battery, cooler)", "fa": "مدیریت برق و دمای لپ‌تاپ (باتری بیشتر، خنک‌تر)", "pkgs": ["tlp", "tlp-rdw"] + (["thermald"] if hw.get("cpu") == "intel" else [])})
     # gaming: the right tools for the kind of graphics card
     vulkan = any(g["vulkan"] for g in hw["gpus"])
     g = list(GAMING_COMMON)

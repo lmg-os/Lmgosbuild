@@ -106,11 +106,11 @@ def firmware_from_log(text):
     return sorted(pk)
 
 # vendor/product (or class) -> packages that give the device its function. (vendor, product or None)
-VENDOR_PKGS = {("056a", None): ["xserver-xorg-input-wacom", "libwacom-common"], ("12d1", None): ["usb-modeswitch", "modemmanager"], ("19d2", None): ["usb-modeswitch", "modemmanager"],
+VENDOR_PKGS = {("12d1", None): ["usb-modeswitch", "modemmanager"], ("19d2", None): ["usb-modeswitch", "modemmanager"],
                ("1199", None): ["modemmanager"], ("05c6", None): ["usb-modeswitch", "modemmanager"], ("2c7c", None): ["modemmanager"], ("1e0e", None): ["modemmanager", "usb-modeswitch"],
                ("138a", None): ["fprintd", "libpam-fprintd"], ("06cb", None): ["fprintd", "libpam-fprintd"], ("27c6", None): ["fprintd", "libpam-fprintd"], ("147e", None): ["fprintd", "libpam-fprintd"],
-               ("046d", "c52b"): ["solaar"], ("046d", "c548"): ["solaar"], ("0bda", "2838"): ["rtl-sdr"], ("0bda", "2832"): ["rtl-sdr"], ("256f", None): ["spacenavd"],
-               ("1050", None): ["libu2f-udev"], ("20a0", None): ["libu2f-udev"], ("0451", "bef3"): ["libu2f-udev"], ("1038", None): ["xserver-xorg-input-evdev"]}
+               ("0bda", "2838"): ["rtl-sdr"], ("0bda", "2832"): ["rtl-sdr"], ("256f", None): ["spacenavd"],
+               ("1050", None): ["libu2f-udev"], ("20a0", None): ["libu2f-udev"], ("0451", "bef3"): ["libu2f-udev"]}
 CLASS_PKGS = {"0b": ["pcscd", "libccid"], "06": ["sane-utils", "libsane1"], "ff": []}
 
 def class_packages(vendor, product, interfaces):
@@ -122,18 +122,34 @@ def class_packages(vendor, product, interfaces):
             if x not in pk: pk.append(x)
     return pk
 
+def log_for_device(text, dev):
+    """Only the kernel lines that are about THIS device ('usb 1-2: ...' or its vendor:product) - the whole log belongs to nobody in particular."""
+    bus = os.path.basename(dev.get("path", "") or "")
+    vp = "%s:%s" % (dev.get("vendor", ""), dev.get("product", ""))
+    keys = [k for k in (("usb %s:" % bus) if bus else "", ("usb %s " % bus) if bus else "", vp) if k]
+    return "\n".join(l for l in (text or "").splitlines() if any(k in l for k in keys))
+
+# devices the system always handles by itself: when their driver is bound nothing more is needed
+SELF_CLASSES = {"03", "08", "01", "0e", "09", "e0", "02", "0a", "11", "03"}   # HID (mouse, keyboard, tablet), storage, audio, video, hub, bluetooth, cdc, ...
+
 def plan_device(dev, installed, available, log_text="", lookup=()):
     """dev: {kind, vendor, product, interfaces, has_driver}. Returns {action: none|download, packages, why}.
-    Sources, in order: what the device is (class/vendor table), what the kernel said it lacks (firmware), what the Debian hardware list suggests (isenkram,
-    passed in as `lookup`), and a device with no driver bound at all."""
+    A device with a working driver (mouse, keyboard, tablet, disk, camera, headset) is left alone unless the kernel itself said something is missing
+    for THIS device (log_text must already be limited to it). A device with NO driver gets the packages its class/vendor needs, and Debian's hardware list."""
     why, pk = [], []
     def add(items, reason):
         for p in items:
             if p not in pk and p not in installed and p in available: pk.append(p); why.append(reason)
-    add(class_packages(dev.get("vendor"), dev.get("product"), dev.get("interfaces")), "function")
-    add(firmware_from_log(log_text), "firmware")
-    add(lookup, "hardware list")
-    if dev.get("kind") in ("wifi", "bluetooth"): add(USB_FIRMWARE.get((dev.get("vendor") or "").lower(), []), "firmware")
+    classes = set(re.findall(r":([0-9a-f]{2})[0-9a-f]{4}", (dev.get("interfaces") or "").lower()))
+    fw = firmware_from_log(log_text)
+    add(fw, "firmware")
+    if dev.get("kind") in ("wifi", "bluetooth") and (not dev.get("has_driver") or fw): add(USB_FIRMWARE.get((dev.get("vendor") or "").lower(), []), "firmware")
+    if not dev.get("has_driver") and not (classes and classes <= SELF_CLASSES and dev.get("has_driver")):
+        add(class_packages(dev.get("vendor"), dev.get("product"), dev.get("interfaces")), "function")
+        add(lookup, "hardware list")
+    elif dev.get("has_driver"):
+        # a driver is bound: only special function packages (modem, smart card, scanner, security key) can still be missing
+        if classes & {"0b", "06"} or (dev.get("vendor"), None) in VENDOR_PKGS: add(class_packages(dev.get("vendor"), dev.get("product"), dev.get("interfaces")), "function")
     return {"action": "download" if pk else "none", "packages": pk, "why": why}
 
 def usb_devices(root="/sys/bus/usb/devices"):
@@ -172,13 +188,44 @@ def handle_devices(only=None, base=None):
         if only and dev["path"] != only: continue
         kind = classify(dev["interfaces"], dev["name"])
         if kind == "printer": continue                                             # handled by handle_printer
-        pl = plan_device(dict(dev, kind=kind), inst, available_set(class_packages(dev["vendor"], dev["product"], dev["interfaces"]) + firmware_from_log(log) + USB_FIRMWARE.get(dev["vendor"], []) + iseg), log, iseg)
+        dl = log_for_device(log, dev)
+        pl = plan_device(dict(dev, kind=kind), inst, available_set(class_packages(dev["vendor"], dev["product"], dev["interfaces"]) + firmware_from_log(dl) + USB_FIRMWARE.get(dev["vendor"], []) + ([] if dev["has_driver"] else iseg)), dl, iseg)
         if pl["action"] == "download" and "%s:%s:%s" % (kind, dev["vendor"], dev["product"]) not in recent:
             evs.append(write_event({"kind": kind, "name": dev["name"], "key": "%s:%s:%s" % (kind, dev["vendor"], dev["product"]), "action": "download", "packages": pl["packages"], "status": "needs-driver"}, base))
+    if not only:
+        for dev in pci_devices():
+            pk = plan_pci(dev, inst, available_set(pci_candidates(dev) + iseg))
+            if pk and "pci:%s:%s" % (dev["vendor"], dev["device"]) not in recent:
+                evs.append(write_event({"kind": "pci", "name": dev["name"], "key": "pci:%s:%s" % (dev["vendor"], dev["device"]), "action": "download", "packages": pk, "status": "needs-driver"}, base))
     fw = [p for p in firmware_from_log(log) if p not in inst and p in available_set(firmware_from_log(log))]
     if fw and not only and not any(set(fw) <= set(e["packages"]) for e in evs) and "firmware:" + ",".join(fw) not in recent:
         evs.append(write_event({"kind": "firmware", "name": "Hardware firmware", "key": "firmware:" + ",".join(fw), "action": "download", "packages": fw, "status": "needs-firmware"}, base))
     return evs
+
+# ---------- PCI devices (graphics, Wi-Fi, network, sound) ----------
+PCI_SKIP = {"0600", "0601", "0604", "0605", "0680", "0c03", "0c05", "0c80", "0805", "1101", "1180", "0b40", "0700", "0780", "1000", "1080"}   # bridges, buses, controllers the kernel needs nothing extra for
+PCI_PKGS = {("10ec", "0200"): ["firmware-realtek", "r8168-dkms"], ("14e4", "0280"): ["firmware-brcm80211", "broadcom-sta-dkms"], ("14e4", "0200"): ["firmware-bnx2", "firmware-misc-nonfree"],
+            ("8086", "0280"): ["firmware-iwlwifi"], ("168c", "0280"): ["firmware-atheros"], ("10ec", "0280"): ["firmware-realtek"], ("14c3", "0280"): ["firmware-mediatek"],
+            ("10de", "0300"): ["nvidia-driver", "firmware-misc-nonfree"], ("10de", "0302"): ["nvidia-driver"], ("1002", "0300"): ["firmware-amd-graphics"],
+            ("8086", "0403"): ["firmware-sof-signed"], ("1022", "0403"): ["firmware-sof-signed"], ("8086", "0200"): ["firmware-intel-misc"]}
+
+def pci_devices(text=None):
+    """[{slot, cls, vendor, device, name, driver}] from `lspci -nnk`; only devices that could need something (no bridges / buses)."""
+    out, cur = [], None
+    for line in (text if text is not None else run(["lspci", "-nnk"], timeout=30).stdout).splitlines():
+        if line and not line[0].isspace():
+            m = re.match(r"^(\S+)\s+.+?\s+\[([0-9a-f]{4})\]:\s+(.*?)\s+\[([0-9a-f]{4}):([0-9a-f]{4})\]", line)
+            cur = {"slot": m.group(1), "cls": m.group(2), "vendor": m.group(4), "device": m.group(5), "name": m.group(3), "driver": ""} if m and m.group(2) not in PCI_SKIP else None
+            if cur: out.append(cur)
+        elif cur is not None and "Kernel driver in use:" in line: cur["driver"] = line.split(":", 1)[1].strip()
+    return out
+
+def pci_candidates(dev): return PCI_PKGS.get((dev["vendor"], dev["cls"]), [])
+
+def plan_pci(dev, installed, available):
+    """A PCI device that has no driver in use (and only that) -> the packages that usually give it one. A card with a driver is never bothered."""
+    if dev.get("driver"): return []
+    return [p for p in pci_candidates(dev) if p not in installed and p in available]
 
 # ---------- events (for the notification in the user's session) ----------
 def write_event(ev, base=EVENTS):

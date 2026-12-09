@@ -52,15 +52,25 @@ class T(unittest.TestCase):
                "bluetooth hci0: Direct firmware load for rtl_bt/rtl8761bu_fw.bin failed with error -2\nsomething else\n")
         self.assertEqual(D.firmware_from_log(log), ["firmware-amd-graphics", "firmware-iwlwifi", "firmware-realtek"]); self.assertEqual(D.firmware_from_log("all fine"), [])
     def test_any_device(self):
-        self.assertEqual(D.class_packages("056a", "0374", ":030102:"), ["xserver-xorg-input-wacom", "libwacom-common"])
+        self.assertEqual(D.class_packages("056a", "0374", ":030102:"), [])        # a drawing tablet works with the standard drivers
         self.assertEqual(D.class_packages("0b97", "7761", ":0b0000:"), ["pcscd", "libccid"]); self.assertEqual(D.class_packages("1234", "5678", ":030101:"), [])
         a = {"xserver-xorg-input-wacom", "libwacom-common", "pcscd", "firmware-realtek", "extra"}
-        p = D.plan_device({"kind": "other", "vendor": "056a", "product": "1", "interfaces": ":030000:"}, {"libwacom-common"}, a)
-        self.assertEqual((p["action"], p["packages"]), ("download", ["xserver-xorg-input-wacom"]))
-        p = D.plan_device({"kind": "wifi", "vendor": "0bda", "product": "8179", "interfaces": ":ff0000:"}, set(), a, "rtl_nic/rtl8168.fw Direct firmware load for rtl_nic/rtl8168.fw failed", ["extra"])
+        p = D.plan_device({"kind": "other", "vendor": "056a", "product": "1", "interfaces": ":030000:", "has_driver": True}, set(), a)
+        self.assertEqual(p["action"], "none")                                       # tablet / mouse with a driver: no "needs a driver"
+        p = D.plan_device({"kind": "other", "vendor": "0b97", "product": "1", "interfaces": ":0b0000:", "has_driver": False}, set(), a)
+        self.assertEqual(p["packages"], ["pcscd"])                                  # a card reader with no driver
+        p = D.plan_device({"kind": "wifi", "vendor": "0bda", "product": "8179", "interfaces": ":ff0000:", "has_driver": False}, set(), a, "rtl_nic/rtl8168.fw Direct firmware load for rtl_nic/rtl8168.fw failed", ["extra"])
         self.assertEqual(p["packages"], ["firmware-realtek", "extra"])
+        mouse = {"kind": "other", "vendor": "046d", "product": "c077", "interfaces": ":030102:", "has_driver": True, "path": "/sys/bus/usb/devices/1-2"}
+        log = "rtw89_8852ae 0000:03:00.0: Direct firmware load for rtw89/x.bin failed\nusb 1-3: Direct firmware load for ath3k-1.fw failed"
+        self.assertEqual(D.log_for_device(log, mouse), "")                          # other devices' log lines are not the mouse's
+        self.assertEqual(D.plan_device(mouse, set(), a, D.log_for_device(log, mouse), ["extra"])["action"], "none")
         self.assertEqual(D.plan_device({"kind": "other", "vendor": "1234", "product": "1", "interfaces": ":030101:"}, set(), a)["action"], "none")     # a mouse: nothing to do
         self.assertEqual(D.plan_device({"kind": "other", "vendor": "056a", "product": "1", "interfaces": ""}, set(), set())["action"], "none")          # not offered by the sources
+    def test_pci(self):
+        t = "03:00.0 Network controller [0280]: Realtek RTL8852AE [10ec:8852] (rev 01)\n\tKernel modules: rtw89\n00:02.0 VGA compatible controller [0300]: Intel UHD [8086:9a49]\n\tKernel driver in use: i915\n00:00.0 Host bridge [0600]: Intel [8086:9a14]\n"
+        devs = D.pci_devices(t); self.assertEqual(len(devs), 2)                    # the host bridge is skipped
+        self.assertEqual(D.plan_pci(devs[0], set(), {"firmware-realtek"}), ["firmware-realtek"]); self.assertEqual(D.plan_pci(devs[1], set(), {"nvidia-driver"}), [])
     def test_usb_devices_from_sysfs(self):
         r = tempfile.mkdtemp(); d = os.path.join(r, "1-2"); os.makedirs(d + "/1-2:1.0")
         for f, v in (("idVendor", "056a"), ("idProduct", "0374"), ("bDeviceClass", "00"), ("product", "Intuos")): open(os.path.join(d, f), "w").write(v + "\n")

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=LMG Driver
+Name[fa]=LMG Driver (درایورها)
+Comment=Drivers and firmware that fit this computer
+Comment[fa]=درایور و firmware مناسب این رایانه
+Exec=lmg-control-panel drivers
+Icon=lmg-control-panel
+Terminal=false
+Categories=Settings;System;HardwareSettings;
+StartupNotify=true

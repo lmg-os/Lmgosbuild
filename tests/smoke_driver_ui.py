@@ -18,7 +18,7 @@ assert card.b_dl.get_visible(), "download button expected"
 gcard = driverui.DriverCard("gaming"); gcard.refresh()
 assert len(gcard.listbox.get_children()) == 1
 assert [i["id"] for i in driverui.pending_items()] == ["gaming", "wifi-8086"]
-import test as lmg_check, gaming, welcome
-for mod in (lmg_check, gaming, welcome):
+import test as lmg_check, gaming, welcome, drivers
+for mod in (lmg_check, gaming, welcome, drivers):
     p = mod.Page(None); p.show_all()
 print("driver ui ok")

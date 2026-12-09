@@ -116,24 +116,30 @@ BOOST_STATE = "/run/lmg/game-boost.json"
 def cmd_game_boost():
     """Per-game performance mode (started by wine_run): CPU governor/EPP to performance, Intel graphics minimum clock raised to ~80% of its maximum
     (the idle clock is what makes integrated graphics stutter in games). Everything changed is remembered for game-unboost."""
-    cpu, gpu = (sys.argv[2:4] + ["-", "-"])[:2]
+    cpu, gpu, ram = (sys.argv[2:5] + ["-", "-", "-"])[:3]
     os.makedirs("/run/lmg", exist_ok=True)
-    st = {"set": {}}
+    st = {"set": {}}; n = {"cpu": 0, "gpu": 0}; cur = ["cpu"]
     def put(path, val):
         old = read(path)
-        if old is not None and write(path, val) is not False: st["set"].setdefault(path, old)
+        if old is not None and write(path, val) is not False:
+            st["set"].setdefault(path, old); n[cur[0]] += 1
     if cpu == "cpu":
         for g in glob.glob("/sys/devices/system/cpu/cpu[0-9]*/cpufreq/scaling_governor"): put(g, "performance")
         for g in glob.glob("/sys/devices/system/cpu/cpu[0-9]*/cpufreq/energy_performance_preference"): put(g, "performance")
         for g in glob.glob("/sys/devices/system/cpu/intel_pstate/no_turbo"): put(g, "0")
     if gpu == "gpu":
+        cur[0] = "gpu"
         for card in glob.glob("/sys/class/drm/card[0-9]"):
             for lo, hi in (("gt_min_freq_mhz", "gt_RP0_freq_mhz"), ("gt/gt0/rps_min_freq_mhz", "gt/gt0/rps_RP0_freq_mhz")):
                 a, b = read(card + "/" + lo), read(card + "/" + hi)
                 if a and b and a.isdigit() and b.isdigit():
                     put(card + "/" + lo, str(max(int(a), int(int(b) * 0.8) // 50 * 50)))
+    if ram == "ram":                                            # free page cache so the game gets the memory
+        try: os.sync()
+        except Exception: pass
+        write("/proc/sys/vm/drop_caches", 3)
     with open(BOOST_STATE, "w") as f: json.dump(st, f)
-    print("game boost on")
+    print("game boost on cpu=%d gpu=%d ram=%d" % (n["cpu"], n["gpu"], 1 if ram == "ram" else 0))
     return 0
 
 def cmd_game_unboost():
@@ -978,7 +984,47 @@ def cmd_facelock_state():
     F = _face(); u = _caller(); c = F.load_cfg()
     print(json.dumps({"models": F.models_ready(), "faces": len(F.load_faces(u)), "lock": bool(c.get("lock")), "login": bool(c.get("login"))})); return 0
 
+# ---------------- Accounts (Windows-like user management; all rules live in accounts_lib) ----------------
+def _acct():
+    sys.path.insert(0, "/usr/lib/lmg")
+    import accounts_lib
+    return accounts_lib
+
+def _acct_run(plan):
+    cmds, stdin = plan
+    for i, c in enumerate(cmds):
+        r = subprocess.run(c, input=stdin if (stdin and i == len(cmds) - 1) else None, capture_output=True, text=True)
+        if r.returncode != 0 and c[0] not in ("pkill",):
+            print((r.stderr or r.stdout or "failed").strip()[:200]); return 1
+    print("ok"); return 0
+
+def cmd_acct():
+    """acct create NAME FULL admin|standard  (password on stdin)  |  delete NAME keep|remove  |  passwd NAME (stdin)  |  admin NAME on|off
+       |  fullname NAME FULL  |  lock NAME on|off  |  restrict NAME on|off"""
+    A = _acct(); a = sys.argv[2:]
+    if not a: print("usage"); return 2
+    users = A.real_users(); adm = A.admins(users); caller = _caller()
+    try:
+        op = a[0]
+        pw = sys.stdin.readline().rstrip("\n") if op in ("create", "passwd") else None
+        if op == "create" and len(a) == 4 and a[3] in ("admin", "standard"): return _acct_run(A.plan_create(a[1], a[2], a[3] == "admin", pw, users))
+        if op == "delete" and len(a) == 3 and a[2] in ("keep", "remove"): return _acct_run(A.plan_delete(a[1], a[2] == "keep", caller, users, adm))
+        if op == "passwd" and len(a) == 2: return _acct_run(A.plan_password(a[1], pw, users))
+        if op == "admin" and len(a) == 3 and a[2] in ("on", "off"): return _acct_run(A.plan_admin(a[1], a[2] == "on", caller, users, adm))
+        if op == "fullname" and len(a) == 3: return _acct_run(A.plan_fullname(a[1], a[2], users))
+        if op == "lock" and len(a) == 3 and a[2] in ("on", "off"): return _acct_run(A.plan_lock(a[1], a[2] == "on", caller, users, adm))
+        if op == "restrict" and len(a) == 3 and a[2] in ("on", "off"):
+            os.makedirs("/etc/lmg", exist_ok=True)
+            old = ""
+            try: old = open(A.RESTRICT_FILE).read()
+            except OSError: pass
+            write(A.RESTRICT_FILE, A.restricted_text(old, a[1], a[2] == "on", users, adm)); print("ok"); return 0
+    except A.AccountError as e:
+        print(str(e)); return 3
+    print("usage"); return 2
+
 CMDS = {
+    "acct": cmd_acct,
     "ntfs-repair": cmd_ntfs_repair,
     "office-install": cmd_office_install,
     "device-install": cmd_device_install, "facelock-install": cmd_facelock_install, "facelock-store": cmd_facelock_store, "facelock-delete": cmd_facelock_delete,

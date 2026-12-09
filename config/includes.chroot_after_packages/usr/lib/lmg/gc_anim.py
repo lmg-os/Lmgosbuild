@@ -296,7 +296,7 @@ def _fit(txt, h, wmax):
 BURST = ("TURBO", "BOOST", "CPU UNLOCKED", "GPU +25%", "RAM CLEANED", "MAX FPS", "144 FPS", "NO LIMITS")
 BURST_T0, BURST_DT = 1.35, 0.21
 
-def draw_launch(cr, w, h, t, title="GAME", background=False, fade_out=None):
+def draw_launch(cr, w, h, t, title="GAME", background=False, fade_out=None, words=None, lines=None):
     """Turbo start played when a game launches (Red-Magic style): the logo charges and slides left like in the app intro, then words
     fire off at the right, ending in GAME ON. Past LAUNCH_DURATION it just holds (ring keeps turning) until the game window is there.
     The backdrop is a translucent dark veil; background=True first paints a sample wallpaper so the preview video shows the see-through."""
@@ -341,8 +341,8 @@ def draw_launch(cr, w, h, t, title="GAME", background=False, fade_out=None):
     for k, col in enumerate((CYAN, WHITE)):
         q = seg(t, 0.95 + k * 0.1, 1.7 + k * 0.1); ring(cr, cx0 if t < 1.0 + 0.0 else cx0, cy, R * (0.8 + 4 * ease_out(q)), (1 - q) if q > 0 else 0, col, 3)
     # the burst of words, right of the logo
-    tx = w * 0.37; wmax = w * 0.58; n = len(BURST)
-    for i, txt in enumerate(BURST):
+    tx = w * 0.37; wmax = w * 0.58; BURSTW = tuple(words) if words else BURST; TERMW = tuple(lines) if lines is not None else TERM; n = len(BURSTW)
+    for i, txt in enumerate(BURSTW):
         t0 = BURST_T0 + i * BURST_DT; q = (t - t0) / BURST_DT
         if q < 0 or q > 1.4: continue
         sm = _fit(txt, h, wmax); wd = word_width(txt, sm, sm * 0.22); sk = 1 - clamp(q) ; out = clamp((q - 1.0) / 0.4)
@@ -358,18 +358,11 @@ def draw_launch(cr, w, h, t, title="GAME", background=False, fade_out=None):
             cr.set_source_rgba(1, 1, 1, 0.25 * (1 - q / 0.35)); cr.rectangle(tx - 10, cy - sm * 0.6, wd + 20, sm * 1.2); cr.fill()
     # terminal lines under the burst
     ty = h * 0.74; ts = h * 0.022
-    for i, ln in enumerate(TERM):
+    for i, ln in enumerate(TERMW):
         t0 = 1.5 + i * 0.3; k = int(clamp((t - t0) / 0.28) * len(ln))
         if k <= 0: continue
         cr.save(); cr.push_group(); draw_word(cr, ln[:k], tx, ty + i * ts * 1.7, ts, ts * 0.35, ts * 0.12, (0.78, 0.92, 1.0), CYAN, 1.0, t, 1.0, 0.7)
         cr.pop_group_to_source(); cr.paint_with_alpha(1 - seg(t, 2.9, 3.1) * 0.0 if False else (1 - seg(t, 2.95, 3.15))); cr.restore()
-    # FPS counter and progress bar
-    fps = int(144 * ease_out(seg(t, 0.2, 2.9))); fs = h * 0.07; num = str(fps); wd = word_width(num, fs, fs * 0.2)
-    cr.save(); cr.push_group(); draw_word(cr, num, w * 0.93 - wd - fs * 1.7, h * 0.06, fs, fs * 0.2, fs * 0.09, (1, 1, 1), CYAN, 1.0, t, 1.0, 1.2)
-    draw_word(cr, "FPS", w * 0.93 - fs * 1.5, h * 0.06 + fs * 0.45, fs * 0.5, fs * 0.125, fs * 0.05, (0.78, 0.92, 1.0), CYAN, 1.0, t, 1.0, 0.8)
-    cr.pop_group_to_source(); cr.paint_with_alpha(ease_out(seg(t, 0.2, 0.6))); cr.restore()
-    p = ease_out(seg(t, 0.1, 3.0)); by = h * 0.965
-    cr.set_source_rgba(0.1, 0.3, 0.7, 0.3); cr.rectangle(0, by, w, h * 0.012); cr.fill(); cr.set_source_rgba(*CYAN, 1); cr.rectangle(0, by, w * p, h * 0.012); cr.fill()
     # finale: GAME ON slams in at the right and stays (the ring keeps turning) until the game is on screen
     go_t = BURST_T0 + n * BURST_DT
     if t >= go_t:

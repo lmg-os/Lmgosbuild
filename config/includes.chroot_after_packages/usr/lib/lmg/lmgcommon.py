@@ -273,3 +273,16 @@ def is_protected_proc(name, cmdline="", pid=None):
 
 def is_protected_autostart(fn):
     return fn.lower().startswith(PROTECTED_AUTOSTART)
+
+
+def block_if_restricted(what="Control Panel"):
+    """An administrator can forbid a standard user to open Control Panel / Settings (Accounts page). Called first thing by those apps."""
+    try:
+        import sys, getpass, accounts_lib
+        u = getpass.getuser()
+        if accounts_lib.is_restricted(u):
+            d = Gtk.MessageDialog(message_type=Gtk.MessageType.INFO, buttons=Gtk.ButtonsType.OK, text=what)
+            d.format_secondary_text("This account is not allowed to open it. Ask an administrator.\nاین حساب اجازهٔ باز کردن این بخش را ندارد. از مدیر سیستم بخواهید.")
+            d.run(); d.destroy(); sys.exit(0)
+    except SystemExit: raise
+    except Exception: pass

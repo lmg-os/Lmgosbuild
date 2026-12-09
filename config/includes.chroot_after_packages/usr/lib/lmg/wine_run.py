@@ -114,31 +114,17 @@ def restore_compositor():
     subprocess.run(["/usr/local/bin/lmg-session-apply"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
 
 def game_start(plan):
-    """While the game runs: no compositor effects, background programs paused, the machine's performance mode on. Returns the function that undoes it."""
-    undone = []
-    def sh(*a): return subprocess.run(list(a), capture_output=True, text=True).returncode
-    if plan["suspend_compositor"] and sh("pgrep", "-x", "picom") == 0:
-        sh("pkill", "-x", "picom")
-        # bring the compositor back with the user's own settings (a bare "picom -b" lost the shadows, animations and round menus)
-        undone.append(restore_compositor)
-        # if this launcher is killed (window closed, logout of the game, crash) the watchdog still brings it back
-        try:
+    """While the game runs: the performance mode really is on (CPU, graphics clock, memory, no effects, background paused).
+    What was really done is saved for the launch animation. Returns the function that undoes it."""
+    import game_boost
+    undo, res = game_boost.apply({"cpu": bool(plan["cpu_boost"]), "gpu": bool(plan["gpu_boost"]), "ram": True,
+                                  "compositor": bool(plan["suspend_compositor"]), "background": plan["background"] == "pause"})
+    game_boost.save_last(res)
+    if any(r["key"] == "fx" for r in res):
+        try:            # if this launcher is killed the watchdog still brings the compositor back
             subprocess.Popen(["setsid", "sh", "-c", 'while kill -0 %d 2>/dev/null; do sleep 2; done; sleep 1; pgrep -u $(id -u) -x picom >/dev/null || /usr/local/bin/lmg-session-apply' % os.getpid()],
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, start_new_session=True)
         except Exception: pass
-    if plan["background"] == "pause":
-        stopped = []
-        for name in ("tumbler", "tumblerd", "xfce4-notifyd", "evolution-data-server", "trackerd", "tracker-miner-fs-3", "baloo_file"):
-            r = subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", name], capture_output=True, text=True)
-            for pid in r.stdout.split(): sh("kill", "-STOP", pid); stopped.append(pid)
-        if stopped: undone.append(lambda: [sh("kill", "-CONT", p) for p in stopped])
-    if plan["cpu_boost"] or plan["gpu_boost"]:
-        if sh("pkexec", "/usr/lib/lmg/bin/lmg-helper", "game-boost", "cpu" if plan["cpu_boost"] else "-", "gpu" if plan["gpu_boost"] else "-") == 0:
-            undone.append(lambda: sh("pkexec", "/usr/lib/lmg/bin/lmg-helper", "game-unboost"))
-    def undo():
-        for f in reversed(undone):
-            try: f()
-            except Exception: pass
     return undo
 
 def main():
