@@ -1,0 +1,68 @@
+Traceback (most recent call last):
+  File "/usr/lib/lmg/desktop_layer.py", line 172, in <lambda>
+    self.connect("realize", lambda *a: self.shape()); self.connect("map-event", lambda *a: GLib.idle_add(self.shape) and False)
+                                       ~~~~~~~~~~^^
+  File "/usr/lib/lmg/desktop_layer.py", line 241, in shape
+    if win: win.input_shape_combine_region(reg, 0, 0)
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+KeyError: 'could not find foreign type Region'
+Traceback (most recent call last):
+  File "/usr/lib/lmg/desktop_layer.py", line 261, in tick
+    if not busy: self.tick_id = 0; self.shape(); return False
+                                   ~~~~~~~~~~^^
+  File "/usr/lib/lmg/desktop_layer.py", line 241, in shape
+    if win: win.input_shape_combine_region(reg, 0, 0)
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+KeyError: 'could not find foreign type Region'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+Traceback (most recent call last):
+  File "/usr/lib/lmg/desktop_layer.py", line 241, in shape
+    if win: win.input_shape_combine_region(reg, 0, 0)
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+KeyError: 'could not find foreign type Region'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+Traceback (most recent call last):
+  File "/usr/lib/lmg/desktop_layer.py", line 171, in <lambda>
+    GLib.timeout_add_seconds(4, lambda: (self.refresh(), True)[1])
+                                         ~~~~~~~~~~~~^^
+  File "/usr/lib/lmg/desktop_layer.py", line 200, in refresh
+    self.area.queue_draw(); self.shape(); return True
+                            ~~~~~~~~~~^^
+  File "/usr/lib/lmg/desktop_layer.py", line 241, in shape
+    if win: win.input_shape_combine_region(reg, 0, 0)
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+KeyError: 'could not find foreign type Region'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+Traceback (most recent call last):
+  File "/usr/lib/lmg/desktop_layer.py", line 261, in tick
+    if not busy: self.tick_id = 0; self.shape(); return False
+                                   ~~~~~~~~~~^^
+  File "/usr/lib/lmg/desktop_layer.py", line 241, in shape
+    if win: win.input_shape_combine_region(reg, 0, 0)
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+KeyError: 'could not find foreign type Region'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'

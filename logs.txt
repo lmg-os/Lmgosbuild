@@ -1,0 +1,77 @@
+== /tmp/app-connector.log
+== /tmp/app-cp-disk.log
+/usr/lib/lmg/control_panel.py:52: DeprecationWarning: Gtk.Window.set_opacity is deprecated
+  self.set_opacity(0.0); self._t0 = GLib.get_monotonic_time()
+== /tmp/app-cp-hardware.log
+/usr/lib/lmg/control_panel.py:52: DeprecationWarning: Gtk.Window.set_opacity is deprecated
+  self.set_opacity(0.0); self._t0 = GLib.get_monotonic_time()
+== /tmp/app-cp-ram.log
+/usr/lib/lmg/control_panel.py:52: DeprecationWarning: Gtk.Window.set_opacity is deprecated
+  self.set_opacity(0.0); self._t0 = GLib.get_monotonic_time()
+== /tmp/app-cp-taskmgr.log
+    raise TypeError("indices must be integers, slice or tuple, not %s"
+                    % type(key).__name__)
+TypeError: indices must be integers, slice or tuple, not NoneType
+== /tmp/app-cp-test.log
+/usr/lib/lmg/control_panel.py:52: DeprecationWarning: Gtk.Window.set_opacity is deprecated
+  self.set_opacity(0.0); self._t0 = GLib.get_monotonic_time()
+== /tmp/app-cp-update.log
+/usr/lib/lmg/control_panel.py:52: DeprecationWarning: Gtk.Window.set_opacity is deprecated
+  self.set_opacity(0.0); self._t0 = GLib.get_monotonic_time()
+== /tmp/app-cp-upgrade.log
+/usr/lib/lmg/control_panel.py:52: DeprecationWarning: Gtk.Window.set_opacity is deprecated
+  self.set_opacity(0.0); self._t0 = GLib.get_monotonic_time()
+== /tmp/app-cp-welcome.log
+/usr/lib/lmg/control_panel.py:52: DeprecationWarning: Gtk.Window.set_opacity is deprecated
+  self.set_opacity(0.0); self._t0 = GLib.get_monotonic_time()
+== /tmp/app-fa-cp-update.log
+/usr/lib/lmg/control_panel.py:52: DeprecationWarning: Gtk.Window.set_opacity is deprecated
+  self.set_opacity(0.0); self._t0 = GLib.get_monotonic_time()
+== /tmp/app-fa-cp-welcome.log
+/usr/lib/lmg/control_panel.py:52: DeprecationWarning: Gtk.Window.set_opacity is deprecated
+  self.set_opacity(0.0); self._t0 = GLib.get_monotonic_time()
+== /tmp/app-fa-packages.log
+== /tmp/app-fa-settings-appearance.log
+== /tmp/app-installer.log
+  File "<frozen os>", line 654, in _execvpe
+  File "<frozen os>", line 645, in _execvpe
+FileNotFoundError: [Errno 2] No such file or directory
+== /tmp/app-language.log
+== /tmp/app-oobe.log
+  win.override_background_color(Gtk.StateFlags.NORMAL, Gdk.RGBA(0.02, 0.03, 0.07, 1))
+
+** (oobe.py:16347): WARNING **: 12:46:28.341: WEBKIT_HARDWARE_ACCELERATION_POLICY_ON_DEMAND is deprecated and is equivalent to WEBKIT_HARDWARE_ACCELERATION_POLICY_ALWAYS now
+== /tmp/app-packages.log
+== /tmp/app-services.log
+== /tmp/app-settings-about.log
+== /tmp/app-settings-appearance.log
+== /tmp/app-settings-desktop.log
+== /tmp/app-settings-display.log
+== /tmp/app-settings-keyboard.log
+== /tmp/app-settings-power.log
+== /tmp/app-settings-sidebar.log
+== /tmp/app-settings-startup.log
+== /tmp/app-settings-taskbar.log
+== /tmp/app-settings-tools.log
+== /tmp/app-settings-windows.log
+== /tmp/app-setup-0.log
+== /tmp/app-setup-1.log
+== /tmp/app-setup-2.log
+== /tmp/app-sidebar.log
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+== /tmp/app-splash.log
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+== /tmp/app-tutorial.log
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+== /tmp/app-update-view.log
+  w, h = scr.get_width(), scr.get_height()
+/usr/lib/lmg/update_view.py:26: DeprecationWarning: Gtk.Widget.override_background_color is deprecated
+  win.override_background_color(Gtk.StateFlags.NORMAL, Gdk.RGBA(0, 0, 0, 1))
+== /tmp/app-usbguard.log
+== /tmp/app-walls.log

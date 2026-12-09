@@ -1,0 +1,11 @@
+/work/tests/smoke_store.py:29: DeprecationWarning: WebKit2.WebView.run_javascript is deprecated
+  view.run_javascript(js, None, None, None)
+shot 00-pick-en
+shot 01-home-en
+shot 02-home-scrolled-en
+shot 03-detail-en
+shot 04-detail-scrolled-en
+shot 05-installing-en
+shot 06-games-en
+shot 07-search-en
+shot 08-windows-en

@@ -1,0 +1,66 @@
+dbus-daemon[17810]: [session uid=0 pid=17810 pidfd=5] Activating service name='org.a11y.Bus' requested by ':1.0' (uid=0 pid=17813 comm="xfwm4 --compositor=off" label="docker-default (enforce)")
+dbus-daemon[17810]: [session uid=0 pid=17810 pidfd=5] Successfully activated service 'org.a11y.Bus'
+dbus-daemon[17810]: [session uid=0 pid=17810 pidfd=5] Activating service name='org.xfce.Xfconf' requested by ':1.4' (uid=0 pid=17814 comm="xfdesktop" label="docker-default (enforce)")
+dbus-daemon[17810]: [session uid=0 pid=17810 pidfd=5] Activating service name='org.gtk.vfs.Daemon' requested by ':1.3' (uid=0 pid=17813 comm="xfwm4 --compositor=off" label="docker-default (enforce)")
+dbus-daemon[17810]: [session uid=0 pid=17810 pidfd=5] Successfully activated service 'org.xfce.Xfconf'
+dbus-daemon[17810]: [session uid=0 pid=17810 pidfd=5] Successfully activated service 'org.gtk.vfs.Daemon'
+dbus-daemon[17810]: [session uid=0 pid=17810 pidfd=5] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.4' (uid=0 pid=17814 comm="xfdesktop" label="docker-default (enforce)")
+dbus-daemon[17824]: Activating service name='org.a11y.atspi.Registry' requested by ':1.2' (uid=0 pid=17815 comm="xfce4-panel" label="docker-default (enforce)")
+dbus-daemon[17824]: Successfully activated service 'org.a11y.atspi.Registry'
+SpiRegistry daemon is running with well-known name - org.a11y.atspi.Registry
+dbus-daemon[17810]: [session uid=0 pid=17810 pidfd=5] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.9' (uid=0 pid=17850 comm="/usr/libexec/xdg-desktop-portal" label="docker-default (enforce)")
+dbus-daemon[17810]: [session uid=0 pid=17810 pidfd=5] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[17810]: [session uid=0 pid=17810 pidfd=5] Activating service name='org.freedesktop.portal.Documents' requested by ':1.9' (uid=0 pid=17850 comm="/usr/libexec/xdg-desktop-portal" label="docker-default (enforce)")
+dbus-daemon[17810]: [session uid=0 pid=17810 pidfd=5] Successfully activated service 'org.freedesktop.portal.Documents'
+fuse: device not found, try 'modprobe fuse' first
+error: fuse init failed: Can't mount path /root/.cache/doc
+
+(/usr/libexec/xdg-desktop-portal:17850): xdg-desktop-portal-WARNING **: 12:49:11.324: Document portal fuse mount point unknown: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name :1.11 was not provided by any .service files
+
+(/usr/libexec/xdg-desktop-portal:17850): xdg-desktop-portal-WARNING **: 12:49:11.324: Choosing gtk.portal for org.freedesktop.impl.portal.Lockdown as a last-resort fallback
+dbus-daemon[17810]: [session uid=0 pid=17810 pidfd=5] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.9' (uid=0 pid=17850 comm="/usr/libexec/xdg-desktop-portal" label="docker-default (enforce)")
+
+(xdg-desktop-portal-gtk:17875): xdg-desktop-portal-gtk-WARNING **: 12:49:11.338: error: Could not connect: No such file or directory
+
+dbus-daemon[17810]: [session uid=0 pid=17810 pidfd=5] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
+
+(/usr/libexec/xdg-desktop-portal:17850): xdg-desktop-portal-WARNING **: 12:49:11.359: Failed to create RealtimeKit proxy: Could not connect: No such file or directory
+
+(/usr/libexec/xdg-desktop-portal:17850): xdg-desktop-portal-WARNING **: 12:49:11.359: Choosing gtk.portal for org.freedesktop.impl.portal.Settings as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:17850): xdg-desktop-portal-WARNING **: 12:49:11.360: Choosing gtk.portal for org.freedesktop.impl.portal.FileChooser as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:17850): xdg-desktop-portal-WARNING **: 12:49:11.360: Choosing gtk.portal for org.freedesktop.impl.portal.AppChooser as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:17850): xdg-desktop-portal-WARNING **: 12:49:11.361: Choosing gtk.portal for org.freedesktop.impl.portal.Print as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:17850): xdg-desktop-portal-WARNING **: 12:49:11.361: Choosing gtk.portal for org.freedesktop.impl.portal.Notification as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:17850): xdg-desktop-portal-WARNING **: 12:49:11.362: Choosing gtk.portal for org.freedesktop.impl.portal.Inhibit as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:17850): xdg-desktop-portal-WARNING **: 12:49:11.363: Choosing gtk.portal for org.freedesktop.impl.portal.Access as a last-resort fallback
+[W][12:49:11.364051] pw.conf      | [          conf.c: 1182 try_load_conf()] can't load config client.conf: No such file or directory
+[E][12:49:11.364062] pw.conf      | [          conf.c: 1215 pw_conf_load_conf_for_context()] can't load config client.conf: No such file or directory
+
+(/usr/libexec/xdg-desktop-portal:17850): xdg-desktop-portal-WARNING **: 12:49:11.364: Failed connect to PipeWire: Couldn't create PipeWire context
+
+(/usr/libexec/xdg-desktop-portal:17850): xdg-desktop-portal-WARNING **: 12:49:11.364: Choosing gtk.portal for org.freedesktop.impl.portal.Account as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:17850): xdg-desktop-portal-WARNING **: 12:49:11.365: Choosing gtk.portal for org.freedesktop.impl.portal.Email as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:17850): xdg-desktop-portal-WARNING **: 12:49:11.365: Choosing gtk.portal for org.freedesktop.impl.portal.DynamicLauncher as a last-resort fallback
+dbus-daemon[17810]: [session uid=0 pid=17810 pidfd=5] Successfully activated service 'org.freedesktop.portal.Desktop'
+dbus-daemon[17810]: [session uid=0 pid=17810 pidfd=5] Activating service name='org.freedesktop.Notifications' requested by ':1.15' (uid=0 pid=17891 comm="/usr/lib/x86_64-linux-gnu/xfce4/panel/wrapper-2.0" label="docker-default (enforce)")
+dbus-daemon[17810]: [session uid=0 pid=17810 pidfd=5] Successfully activated service 'org.freedesktop.Notifications'
+dbus-daemon[17810]: [session uid=0 pid=17810 pidfd=5] Connection :1.18 (uid=0 pid=17950 comm="dbus-monitor --session interface='org.freedesktop." label="docker-default (enforce)") became a monitor.
+dbus-daemon[17810]: [session uid=0 pid=17810 pidfd=5] Activating service name='org.freedesktop.systemd1' requested by ':1.21' (uid=0 pid=17980 comm="systemctl --user import-environment DISPLAY XAUTHO" label="docker-default (enforce)")
+dbus-daemon[17810]: [session uid=0 pid=17810 pidfd=5] Activated service 'org.freedesktop.systemd1' failed: Process org.freedesktop.systemd1 exited with status 1
+)" >> /work/out/autohide.txt; done
+  xdotool mousemove 600 300; sleep 2; import -window root /work/out/autohide-1-after-restart.png
+  xdotool mousemove 600 765; sleep 3; import -window root /work/out/autohide-2-mouse-bottom.png
+  xdotool mousemove 600 300; sleep 2; xdotool mousemove 600 1; sleep 3; import -window root /work/out/autohide-3-mouse-top.png
+: -c: line 30: unexpected EOF while looking for matching `)'
+A connection to the bus can't be made
+
+(xfconfd:17835): xfconfd-WARNING **: 12:50:53.561: Name org.xfce.Xfconf lost on the message dbus, exiting.
+X connection to :100 broken (explicit kill or server shutdown).

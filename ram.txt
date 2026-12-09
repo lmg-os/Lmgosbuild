@@ -1,0 +1,14 @@
+== baseline (XFCE)
+xfwm4 34.7 MB
+xfdesktop 47.8 MB
+xfce4-panel 34.7 MB
+xfconfd 1.1 MB
+sidebar.py 24.1 MB
+desktop_sync.py 
+desktop_layer.py 25.2 MB
+lmg-sound-daemon 7.1 MB
+control_panel (open) 32.8 MB
+== merged
+layer+sidebar (one process) 33.7 MB
+standalone sidebar still running: no
+sidebar processes: 3  layer processes: 4
