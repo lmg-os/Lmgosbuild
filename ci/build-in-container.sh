@@ -33,6 +33,8 @@ if [ "$VARIANT" = net ]; then
   # the kernel and initrd already sit next to the squashfs on the ISO: do not carry a second (incompressible) copy inside it
   export MKSQUASHFS_OPTIONS="-b 1048576 -Xdict-size 100% -Xbcj x86 -wildcards -e boot/vmlinuz* boot/initrd.img*"
 fi
+# bigger blocks + x86 filter: a smaller squashfs (target: a full ISO under GitHub's 2 GiB per-file limit, so it is one file)
+[ "$VARIANT" = net ] || export MKSQUASHFS_OPTIONS="-b 1048576 -Xdict-size 100% -Xbcj x86"
 lb config
 if [ "$VARIANT" = net ]; then
   sed -i 's/^LB_ISO_VOLUME=.*/LB_ISO_VOLUME="LMG_NET_INSTALL"/' config/binary

@@ -27,8 +27,10 @@ jobs:
         run: |
           sudo apt-get install -y -qq xdelta3 >/dev/null
           mkdir d && cd d
-          gh release download "${{ inputs.delta_old }}" --repo "${{ github.repository }}" -p LMG-OS-amd64.iso -O old.iso
-          gh release download "${{ inputs.delta_new }}" --repo "${{ github.repository }}" -p LMG-OS-amd64.iso -O new.iso
+          # a release holds the ISO either as one file or (over 2 GiB) as .part00, .part01, ...: join the parts in order
+          get() { mkdir "$2"; gh release download "$1" --repo "${{ github.repository }}" -p 'LMG-OS-amd64.iso*' -D "$2"; rm -f "$2"/*.sha256; cat "$2"/LMG-OS-amd64.iso* > "$2.iso"; rm -rf "$2"; }
+          get "${{ inputs.delta_old }}" old; get "${{ inputs.delta_new }}" new
+          ls -la old.iso new.iso
           out="LMG-OS-update-from-${{ inputs.delta_old }}-to-${{ inputs.delta_new }}.xdelta"
           xdelta3 -e -9 -S none -B 2147483648 -I 0 -s old.iso new.iso "$out"
           xdelta3 -d -s old.iso "$out" check.iso && cmp check.iso new.iso && echo "update file verified"
