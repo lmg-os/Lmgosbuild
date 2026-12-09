@@ -3,7 +3,7 @@ Pure functions (no GTK) so they are tested. Anything unknown or out of range in 
 import json, os
 
 PATH = os.path.expanduser("~/.config/lmg/sidebar.json")
-MIN_W, MAX_W, DEF_W = 220, 460, 270
+MIN_W, MAX_W, DEF_W = 280, 460, 300   # the header row (title + 3 buttons) needs ~275 px
 DEFAULT_IDS = ["quick_apps", "cpu_graph", "ram_graph", "power"]
 
 def default(): return {"version": 1, "side": "right", "width": DEF_W, "widgets": [{"id": i, "where": "bar"} for i in DEFAULT_IDS]}

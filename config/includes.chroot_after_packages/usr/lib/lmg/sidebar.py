@@ -89,7 +89,7 @@ class Sidebar(Gtk.Window):
         top.pack_end(self.pin, False, False, 0); top.pack_end(st, False, False, 0); top.pack_end(ed, False, False, 0)
         root.pack_start(top, False, False, 0); root.pack_start(Gtk.Separator(), False, False, 0)
         # the widgets scroll when they are more than the screen is high; they can never make the panel wider or taller than the screen
-        sc = Gtk.ScrolledWindow(); sc.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC); sc.set_propagate_natural_width(False); sc.set_propagate_natural_height(False); sc.set_min_content_width(self.W - 28)
+        sc = Gtk.ScrolledWindow(); sc.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC); sc.set_propagate_natural_width(False); sc.set_propagate_natural_height(False); sc.set_min_content_width(max(120, self.W - 70))
         sc.set_shadow_type(Gtk.ShadowType.NONE); box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8); sc.add(box); root.pack_start(sc, True, True, 0)
         self.bar_w = []
         for wid in SL.ids(self.cfg, "bar"):

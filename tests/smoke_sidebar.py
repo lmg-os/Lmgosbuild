@@ -18,6 +18,13 @@ for wid, d in SW.REG.items():
     except Exception as e: bad.append((wid, repr(e)))
 assert not bad, bad
 print(len(SW.REG), "widgets build and update")
+# the DEFAULT layout (what a new user gets) must fit its own width and stay on screen
+_d = SL.default(); SL.save(_d, set(SW.REG), SL.PATH); _s = SB.Sidebar(); _s.show_panel(animate=False)
+for _ in range(30):
+    while Gtk.events_pending(): Gtk.main_iteration()
+_x, _y = _s.get_position(); _w, _h = _s.get_size(); _g = Gdk.Display.get_default().get_monitor(0).get_geometry()
+assert _w <= _d["width"] + 2 and _x + _w <= _g.width, "DEFAULT layout is wider than its width or off screen: %s" % ((_x, _w, _g.width),)
+_s.hide_panel(); _s.destroy()
 mode = sys.argv[1] if len(sys.argv) > 1 else "right"
 cfg = SL.normalize({"side": mode, "width": 460, "widgets": [{"id": i, "where": "bar"} for i in SW.REG if i not in ("brightness",)][:40]}, set(SW.REG)); SL.save(cfg, set(SW.REG), SL.PATH)
 sb = SB.Sidebar(); sb.show_panel(animate=False)

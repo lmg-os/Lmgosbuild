@@ -493,11 +493,11 @@ def mounts_text():
     return "\n".join(out[:4]) or "-"
 
 def power_widget():
-    w = Wd(); box = Gtk.Box(spacing=8, homogeneous=True); w.root.pack_start(box, False, False, 0)
+    w = Wd(); box = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=3, column_spacing=8, row_spacing=8, homogeneous=True); w.root.pack_start(box, False, False, 0)   # wraps instead of widening the panel
     for label_, icon, mode in ((t("logout"), "system-log-out-symbolic", "logout"), (t("restart"), "system-reboot-symbolic", "restart"), (t("shutdown"), "system-shutdown-symbolic", "shutdown")):
         b = Gtk.Button(); b.get_style_context().add_class("lmg-power"); b.set_tooltip_text(label_); v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        v.pack_start(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.LARGE_TOOLBAR), False, False, 0); sl = Gtk.Label(label=label_); sl.set_line_wrap(True); sl.set_width_chars(5); sl.set_max_width_chars(9); sl.set_justify(Gtk.Justification.CENTER); v.pack_start(sl, False, False, 0); b.add(v)
-        b.connect("clicked", lambda _b, m=mode: spawn(["lmg-power", m])); box.pack_start(b, True, True, 0)
+        v.pack_start(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.LARGE_TOOLBAR), False, False, 0); sl = Gtk.Label(label=label_); sl.set_ellipsize(3); sl.set_width_chars(1); sl.set_max_width_chars(8); sl.set_justify(Gtk.Justification.CENTER); v.pack_start(sl, False, False, 0); b.add(v)
+        b.connect("clicked", lambda _b, m=mode: spawn(["lmg-power", m])); box.add(b)
     return w
 
 def quick_apps_widget():
