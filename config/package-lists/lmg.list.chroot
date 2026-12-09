@@ -257,3 +257,6 @@ locales
 task-persian
 aspell-fa
 locales
+
+# Face Lock (works offline with the bundled models)
+python3-opencv

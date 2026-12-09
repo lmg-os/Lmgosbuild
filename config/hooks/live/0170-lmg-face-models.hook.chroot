@@ -1,0 +1,18 @@
+#!/bin/sh
+# Face Lock works offline: put the two small recognition models (YuNet + SFace, from OpenCV's model zoo) into the system, compressed.
+set -e
+D=/usr/share/lmg/face-models
+mkdir -p "$D"
+B=https://github.com/opencv/opencv_zoo/raw/main/models
+for pair in "face_detection_yunet/face_detection_yunet_2023mar.onnx 100000" "face_recognition_sface/face_recognition_sface_2021dec.onnx 20000000"; do
+  set -- $pair
+  f=$(basename "$1")
+  ok=0
+  for try in 1 2 3; do
+    if curl -fsSL --retry 2 -o "/tmp/$f" "$B/$1" && [ "$(stat -c %s "/tmp/$f")" -ge "$2" ]; then ok=1; break; fi
+    sleep 3
+  done
+  if [ "$ok" = 1 ]; then xz -9e -T0 -c "/tmp/$f" > "$D/$f.xz"; echo "lmg: face model $f bundled ($(stat -c %s "$D/$f.xz") bytes)"; else echo "lmg: WARNING face model $f could not be downloaded; it will be downloaded when Face Lock is switched on"; fi
+  rm -f "/tmp/$f"
+done
+exit 0

@@ -12,6 +12,7 @@ DETECT = "face_detection_yunet_2023mar.onnx"
 RECOGN = "face_recognition_sface_2021dec.onnx"
 URLS = {DETECT: "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/" + DETECT,
         RECOGN: "https://github.com/opencv/opencv_zoo/raw/main/models/face_recognition_sface/" + RECOGN}
+BUNDLE = "/usr/share/lmg/face-models"                        # the two models, compressed (.xz), come inside the ISO
 MIN_SIZE = {DETECT: 100_000, RECOGN: 20_000_000}          # a download that is smaller than this is an error page, not a model
 THRESHOLD = 0.45                                           # SFace cosine score; the authors' suggestion is 0.363, this is stricter
 PAM_LINE = "auth    sufficient    pam_exec.so quiet /usr/lib/lmg/bin/lmg-face-pam   # lmg-face-lock"
@@ -103,6 +104,25 @@ def delete_faces(user, base=DIR):
     for p in (user_file(user, base), marker(user, base)):
         try: os.remove(p)
         except OSError: pass
+
+def install_bundled(models=MODELS, bundle=BUNDLE, check=None):
+    """Unpack the models that came with the system (no internet needed). Returns True when both models are in place and load."""
+    import lzma, shutil
+    os.makedirs(models, mode=0o755, exist_ok=True)
+    for n in (DETECT, RECOGN):
+        dest = os.path.join(models, n)
+        if os.path.exists(dest) and os.path.getsize(dest) >= MIN_SIZE[n] and (check or model_loads)(dest, n): continue
+        src = os.path.join(bundle, n + ".xz")
+        if not os.path.exists(src): return False
+        try:
+            with lzma.open(src, "rb") as a, open(dest + ".part", "wb") as b: shutil.copyfileobj(a, b)
+            if os.path.getsize(dest + ".part") < MIN_SIZE[n] or not (check or model_loads)(dest + ".part", n): os.remove(dest + ".part"); return False
+            os.replace(dest + ".part", dest)
+        except Exception:
+            try: os.remove(dest + ".part")
+            except OSError: pass
+            return False
+    return True
 
 def models_ready(base=MODELS):
     return all(os.path.exists(os.path.join(base, n)) and os.path.getsize(os.path.join(base, n)) >= MIN_SIZE[n] for n in (DETECT, RECOGN))

@@ -12,10 +12,20 @@ def log(msg):
         with open(LOG, "a") as f: f.write("%s %s\n" % (time.strftime("%F %T"), msg))
     except OSError: pass
 
-def live_dir():
-    """The live/ folder of the medium the running live system came from (USB stick or the recovery image), or None."""
-    for d in LIVE_DIRS:
+def live_dir(mounts="/proc/mounts", extra=()):
+    """The live/ folder of the medium the running live system came from (USB stick, the ISO file found with findiso=, or the recovery image), or None.
+    The usual places first; then every mounted medium (iso9660/udf/loop/vfat/exfat/ntfs/ext4...) that has live/filesystem.squashfs."""
+    for d in tuple(extra) + LIVE_DIRS:
         if os.path.exists(os.path.join(d, "filesystem.squashfs")): return d
+    try:
+        for ln in open(mounts):
+            p = ln.split()
+            if len(p) < 3: continue
+            mp = p[1].replace("\\040", " ")
+            if mp.startswith(("/proc", "/sys", "/dev", "/run/user")) and not mp.startswith("/run/live"): continue
+            d = os.path.join(mp, "live")
+            if os.path.exists(os.path.join(d, "filesystem.squashfs")) and not mp.startswith(("/target", "/mnt/lmg", "/run/lmg/newos")): return d
+    except OSError: pass
     return None
 
 def _pick(d, pat):

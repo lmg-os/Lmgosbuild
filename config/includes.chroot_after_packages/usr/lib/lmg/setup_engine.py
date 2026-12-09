@@ -581,15 +581,29 @@ class Installer:
             raise InstallError("the boot menu was not created")
 
     def store_recovery(self):
-        """Keep a healthy copy of the system on the new disk: the boot menu entry "LMG OS Repair Options" starts from it (not in the online installer)."""
+        """Keep a healthy copy of the system on the new disk: the boot menu entry "LMG OS Repair Options" starts from it (not in the online installer).
+        Tries again with less spare room when the first try fails; when it still fails a marker tells LMG Repair that the copy is missing."""
         try:
             import recovery_lib as RC, lmgupgrade as LG
             last = [-1]
             def prog(p, t):
                 v = 95 + int(p * 0.02)
                 if v != last[0]: last[0] = v; self.progress(v, "finish", "")
-            ok, msg = RC.store_from_live(TARGET, LG.current_version("/") or "", prog)
+            ver = LG.current_version("/") or ""
+            ok, msg = RC.store_from_live(TARGET, ver, prog)
             log("recovery image: %s %s" % (ok, msg))
+            if not ok and "online installer" not in msg:
+                d = RC.live_dir()
+                if d:
+                    ok, msg = RC.store_image(d, TARGET, ver, prog, margin=200 << 20)
+                    log("recovery image (second try, less spare room): %s %s" % (ok, msg))
+            mark = TARGET + "/var/lib/lmg/recovery-missing"
+            if RC.status(TARGET).get("present"):
+                try: os.remove(mark)
+                except OSError: pass
+            else:
+                os.makedirs(os.path.dirname(mark), exist_ok=True); open(mark, "w").write(msg or "no repair copy was stored\n")
+                log("RECOVERY COPY MISSING: " + (msg or ""))
         except Exception as e:
             log("recovery image failed: %r" % (e,))
 
