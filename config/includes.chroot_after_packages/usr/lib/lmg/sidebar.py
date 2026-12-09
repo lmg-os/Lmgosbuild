@@ -75,7 +75,7 @@ class Sidebar(Gtk.Window):
     def build(self):
         for c in self.get_children(): self.remove(c)
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8); root.set_border_width(12); self.add(root)
-        top = Gtk.Box(spacing=8)
+        top = Gtk.Box(spacing=6)
         try:
             pb = GdkPixbuf.Pixbuf.new_from_file_at_size(SHARE + "/branding/logo-main.png", 30, 30); self.logo = Gtk.Image.new_from_pixbuf(pb); top.pack_start(self.logo, False, False, 0)
         except Exception: self.logo = None
@@ -86,6 +86,7 @@ class Sidebar(Gtk.Window):
         st = Gtk.Button(); st.set_tooltip_text(t("sb_settings")); st.add(Gtk.Image.new_from_icon_name("preferences-system-symbolic", Gtk.IconSize.BUTTON))
         st.connect("clicked", lambda *_: launch_app(["lmg-control-panel", "settings"]))
         ed = Gtk.Button(); ed.set_tooltip_text(SW.tr("Edit widgets", "ویرایش ویجت‌ها")); ed.add(Gtk.Image.new_from_icon_name("document-edit-symbolic", Gtk.IconSize.BUTTON)); ed.connect("clicked", lambda *_: launch_app(["lmg-sidebar-edit"]))
+        for _b in (self.pin, st, ed): _b.get_style_context().add_class("lmg-hbtn")
         top.pack_end(self.pin, False, False, 0); top.pack_end(st, False, False, 0); top.pack_end(ed, False, False, 0)
         root.pack_start(top, False, False, 0); root.pack_start(Gtk.Separator(), False, False, 0)
         # the widgets scroll when they are more than the screen is high; they can never make the panel wider or taller than the screen

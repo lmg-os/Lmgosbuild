@@ -247,3 +247,8 @@ button.lmg-tile:active { box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
 .lmg-wclock { font-size: 22pt; font-weight: bold; color: #e8f2ff; }
 .lmg-wcard progressbar trough, .lmg-wcard progressbar progress { min-height: 8px; border-radius: 4px; }
 .lmg-float { background-color: transparent; }
+
+/* small buttons in the sidebar header (so the header fits the narrowest sidebar) */
+button.lmg-hbtn { padding: 6px 8px; min-width: 0; }
+.lmg-plabel { font-size: 12px; }
+button.lmg-power { padding: 8px 4px; }
