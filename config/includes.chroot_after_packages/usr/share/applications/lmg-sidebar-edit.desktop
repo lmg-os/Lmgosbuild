@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Sidebar widgets
+Name[fa]=ویجت‌های سایدبار
+Comment=Choose and arrange the sidebar widgets
+Comment[fa]=انتخاب و چیدمان ویجت‌های سایدبار
+Exec=lmg-sidebar-edit
+Icon=lmg-control-panel
+Terminal=false
+Categories=Settings;System;

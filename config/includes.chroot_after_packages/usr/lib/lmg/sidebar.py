@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""LMG OS right-edge sidebar: hot edge, slide animation, pin (dock/overlay), quick apps, CPU/RAM graphs, power."""
+"""LMG OS sidebar: hot edge (right or left), slide animation, pin (dock/overlay), 60+ widgets you choose and order (sidebar_widgets / sidebar_layout), widgets that float on the desktop."""
 import os, subprocess, sys, time
 sys.path.insert(0, "/usr/lib/lmg")
 from lmgcommon import *
@@ -12,41 +12,50 @@ try:
 except Exception:
     GdkX11 = None
 
-W = 250
 TASKBAR_FALLBACK = 0
+import sidebar_layout as SL
+import sidebar_widgets as SW
+Graph = SW.Graph
 
-class Graph(Gtk.DrawingArea):
-    def __init__(self, color):
-        super().__init__(); self.set_size_request(-1, 54); self.data = [0.0] * 60; self.color = color
-    def push(self, v):
-        self.data.append(v); self.data = self.data[-60:]; self.queue_draw()
-    def do_draw(self, cr):
-        w, h = self.get_allocated_width(), self.get_allocated_height()
-        r, g, b = self.color
-        cr.set_source_rgba(0.04, 0.08, 0.16, 0.9); cr.rectangle(0, 0, w, h); cr.fill()
-        cr.set_source_rgba(r, g, b, 0.18)
-        cr.move_to(0, h)
-        for i, v in enumerate(self.data): cr.line_to(i * w / 59.0, h - v * (h - 4))
-        cr.line_to(w, h); cr.close_path(); cr.fill()
-        cr.set_source_rgba(r, g, b, 1); cr.set_line_width(1.6)
-        for i, v in enumerate(self.data):
-            (cr.move_to if i == 0 else cr.line_to)(i * w / 59.0, h - v * (h - 4))
-        cr.stroke()
+class FloatWin(Gtk.Window):
+    """A widget that lives on the desktop instead of in the sidebar; drag it anywhere, its place is remembered."""
+    def __init__(self, host, wid, wd, x, y, width):
+        super().__init__(type=Gtk.WindowType.TOPLEVEL, title="LMG widget")
+        self.host, self.wid, self.wd = host, wid, wd
+        self.set_decorated(False); self.set_resizable(False); self.set_keep_below(True); self.stick(); self.set_skip_taskbar_hint(True); self.set_skip_pager_hint(True)
+        self.set_app_paintable(True)
+        vis = self.get_screen().get_rgba_visual()
+        if vis is not None: self.set_visual(vis)
+        self.get_style_context().add_class("lmg-float")
+        eb = Gtk.EventBox(); eb.set_visible_window(False); eb.connect("button-press-event", self.on_press); eb.add(wd.root); self.add(eb)
+        self.set_size_request(max(180, width - 40), -1); self.move(x, y); self._sv = 0
+        self.connect("configure-event", self.on_conf); self.show_all()
+    def on_press(self, w, ev):
+        if ev.button == 1 and not isinstance(self.get_focus(), (Gtk.Entry, Gtk.TextView)) and ev.window == w.get_window():
+            self.begin_move_drag(1, int(ev.x_root), int(ev.y_root), ev.time)
         return False
+    def on_conf(self, *_):
+        if self._sv: GLib.source_remove(self._sv)
+        self._sv = GLib.timeout_add(600, self.save); return False
+    def save(self):
+        self._sv = 0; x, y = self.get_position(); self.host.float_moved(self.wid, x, y); return False
 
 class Sidebar(Gtk.Window):
     def __init__(self):
         super().__init__(type=Gtk.WindowType.TOPLEVEL, title="LMG Sidebar")
         self.s = load_settings(); self._mtime = self._conf_mtime()
+        self.known = set(SW.REG); self.cfg = SL.load(self.known); self._lmtime = self._layout_mtime()
+        self.W = self.cfg["width"]; self.side = self.cfg["side"]
         self.set_decorated(False); self.set_resizable(False); self.set_keep_above(True); self.stick()
         self.set_skip_taskbar_hint(True); self.set_skip_pager_hint(True); self.set_accept_focus(False)
         self.set_type_hint(Gdk.WindowTypeHint.DOCK)
-        self.shown = False; self.anim = 0; self.leave_t = None; self.strut_on = False
-        self.pinned = bool(self.s.get("sidebar_pinned"))
+        self.shown = False; self.anim = 0; self.leave_t = None; self.strut_on = False; self.tick = 0
+        self.pinned = bool(self.s.get("sidebar_pinned")); self.bar_w = []; self.floats = {}
         self.geom()
-        self.set_size_request(W, self.hgt); self.set_default_size(W, self.hgt)
+        self.set_size_request(self.W, self.hgt); self.set_default_size(self.W, self.hgt)
         self.get_style_context().add_class("lmg-sidebar")
         self.build()
+        self.sync_floats()
         GLib.timeout_add(90, self.poll)
         GLib.timeout_add_seconds(1, self.sample)
         if self.pinned: self.show_panel(animate=False)
@@ -56,59 +65,59 @@ class Sidebar(Gtk.Window):
         d = Gdk.Display.get_default(); mon = d.get_primary_monitor() or d.get_monitor(0)
         g = mon.get_geometry(); wa = mon.get_workarea()
         self.sx, self.sw = g.x, g.width; self.y0 = wa.y; self.hgt = max(300, wa.height)
-        if self.strut_on:  # workarea already excludes our own strut width; fine for height
-            pass
-    def cur_w(self):
-        # the window can end up wider than W when some content needs more room (long labels, a bigger font): place it by its REAL width,
-        # otherwise its right part falls beyond the screen edge
-        try:
-            pw = self.get_preferred_width()[0] if self.get_child() else W
-            aw = self.get_allocated_width() if self.get_realized() else 0
-        except Exception: pw = aw = 0
-        return max(W, pw, aw) if self.sw > 3 * W else max(W, min(max(pw, aw), self.sw))
-    def x_shown(self): return max(self.sx, self.sx + self.sw - self.cur_w())
-    def x_hidden(self): return self.sx + self.sw
+        # never wider than a third of the screen, so a small screen can never push the panel outside
+        self.W = min(self.cfg["width"], max(SL.MIN_W, self.sw // 3 if self.sw < 3 * SL.MAX_W else SL.MAX_W))
+    def cur_w(self): return self.W
+    def x_shown(self): return SL.geometry(self.side, self.W, self.sx, self.sw, self.y0, self.hgt, True)[0]
+    def x_hidden(self): return SL.geometry(self.side, self.W, self.sx, self.sw, self.y0, self.hgt, False)[0]
 
     # ---------- ui ----------
     def build(self):
-        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10); root.set_border_width(14); self.add(root)
+        for c in self.get_children(): self.remove(c)
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8); root.set_border_width(12); self.add(root)
         top = Gtk.Box(spacing=8)
         try:
             pb = GdkPixbuf.Pixbuf.new_from_file_at_size(SHARE + "/branding/logo-main.png", 30, 30); self.logo = Gtk.Image.new_from_pixbuf(pb); top.pack_start(self.logo, False, False, 0)
-        except Exception: pass
+        except Exception: self.logo = None
         nm = Gtk.Label(label="LMG OS"); nm.get_style_context().add_class("lmg-title"); top.pack_start(nm, False, False, 0)
         self.pin = Gtk.ToggleButton(); self.pin.set_tooltip_text(t("sb_pin")); self.pin.get_style_context().add_class("lmg-pin")
         self.pin.add(self._icon(["view-pin-symbolic", "starred-symbolic", "emblem-favorite-symbolic"], t("sb_pin")))
         self.pin.set_active(self.pinned); self.pin.connect("toggled", self.on_pin)
         st = Gtk.Button(); st.set_tooltip_text(t("sb_settings")); st.add(Gtk.Image.new_from_icon_name("preferences-system-symbolic", Gtk.IconSize.BUTTON))
         st.connect("clicked", lambda *_: launch_app(["lmg-control-panel", "settings"]))
-        top.pack_end(self.pin, False, False, 0); top.pack_end(st, False, False, 0)
-        root.pack_start(top, False, False, 0)
-        root.pack_start(Gtk.Separator(), False, False, 0)
+        ed = Gtk.Button(); ed.set_tooltip_text(SW.tr("Edit widgets", "ویرایش ویجت‌ها")); ed.add(Gtk.Image.new_from_icon_name("document-edit-symbolic", Gtk.IconSize.BUTTON)); ed.connect("clicked", lambda *_: launch_app(["lmg-sidebar-edit"]))
+        top.pack_end(self.pin, False, False, 0); top.pack_end(st, False, False, 0); top.pack_end(ed, False, False, 0)
+        root.pack_start(top, False, False, 0); root.pack_start(Gtk.Separator(), False, False, 0)
+        # the widgets scroll when they are more than the screen is high; they can never make the panel wider or taller than the screen
+        sc = Gtk.ScrolledWindow(); sc.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC); sc.set_propagate_natural_width(False); sc.set_propagate_natural_height(False); sc.set_min_content_width(self.W - 28)
+        sc.set_shadow_type(Gtk.ShadowType.NONE); box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8); sc.add(box); root.pack_start(sc, True, True, 0)
+        self.bar_w = []
+        for wid in SL.ids(self.cfg, "bar"):
+            try: wd = SW.REG[wid]["make"]()
+            except Exception as e: print("lmg: widget", wid, "failed:", e, file=sys.stderr); continue
+            self.bar_w.append((wid, wd, 0)); box.pack_start(wd.root, False, False, 0)
+        tm = Gtk.Label(label=f"{TEAM}  ·  LMG OS {VERSION}"); tm.get_style_context().add_class("lmg-team"); tm.set_ellipsize(3); root.pack_start(tm, False, False, 0)
+        self.set_size_request(self.W, self.hgt)
+        root.show_all(); self.update_widgets(force=True)
 
-        apps = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        for label, cmd, icon in self.s.get("quick_apps", [])[:5]:
-            b = Gtk.Button(); b.get_style_context().add_class("lmg-sbtn"); h = Gtk.Box(spacing=12)
-            h.pack_start(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.LARGE_TOOLBAR), False, False, 0)
-            l = Gtk.Label(label=label, xalign=0); h.pack_start(l, True, True, 0); b.add(h)
-            b.connect("clicked", lambda _b, c=cmd: launch_app(c.split())); apps.pack_start(b, False, False, 0)
-        root.pack_start(apps, False, False, 0)
-        root.pack_start(Gtk.Separator(), False, False, 0)
+    def sync_floats(self):
+        want = {w["id"]: w for w in self.cfg["widgets"] if w["where"] == "desktop"}
+        for wid in list(self.floats):
+            if wid not in want: self.floats.pop(wid).destroy()
+        for wid, e in want.items():
+            if wid in self.floats: continue
+            try: wd = SW.REG[wid]["make"]()
+            except Exception as ex: print("lmg: widget", wid, "failed:", ex, file=sys.stderr); continue
+            fw = FloatWin(self, wid, wd, e.get("x", 80), e.get("y", 120), self.W); self.floats[wid] = fw; wd.update()
 
-        self.cpu_l = Gtk.Label(label="CPU", xalign=0); self.cpu_g = Graph((0.12, 0.56, 1.0))
-        self.ram_l = Gtk.Label(label="RAM", xalign=0); self.ram_g = Graph((0.0, 0.82, 1.0))
-        for w in (self.cpu_l, self.cpu_g, self.ram_l, self.ram_g): root.pack_start(w, False, False, 0)
-        root.pack_start(Gtk.Box(), True, True, 0)
+    def float_moved(self, wid, x, y):
+        SL.place(self.cfg, wid, x, y)
+        try: SL.save(self.cfg, self.known); self._lmtime = self._layout_mtime()
+        except Exception: pass
 
-        pw = Gtk.Box(spacing=8, homogeneous=True)
-        for label, icon, mode in ((t("logout"), "system-log-out-symbolic", "logout"), (t("restart"), "system-reboot-symbolic", "restart"), (t("shutdown"), "system-shutdown-symbolic", "shutdown")):
-            b = Gtk.Button(); b.get_style_context().add_class("lmg-power"); b.set_tooltip_text(label)
-            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2); v.pack_start(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.LARGE_TOOLBAR), False, False, 0)
-            sl = Gtk.Label(label=label); sl.set_line_wrap(True); sl.set_width_chars(5); sl.set_max_width_chars(9); sl.set_justify(Gtk.Justification.CENTER); v.pack_start(sl, False, False, 0); b.add(v)
-            b.connect("clicked", lambda _b, m=mode: spawn(["lmg-power", m])); pw.pack_start(b, True, True, 0)
-        root.pack_start(pw, False, False, 0)
-        tm = Gtk.Label(label=f"{TEAM}  ·  LMG OS {VERSION}"); tm.get_style_context().add_class("lmg-team"); root.pack_start(tm, False, False, 0)
-        root.show_all()
+    def _layout_mtime(self):
+        try: return os.stat(SL.PATH).st_mtime
+        except Exception: return 0
 
     def _icon(self, names, fallback):
         th = Gtk.IconTheme.get_default()
@@ -121,13 +130,25 @@ class Sidebar(Gtk.Window):
         try: return os.stat(CONF).st_mtime
         except Exception: return 0
 
+    def update_widgets(self, force=False):
+        """Each widget is refreshed at its own pace (`every` seconds); widgets that have nothing to show (no battery...) are left out."""
+        def run(wd, last):
+            if force or self.tick - last >= wd.every:
+                try: wd.update()
+                except Exception: pass
+                return self.tick
+            return last
+        self.bar_w = [(wid, wd, run(wd, last)) if self.shown or force else (wid, wd, last) for wid, wd, last in self.bar_w]
+        for wid, wd, last in self.bar_w: wd.root.set_visible(not wd.hidden)
+        for fw in self.floats.values():
+            try: fw.wd.update(); fw.wd.root.set_visible(not fw.wd.hidden)
+            except Exception: pass
+
     def sample(self):
-        if not self.shown: return True
-        if hasattr(self, "logo") and not self.s.get("light_mode"):
+        self.tick += 1
+        if self.shown and self.logo is not None and not self.s.get("light_mode"):
             import math; self._ph = getattr(self, "_ph", 0.0) + 0.9; self.logo.set_opacity(0.8 + 0.2 * math.sin(self._ph))
-        c = psutil.cpu_percent(interval=None); m = psutil.virtual_memory()
-        self.cpu_g.push(c / 100.0); self.ram_g.push(m.percent / 100.0)
-        self.cpu_l.set_text(f"{t('cpu_use')}  {c:.0f}%"); self.ram_l.set_text(f"{t('ram_use')}  {human(m.total - m.available)} / {human(m.total)}  ({m.percent:.0f}%)")
+        if self.shown or self.floats: self.update_widgets()
         return True
 
     def on_pin(self, btn):
@@ -139,9 +160,9 @@ class Sidebar(Gtk.Window):
         if want == self.strut_on and not want: return
         win = self.get_window()
         if not (win and GdkX11 and isinstance(win, GdkX11.X11Window)): return
-        xid = win.get_xid()
-        vals = f"0,{self.cur_w()},0,0,0,0,{self.y0},{self.y0 + self.hgt},0,0,0,0" if want else "0,0,0,0,0,0,0,0,0,0,0,0"
-        v4 = f"0,{self.cur_w()},0,0" if want else "0,0,0,0"
+        xid = win.get_xid(); w = self.cur_w(); L_, R_ = (w, 0) if self.side == "left" else (0, w)
+        vals = (f"{L_},{R_},0,0,{self.y0 if L_ else 0},{self.y0 + self.hgt if L_ else 0},{self.y0 if R_ else 0},{self.y0 + self.hgt if R_ else 0},0,0,0,0") if want else "0,0,0,0,0,0,0,0,0,0,0,0"
+        v4 = f"{L_},{R_},0,0" if want else "0,0,0,0"
         try:
             subprocess.run(["xprop", "-id", str(xid), "-format", "_NET_WM_STRUT_PARTIAL", "32c", "-set", "_NET_WM_STRUT_PARTIAL", vals], timeout=3, capture_output=True)
             subprocess.run(["xprop", "-id", str(xid), "-format", "_NET_WM_STRUT", "32c", "-set", "_NET_WM_STRUT", v4], timeout=3, capture_output=True)
@@ -164,18 +185,18 @@ class Sidebar(Gtk.Window):
 
     def show_panel(self, animate=True):
         if self.shown: return
-        self.geom(); self.show_all(); w = self.cur_w(); self.set_size_request(w, self.hgt); self.resize(w, self.hgt)
+        self.geom(); self.set_size_request(self.W, self.hgt); self.show_all(); self.resize(self.W, self.hgt)
         self.move(self.x_hidden(), self.y0); self.shown = True
         GLib.idle_add(self.apply_strut)
         GLib.idle_add(self.fit_edge)
         if animate: self.animate_to(self.x_shown(), self.fit_edge)
         else: self.move(self.x_shown(), self.y0)
-        self.sample()
+        self.update_widgets(force=True)
 
     def fit_edge(self):
-        """After the window got its real size, put its right edge exactly on the screen edge."""
+        """After the window got its real size, put its edge exactly on the screen edge."""
         if self.shown and not self.anim:
-            w = self.cur_w(); self.set_size_request(w, self.hgt); self.resize(w, self.hgt); self.move(self.x_shown(), self.y0)
+            self.resize(self.W, self.hgt); self.move(self.x_shown(), self.y0)
         return False
 
     def hide_panel(self):
@@ -183,6 +204,12 @@ class Sidebar(Gtk.Window):
         self.shown = False
         def fin(): self.hide(); self.apply_strut()
         self.animate_to(self.x_hidden(), fin)
+
+    def reload_layout(self):
+        self.cfg = SL.load(self.known); self._lmtime = self._layout_mtime(); self.side = self.cfg["side"]; self.geom()
+        was = self.shown; self.build(); self.sync_floats()
+        for fw in self.floats.values(): fw.set_size_request(max(180, self.W - 40), -1)
+        if was: self.show_all(); self.resize(self.W, self.hgt); self.move(self.x_shown(), self.y0); self.apply_strut()
 
     def poll(self):
         m = self._conf_mtime()
@@ -192,6 +219,10 @@ class Sidebar(Gtk.Window):
                 self.pinned = p; self.pin.handler_block_by_func(self.on_pin); self.pin.set_active(p); self.pin.handler_unblock_by_func(self.on_pin)
                 if p: self.show_panel()
             self.apply_strut()
+        lm = self._layout_mtime()
+        if lm != self._lmtime:
+            try: self.reload_layout()
+            except Exception as e: print("lmg: sidebar layout reload failed:", e, file=sys.stderr)
         if not self.s.get("sidebar_enabled", True):
             if self.shown:
                 self.shown = False; self.hide(); self.apply_strut()
@@ -199,9 +230,10 @@ class Sidebar(Gtk.Window):
         disp = Gdk.Display.get_default(); seat = disp.get_default_seat()
         if not seat: return True
         _s, x, y = seat.get_pointer().get_position()
-        right = self.sx + self.sw
-        in_edge = x >= right - 1 and self.y0 <= y <= self.y0 + self.hgt
-        in_panel = self.shown and x >= right - self.cur_w() - 4
+        edge_x = self.sx if self.side == "left" else self.sx + self.sw
+        in_edge = (x <= edge_x) if self.side == "left" else (x >= edge_x - 1)
+        in_edge = in_edge and self.y0 <= y <= self.y0 + self.hgt
+        in_panel = self.shown and ((x <= self.sx + self.cur_w() + 4) if self.side == "left" else (x >= edge_x - self.cur_w() - 4))
         if in_edge and not self.shown: self.show_panel()
         if self.shown and not self.pinned:
             if in_panel: self.leave_t = None
