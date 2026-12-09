@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=LMG Notify
+Comment=Notifications that slide in from the right
+Exec=/usr/lib/lmg/bin/lmg-notifyd
+OnlyShowIn=XFCE;
+X-GNOME-Autostart-Phase=Initialization
+NoDisplay=true

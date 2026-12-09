@@ -3,7 +3,7 @@ apply(opts) -> (undo, results). results = [{"key","ok","word","line"}] with the 
 import json, os, subprocess, signal, time
 
 HELPER = "/usr/lib/lmg/bin/lmg-helper"
-BG = ("tumbler", "tumblerd", "xfce4-notifyd", "evolution-data-server", "trackerd", "tracker-miner-fs-3", "baloo_file")
+BG = ("tumbler", "tumblerd", "evolution-data-server", "trackerd", "tracker-miner-fs-3", "baloo_file")
 
 def _sh(*a, timeout=60):
     try: return subprocess.run(list(a), capture_output=True, text=True, timeout=timeout)

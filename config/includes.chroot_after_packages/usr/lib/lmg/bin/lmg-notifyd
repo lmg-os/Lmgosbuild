@@ -1,0 +1,189 @@
+#!/usr/bin/python3
+"""LMG Notify: the desktop notification service (org.freedesktop.Notifications). Notifications slide in from the RIGHT edge of the screen and
+slide back out to the right when they close or time out. Click = default action + close. Stack grows downwards; the rest moves up smoothly."""
+import html, os, re, sys, time
+import gi
+gi.require_version("Gtk", "3.0"); gi.require_version("Gdk", "3.0")
+from gi.repository import Gtk, Gdk, GLib, Gio
+
+NAME, PATH = "org.freedesktop.Notifications", "/org/freedesktop/Notifications"
+XML = """<node><interface name="org.freedesktop.Notifications">
+<method name="GetCapabilities"><arg direction="out" type="as"/></method>
+<method name="Notify"><arg type="s" direction="in"/><arg type="u" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="as" direction="in"/><arg type="a{sv}" direction="in"/><arg type="i" direction="in"/><arg type="u" direction="out"/></method>
+<method name="CloseNotification"><arg type="u" direction="in"/></method>
+<method name="GetServerInformation"><arg type="s" direction="out"/><arg type="s" direction="out"/><arg type="s" direction="out"/><arg type="s" direction="out"/></method>
+<signal name="NotificationClosed"><arg type="u"/><arg type="u"/></signal><signal name="ActionInvoked"><arg type="u"/><arg type="s"/></signal>
+</interface></node>"""
+WIDTH, GAP, MARGIN, MAXSHOW = 380, 10, 14, 5
+SLIDE_IN, SLIDE_OUT, MOVE = 0.32, 0.26, 0.22
+DEFAULT_MS, CSS = 6000, b"""
+.lmg-notif { background-color: rgba(14,20,38,0.94); border: 1px solid rgba(70,170,255,0.65); border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,0.5); }
+.lmg-notif.critical { border-color: rgba(255,90,90,0.9); }
+.lmg-notif label { color: #e9f1ff; }
+.lmg-notif image { color: #7fc4ff; -gtk-icon-style: regular; }
+.lmg-notif .summary { font-weight: bold; font-size: 11pt; }
+.lmg-notif .body { color: #b8c8e6; }
+.lmg-notif button { background: rgba(60,130,255,0.25); border: 1px solid rgba(70,170,255,0.5); border-radius: 8px; color: #e9f1ff; padding: 2px 10px; }
+.lmg-notif button.close { background: transparent; border: none; color: #8fa3c7; padding: 0 4px; }
+"""
+
+def ease_out(x): x = max(0.0, min(1.0, x)); return 1 - (1 - x) ** 3
+def ease_in(x): x = max(0.0, min(1.0, x)); return x ** 3
+
+def clean_markup(s):
+    """Notification bodies may carry a few HTML tags; keep b/i/u and escape the rest so Pango never rejects the text."""
+    s = s or ""
+    keep = re.sub(r"<(/?)(b|i|u)>", lambda m: "\ue000%s%s\ue001" % (m.group(1), m.group(2)), s)
+    keep = re.sub(r"<[^>]+>", "", keep)
+    keep = html.escape(html.unescape(keep), quote=False)
+    return re.sub("\ue000(/?)([biu])\ue001", lambda m: "<%s%s>" % (m.group(1), m.group(2)), keep)
+
+class Popup(Gtk.Window):
+    def __init__(self, svc, nid, app, icon, summary, body, actions, hints, timeout):
+        super().__init__(type=Gtk.WindowType.TOPLEVEL)
+        self.svc, self.nid = svc, nid
+        self.set_decorated(False); self.set_skip_taskbar_hint(True); self.set_skip_pager_hint(True); self.set_keep_above(True)
+        self.set_type_hint(Gdk.WindowTypeHint.NOTIFICATION); self.set_accept_focus(False); self.set_resizable(False); self.set_app_paintable(True)
+        vis = self.get_screen().get_rgba_visual()
+        if vis is not None: self.set_visual(vis)
+        self.set_default_size(WIDTH, -1); self.set_size_request(WIDTH, -1)
+        self.state = "in"; self.t0 = time.monotonic(); self.x = self.y = None; self.target_y = None; self.move_from = None; self.expire = 0
+        self.timeout_ms = timeout; self.urgency = int(hints.get("urgency", 1)) if hints.get("urgency") is not None else 1
+        self.actions = {}
+        self.build(app, icon, summary, body, actions, hints)
+
+    def build(self, app, icon, summary, body, actions, hints):
+        for c in self.get_children(): self.remove(c)
+        outer = Gtk.EventBox(); outer.get_style_context().add_class("lmg-notif")
+        if self.urgency >= 2: outer.get_style_context().add_class("critical")
+        outer.connect("button-release-event", self.on_click); self.add(outer)
+        row = Gtk.Box(spacing=12); row.set_border_width(12); outer.add(row)
+        img = None; path = hints.get("image-path") or hints.get("image_path") or icon
+        try:
+            if path and os.path.isabs(str(path)) and os.path.exists(str(path)):
+                from gi.repository import GdkPixbuf
+                img = Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(str(path), 40, 40))
+            elif path: img = Gtk.Image.new_from_icon_name(str(path), Gtk.IconSize.DIALOG)
+        except Exception: img = None
+        if img is None: img = Gtk.Image.new_from_icon_name("dialog-information", Gtk.IconSize.DIALOG)
+        img.set_pixel_size(40); img.set_valign(Gtk.Align.START); row.pack_start(img, False, False, 0)
+        col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3); row.pack_start(col, True, True, 0)
+        top = Gtk.Box(spacing=6); col.pack_start(top, False, False, 0)
+        s = Gtk.Label(xalign=0); s.set_markup("<b>%s</b>" % html.escape(summary or app or "")); s.set_line_wrap(True); s.set_max_width_chars(34); s.get_style_context().add_class("summary"); top.pack_start(s, True, True, 0)
+        x = Gtk.Button(label="✕"); x.get_style_context().add_class("close"); x.set_relief(Gtk.ReliefStyle.NONE); x.connect("clicked", lambda *_: self.svc.close(self.nid, 2)); top.pack_end(x, False, False, 0)
+        if body:
+            b = Gtk.Label(xalign=0); b.set_line_wrap(True); b.set_max_width_chars(38); b.get_style_context().add_class("body")
+            try: b.set_markup(clean_markup(body))
+            except Exception: b.set_text(body)
+            col.pack_start(b, False, False, 0)
+        pairs = list(zip(actions[0::2], actions[1::2])); self.actions = dict(pairs)
+        btns = [(k, v) for k, v in pairs if k != "default"]
+        if btns:
+            bx = Gtk.Box(spacing=6); col.pack_start(bx, False, False, 4)
+            for k, v in btns:
+                bt = Gtk.Button(label=v); bt.connect("clicked", lambda _b, kk=k: self.svc.invoke(self.nid, kk)); bx.pack_start(bt, False, False, 0)
+        self.show_all()
+
+    def on_click(self, w, ev):
+        if ev.button == 1 and "default" in self.actions: self.svc.invoke(self.nid, "default")
+        else: self.svc.close(self.nid, 2)
+        return True
+
+class Service:
+    def __init__(self):
+        self.popups, self.queue, self.next_id, self.conn = {}, [], 1, None
+        prov = Gtk.CssProvider(); prov.load_from_data(CSS); Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        GLib.timeout_add(16, self.tick)
+
+    # ---- geometry
+    def area(self):
+        d = Gdk.Display.get_default(); m = d.get_primary_monitor() or d.get_monitor(0); return m.get_workarea(), m.get_geometry()
+
+    def layout(self):
+        wa, geo = self.area(); y = wa.y + MARGIN
+        for p in sorted(self.popups.values(), key=lambda p: p.nid):
+            if p.state == "out": continue
+            h = p.get_allocated_height() or p.get_preferred_height()[0]
+            if p.target_y != y:
+                p.move_from = (p.y if p.y is not None else y, time.monotonic()); p.target_y = y
+            y += h + GAP
+
+    # ---- animation
+    def tick(self):
+        wa, geo = self.area(); now = time.monotonic(); final_x = wa.x + wa.width - WIDTH - MARGIN; off_x = geo.x + geo.width + 4
+        for nid, p in list(self.popups.items()):
+            if p.target_y is None: continue
+            if p.move_from and p.state != "out":
+                f = ease_out((now - p.move_from[1]) / MOVE); y = int(p.move_from[0] + (p.target_y - p.move_from[0]) * f)
+                if f >= 1: p.move_from = None
+            else: y = p.y if p.y is not None else p.target_y
+            if p.state == "in":
+                f = ease_out((now - p.t0) / SLIDE_IN); x = int(off_x + (final_x - off_x) * f)
+                if f >= 1: p.state = "show"; p.expire = now + p.timeout_ms / 1000.0 if p.timeout_ms > 0 else 0
+            elif p.state == "out":
+                f = ease_in((now - p.t0) / SLIDE_OUT); x = int(final_x + (off_x - final_x) * f); p.set_opacity(max(0.0, 1 - f * 0.6))
+                if f >= 1: p.destroy(); del self.popups[nid]; self.layout(); self.pump(); continue
+            else:
+                x = final_x
+                if p.expire and now >= p.expire and not self.hovered(p): self.close(nid, 1)
+            if p.x != x or p.y != y: p.move(x, y); p.x, p.y = x, y
+        return True
+
+    def hovered(self, p):
+        try:
+            win, px, py = Gdk.Display.get_default().get_default_seat().get_pointer().get_position()[1:]
+            return p.x <= px <= p.x + WIDTH and p.y <= py <= p.y + (p.get_allocated_height() or 0)
+        except Exception: return False
+
+    # ---- protocol
+    def notify(self, app, rid, icon, summary, body, actions, hints, timeout):
+        urgency = hints.get("urgency", 1)
+        if timeout < 0: timeout = 0 if urgency == 2 else DEFAULT_MS
+        if rid and rid in self.popups:
+            p = self.popups[rid]; p.timeout_ms = timeout; p.urgency = int(urgency); p.build(app, icon, summary, body, actions, hints)
+            if p.state == "show": p.expire = time.monotonic() + timeout / 1000.0 if timeout > 0 else 0
+            self.layout(); return rid
+        nid = self.next_id; self.next_id += 1
+        self.queue.append((nid, app, icon, summary, body, actions, hints, timeout)); self.pump(); return nid
+
+    def pump(self):
+        while self.queue and sum(1 for p in self.popups.values() if p.state != "out") < MAXSHOW:
+            nid, app, icon, summary, body, actions, hints, timeout = self.queue.pop(0)
+            p = Popup(self, nid, app, icon, summary, body, actions, hints, timeout)
+            wa, geo = self.area(); p.x = geo.x + geo.width + 4; p.move(p.x, wa.y + MARGIN); self.popups[nid] = p
+            p.get_preferred_height(); self.layout(); p.y = p.target_y; p.move(p.x, p.y)
+
+    def close(self, nid, reason):
+        p = self.popups.get(nid)
+        if not p:
+            self.queue = [q for q in self.queue if q[0] != nid]; return
+        if p.state == "out": return
+        p.state = "out"; p.t0 = time.monotonic(); self.signal("NotificationClosed", GLib.Variant("(uu)", (nid, reason))); self.layout()
+
+    def invoke(self, nid, key):
+        self.signal("ActionInvoked", GLib.Variant("(us)", (nid, key))); self.close(nid, 3)
+
+    def signal(self, name, params):
+        if self.conn: self.conn.emit_signal(None, PATH, NAME, name, params)
+
+    def call(self, conn, sender, path, iface, method, params, inv):
+        if method == "GetCapabilities": inv.return_value(GLib.Variant("(as)", (["body", "body-markup", "actions", "icon-static", "persistence"],)))
+        elif method == "GetServerInformation": inv.return_value(GLib.Variant("(ssss)", ("LMG Notify", "Minesword Team", "1.2", "1.2")))
+        elif method == "CloseNotification": self.close(params[0], 3); inv.return_value(None)
+        elif method == "Notify":
+            app, rid, icon, summary, body, actions, hints, timeout = params
+            h = {k: (v if not hasattr(v, "unpack") else v) for k, v in hints.items()}
+            try: nid = self.notify(app, rid, icon, summary, body, list(actions), h, timeout)
+            except Exception as e: sys.stderr.write("notify: %r\n" % (e,)); nid = 0
+            inv.return_value(GLib.Variant("(u)", (nid,)))
+        else: inv.return_dbus_error("org.freedesktop.DBus.Error.UnknownMethod", method)
+
+def main():
+    svc = Service(); info = Gio.DBusNodeInfo.new_for_xml(XML)
+    def acquired(conn, name):
+        svc.conn = conn; conn.register_object(PATH, info.interfaces[0], lambda *a: svc.call(*a), None, None)
+    def lost(conn, name): sys.exit(0)                        # another notification service owns the name
+    Gio.bus_own_name(Gio.BusType.SESSION, NAME, Gio.BusNameOwnerFlags.ALLOW_REPLACEMENT | Gio.BusNameOwnerFlags.REPLACE, acquired, None, lost)
+    Gtk.main()
+
+if __name__ == "__main__": main()

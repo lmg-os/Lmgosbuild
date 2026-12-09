@@ -251,3 +251,15 @@ chmod 644 /usr/share/lmg/base-packages.txt
 for f in pulseaudio power-manager-plugin xkb whiskermenu systray; do
   [ -f /usr/share/xfce4/panel/plugins/$f.desktop ] && sed -i 's/^X-XFCE-Internal=.*/X-XFCE-Internal=TRUE/I' /usr/share/xfce4/panel/plugins/$f.desktop
 done
+
+# --- notifications: LMG Notify replaces xfce4-notifyd (same D-Bus name, so nothing else needs to know) ---
+for f in /usr/share/dbus-1/services/org.xfce.xfce4-notifyd.Notifications.service /usr/share/dbus-1/services/org.freedesktop.Notifications.service; do
+  if [ -f "$f" ]; then
+    dpkg-divert --local --rename --add "$f" >/dev/null 2>&1 || true
+  fi
+done
+mkdir -p /usr/share/dbus-1/services
+printf '[D-BUS Service]\nName=org.freedesktop.Notifications\nExec=/usr/lib/lmg/bin/lmg-notifyd\n' > /usr/share/dbus-1/services/org.freedesktop.Notifications.service
+if [ -f /etc/xdg/autostart/xfce4-notifyd.desktop ]; then
+  dpkg-divert --local --rename --add /etc/xdg/autostart/xfce4-notifyd.desktop >/dev/null 2>&1 || true
+fi
