@@ -63,6 +63,15 @@ def apply(opts=None):
 
 def restore_compositor():
     subprocess.run(["/usr/local/bin/lmg-session-apply"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+    _sh("xfdesktop", "--reload", timeout=15)      # the wallpaper and icons are painted again at once (otherwise the desktop can stay black for a moment)
+
+def compositor_running():
+    r = _sh("pgrep", "-u", str(os.getuid()), "-x", "picom"); return r is not None and r.returncode == 0
+
+def compositor_off():
+    """Stops picom. Returns True if it was running (the caller then must call restore_compositor() at the end)."""
+    if not compositor_running(): return False
+    _sh("pkill", "-u", str(os.getuid()), "-x", "picom"); return True
 
 def words_for(results, title_extra=()):
     """The animation's words: TURBO BOOST + one per thing that really happened + a closing word."""

@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=LMG OS Control Panel
-Comment=Update, Upgrade, RAM, Hardware, Test, Disk and Gaming
+Comment=Update, Upgrade, RAM, Hardware, Test and Disk
 Exec=lmg-control-panel
 Icon=lmgos
 Terminal=false

@@ -27,12 +27,14 @@ class FloatWin(Gtk.Window):
         vis = self.get_screen().get_rgba_visual()
         if vis is not None: self.set_visual(vis)
         self.get_style_context().add_class("lmg-float")
-        eb = Gtk.EventBox(); eb.set_visible_window(False); eb.connect("button-press-event", self.on_press); eb.add(wd.root); self.add(eb)
+        self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK); self.connect("button-press-event", self.on_press); self.add(wd.root)
         self.set_size_request(max(180, width - 40), -1); self.move(x, y); self._sv = 0
         self.connect("configure-event", self.on_conf); self.show_all()
     def on_press(self, w, ev):
-        if ev.button == 1 and not isinstance(self.get_focus(), (Gtk.Entry, Gtk.TextView)) and ev.window == w.get_window():
+        # a press that no child (button, entry, slider...) used: drag the whole widget
+        if ev.button == 1 and not isinstance(self.get_focus(), (Gtk.Entry, Gtk.TextView)):
             self.begin_move_drag(1, int(ev.x_root), int(ev.y_root), ev.time)
+            return True
         return False
     def on_conf(self, *_):
         if self._sv: GLib.source_remove(self._sv)

@@ -9,12 +9,18 @@ import gc_anim
 
 class Overlay(Gtk.Window):
     def __init__(self, title="GAME", words=None, lines=None, on_closed=None):
-        super().__init__(type=Gtk.WindowType.POPUP)
+        super().__init__(type=Gtk.WindowType.TOPLEVEL)
         self.title_txt, self.words, self.lines, self.on_closed = title, words, lines, on_closed
         self.set_app_paintable(True); self.set_decorated(False); self.set_keep_above(True); self.set_skip_taskbar_hint(True); self.set_accept_focus(False)
         scr = self.get_screen(); vis = scr.get_rgba_visual()
         if vis is not None: self.set_visual(vis)
-        self.fullscreen()
+        # a "dock" window is put exactly where we say and never gets focus; the window manager does not decorate or move it.
+        # (A POPUP + fullscreen() was ignored by xfwm4: the animation appeared small in the top-left corner.)
+        self.set_type_hint(Gdk.WindowTypeHint.DOCK); self.set_resizable(False)
+        disp = Gdk.Display.get_default(); mon = disp.get_primary_monitor() or disp.get_monitor(0); g = mon.get_geometry()
+        self.geo = (g.x, g.y, g.width, g.height)
+        self.set_size_request(g.width, g.height); self.set_default_size(g.width, g.height); self.move(g.x, g.y)
+        self.surf = None; self.scale = min(1.0, 1280.0 / max(1, g.width))       # drawn at most 1280 px wide, then stretched: smooth even on a 4K screen
         self.t0 = time.monotonic(); self.fade_at = None; self.tid = 0; self.closed = False
         self.connect("draw", self.on_draw); self.connect("realize", self.on_realize)
 
@@ -23,7 +29,7 @@ class Overlay(Gtk.Window):
         except Exception: pass
 
     def start(self):
-        self.show_all(); self.t0 = time.monotonic(); self.tid = GLib.timeout_add(16, self.tick)
+        self.show_all(); self.move(self.geo[0], self.geo[1]); self.resize(self.geo[2], self.geo[3]); self.t0 = time.monotonic(); self.tid = GLib.timeout_add(33, self.tick)
 
     def elapsed(self): return time.monotonic() - self.t0
     def finish(self):
@@ -44,5 +50,15 @@ class Overlay(Gtk.Window):
     def on_draw(self, w, cr):
         cr.set_operator(cairo.OPERATOR_SOURCE); cr.set_source_rgba(0, 0, 0, 0); cr.paint(); cr.set_operator(cairo.OPERATOR_OVER)
         a = self.get_allocation(); t = self.elapsed()
-        gc_anim.draw_launch(cr, a.width, a.height, t, self.title_txt, False, self.fade_at, self.words, self.lines)
+        composited = self.get_screen().is_composited()
+        w, h = max(1, int(a.width * self.scale)), max(1, int(a.height * self.scale))
+        if self.surf is None or self.surf.get_width() != w or self.surf.get_height() != h: self.surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
+        c = cairo.Context(self.surf); c.set_operator(cairo.OPERATOR_CLEAR); c.paint(); c.set_operator(cairo.OPERATOR_OVER)
+        # without a compositor a see-through window would be black rubbish: then paint a dark backdrop of our own
+        if not composited:
+            fa = 1.0
+            if self.fade_at is not None and t > self.fade_at: fa = max(0.0, 1 - (t - self.fade_at) / 0.45)
+            c.set_source_rgba(0.0, 0.01, 0.05, fa); c.paint()
+        gc_anim.draw_launch(c, w, h, t, self.title_txt, False, self.fade_at, self.words, self.lines)
+        cr.save(); cr.scale(1.0 / self.scale, 1.0 / self.scale); cr.set_source_surface(self.surf, 0, 0); cr.get_source().set_filter(cairo.FILTER_BILINEAR); cr.paint(); cr.restore()
         return False

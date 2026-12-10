@@ -8,12 +8,20 @@ from modules.settings_more import L, group, sw_row, combo_row, note, title
 import game_library as G
 
 CSS = b"""
-.gc-hero { background: linear-gradient(135deg, #1a0b3d, #0b2a55); border-radius: 16px; padding: 18px 22px; }
-.gc-hero label { color: #fff; }
-.gc-title { font-size: 22px; font-weight: 800; letter-spacing: 1px; }
-.gc-tile { background: rgba(120,80,255,0.12); border: 1px solid rgba(140,110,255,0.45); border-radius: 14px; padding: 12px; }
-.gc-tile:hover { background: rgba(120,80,255,0.28); }
-.gc-play { background: linear-gradient(90deg, #7b3cff, #00c8ff); color: #fff; font-weight: 800; border-radius: 10px; border: none; padding: 6px 18px; }
+.gc-win, .gc-win viewport, .gc-win scrolledwindow { background-color: #080a1a; background-image: none; }
+.gc-win label { color: #e6e9ff; }
+.gc-win .lmg-side { background-image: linear-gradient(180deg, #120a35, #07142e); border-right: 1px solid rgba(120,90,255,0.55); }
+.gc-win button.lmg-nav { color: #cfd4ff; border-radius: 10px; padding: 9px 12px; margin: 3px 10px; background: transparent; border: 1px solid transparent; }
+.gc-win button.lmg-nav:hover { background: rgba(110,80,255,0.22); border-color: rgba(120,90,255,0.5); }
+.gc-win button.lmg-nav.active { background-image: linear-gradient(90deg, rgba(123,60,255,0.75), rgba(0,200,255,0.45)); border-color: #00c8ff; box-shadow: 0 0 12px rgba(0,200,255,0.55); color: #fff; }
+.gc-win button { background-image: linear-gradient(180deg, #1c1f4d, #12153a); color: #e6e9ff; border: 1px solid rgba(120,90,255,0.5); border-radius: 9px; }
+.gc-win button:hover { border-color: #00c8ff; box-shadow: 0 0 10px rgba(0,200,255,0.45); }
+.gc-win entry, .gc-win combobox button { background: #10132e; color: #fff; border: 1px solid rgba(120,90,255,0.5); border-radius: 8px; }
+.gc-hero { background-image: linear-gradient(135deg, #2a0f6b, #0a3b7a 60%, #0a1f4d); border: 1px solid rgba(0,200,255,0.55); box-shadow: 0 0 18px rgba(80,60,255,0.45); border-radius: 16px; padding: 18px 22px; }
+.gc-title { font-size: 22px; font-weight: 900; letter-spacing: 2px; color: #7fe3ff; text-shadow: 0 0 10px rgba(0,200,255,0.9); }
+.gc-tile { background-image: linear-gradient(160deg, rgba(60,40,160,0.55), rgba(8,20,60,0.85)); border: 1px solid rgba(140,110,255,0.55); border-radius: 14px; padding: 12px; }
+.gc-tile:hover { border-color: #00c8ff; box-shadow: 0 0 16px rgba(0,200,255,0.6); }
+.gc-win button.gc-play { background-image: linear-gradient(90deg, #7b3cff, #00c8ff); color: #fff; font-weight: 900; letter-spacing: 1px; border: none; padding: 6px 20px; box-shadow: 0 0 10px rgba(0,200,255,0.5); }
 """
 
 def hud_apply(s):
@@ -114,6 +122,7 @@ class Settings(PageBase):
         self.box.pack_start(heading(L("Game settings", "تنظیمات بازی"), None), False, False, 0)
         def sset(k, v):
             self.s[k] = v; save_settings(self.s); hud_apply(self.s)
+        self.box.pack_start(group(L("Game Center", "مرکز بازی"), sw_row(L("Play the intro animation when the app opens", "پخش انیمیشن ورود هنگام باز شدن برنامه"), self.s.get("gc_intro", True), lambda v: sset("gc_intro", v))), False, False, 0)
         self.box.pack_start(group(L("FPS counter", "نمایشگر FPS"),
             sw_row(L("Show FPS while playing", "نمایش FPS هنگام بازی"), self.s.get("gaming_fps", False), lambda v: sset("gaming_fps", v)),
             sw_row(L("Temperatures (CPU and graphics card)", "دمای پردازنده و کارت گرافیک"), self.s.get("gaming_hud_temp", True), lambda v: sset("gaming_hud_temp", v)),
@@ -131,10 +140,34 @@ class Settings(PageBase):
 
 PAGES = [("lib", "input-gaming-symbolic", L("My games", "بازی‌های من"), Library), ("cat", "view-grid-symbolic", L("Popular games", "بازی‌های محبوب"), Catalog), ("set", "preferences-system-symbolic", L("Settings", "تنظیمات"), Settings)]
 
+class Intro(Gtk.DrawingArea):
+    """The LMG Game Center intro (gc_anim.draw) played full window when the app opens; click or press a key to skip."""
+    def __init__(self, on_done):
+        super().__init__(); self.on_done = on_done; self.t0 = None; self.tid = 0; self.finished = False; self.surf = None
+        self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK); self.connect("button-press-event", lambda *_: self.end()); self.connect("draw", self.on_draw)
+    def play(self):
+        import time; self.t0 = time.monotonic(); self.tid = GLib.timeout_add(33, lambda: (self.queue_draw(), not self.finished)[1])
+    def end(self):
+        if not self.finished:
+            self.finished = True
+            if self.tid: GLib.source_remove(self.tid); self.tid = 0
+            self.on_done()
+    def on_draw(self, w, cr):
+        import time, cairo, gc_anim
+        if self.t0 is None: self.t0 = time.monotonic()
+        t = time.monotonic() - self.t0; a = self.get_allocation(); k = min(1.0, 1280.0 / max(1, a.width)); W, H = max(1, int(a.width * k)), max(1, int(a.height * k))
+        if self.surf is None or self.surf.get_width() != W or self.surf.get_height() != H: self.surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
+        c = cairo.Context(self.surf); c.set_source_rgb(0.02, 0.03, 0.09); c.paint()
+        gc_anim.draw(c, W, H, t, True, None)
+        cr.save(); cr.scale(1 / k, 1 / k); cr.set_source_surface(self.surf, 0, 0); cr.paint(); cr.restore()
+        if t >= gc_anim.DURATION + 0.4: GLib.idle_add(self.end)
+        return False
+
 class Win(Gtk.Window):
     def __init__(self):
-        super().__init__(title="LMG Game Center"); self.set_default_size(1000, 680); self.set_icon_name("input-gaming")
-        paned = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL); self.add(paned)
+        super().__init__(title="LMG Game Center"); self.set_default_size(1000, 680); self.set_icon_name("input-gaming"); self.get_style_context().add_class("gc-win")
+        self.root = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=450); self.add(self.root)
+        paned = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL); self.root.add_named(paned, "main")
         side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); side.get_style_context().add_class("lmg-side")
         tl = Gtk.Label(label="GAME CENTER"); tl.get_style_context().add_class("gc-title"); tl.set_margin_top(16); tl.set_margin_bottom(10); side.pack_start(tl, False, False, 0)
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=150); self.pages = {}; self.btns = {}
@@ -143,7 +176,13 @@ class Win(Gtk.Window):
             h = Gtk.Box(spacing=8); h.pack_start(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.BUTTON), False, False, 0); h.pack_start(Gtk.Label(label=lab, xalign=0), True, True, 0); b.add(h)
             b.connect("clicked", lambda _b, k=key: self.show(k)); side.pack_start(b, False, False, 0); self.btns[key] = b
             p = cls(self); p.show_all(); self.stack.add_named(p, key); self.pages[key] = p
-        paned.pack1(side, False, False); paned.pack2(self.stack, True, False); paned.set_position(220); self.show_all(); self.show("lib")
+        paned.pack1(side, False, False); paned.pack2(self.stack, True, False); paned.set_position(220)
+        self.intro = None
+        if load_settings().get("gc_intro", True):
+            self.intro = Intro(lambda: self.root.set_visible_child_name("main")); self.root.add_named(self.intro, "intro")
+            self.connect("key-press-event", lambda *_: self.intro.end() if self.intro and not self.intro.finished else False)
+        self.show_all(); self.show("lib")
+        if self.intro: self.root.set_transition_duration(0); self.root.set_visible_child_name("intro"); self.root.set_transition_duration(450); self.intro.play()
     def show(self, k):
         self.stack.set_visible_child_name(k)
         for n, b in self.btns.items(): (b.get_style_context().add_class if n == k else b.get_style_context().remove_class)("active")

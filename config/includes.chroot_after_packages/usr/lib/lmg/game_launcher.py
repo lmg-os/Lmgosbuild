@@ -14,13 +14,16 @@ def window_ids():
 class Run:
     def __init__(self, game, overlay_cls=None):
         self.game, self.prof = game, G.profile(game); self.undo = None; self.proc = None; self.pid = None; self.overlay = None; self.t0 = time.monotonic(); self.before = set()
-        self.overlay_cls = overlay_cls; self.done = False; self.rc = 0
+        self.overlay_cls = overlay_cls; self.done = False; self.rc = 0; self.fx_pending = False; self.fx_off = False
 
     def prepare(self):
         results = []
         if self.prof["boost"]:
-            self.undo, results = game_boost.apply({"cpu": True, "gpu": True, "ram": True, "compositor": True, "background": True}); game_boost.save_last(results)
-            if any(r["key"] == "fx" for r in results):            # if we are killed, the watchdog still brings the desktop effects back
+            self.undo, results = game_boost.apply({"cpu": True, "gpu": True, "ram": True, "compositor": False, "background": True})
+            if game_boost.compositor_running():          # switched off a moment later, when the see-through animation has finished (it needs the compositor)
+                results.append(game_boost.result("fx", True, "EFFECTS OFF", "> DESKTOP EFFECTS OFF")); self.fx_pending = True
+            game_boost.save_last(results)
+            if self.fx_pending:            # if we are killed, the watchdog still brings the desktop effects back
                 try: subprocess.Popen(["setsid", "sh", "-c", 'while kill -0 %d 2>/dev/null; do sleep 2; done; sleep 1; pgrep -u $(id -u) -x picom >/dev/null || /usr/local/bin/lmg-session-apply' % os.getpid()],
                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, start_new_session=True)
                 except Exception: pass
@@ -50,9 +53,17 @@ class Run:
         """True when a new window appeared, or the game's process has been running for a while."""
         return bool(window_ids() - self.before) or (self.game["kind"] == "steam" and self.pid is not None)
 
+    def effects_off(self):
+        """Called when the animation is gone (or at once if there is none)."""
+        if self.fx_pending and not self.fx_off:
+            self.fx_off = game_boost.compositor_off()
+
     def finish(self):
         if self.done: return
         self.done = True
+        if self.fx_off:
+            try: game_boost.restore_compositor()
+            except Exception: pass
         if self.undo:
             try: self.undo()
             except Exception: pass
@@ -79,7 +90,8 @@ def main(argv):
         import game_overlay, gc_anim
         words = game_boost.words_for(results); lines = game_boost.lines_for(results)
         ov = game_overlay.Overlay(game["name"], words, lines); ov.words_end = gc_anim.BURST_T0 + (len(words) + 1) * gc_anim.BURST_DT + 0.8
-        state["over"] = ov; ov.start()
+        ov.on_closed = r.effects_off; state["over"] = ov; ov.start()
+    else: r.effects_off()
     GLib.timeout_add(250, watch)
     Gtk.main(); r.finish(); return 0
 

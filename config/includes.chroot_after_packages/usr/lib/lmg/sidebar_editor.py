@@ -20,7 +20,8 @@ class Editor(Gtk.Window):
         rs = Gtk.Button(label=SW.tr("Back to default", "بازگشت به پیش‌فرض")); rs.connect("clicked", self.reset); row.pack_end(rs, False, False, 0)
         panes = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL, position=470); main.pack_start(panes, True, True, 0)
         self.all = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE); sw1 = Gtk.ScrolledWindow(); sw1.add(self.all); panes.pack1(sw1, True, False)
-        self.cur = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE); sw2 = Gtk.ScrolledWindow(); sw2.add(self.cur); panes.pack2(sw2, True, False)
+        self.cur = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+        self.cur.drag_dest_set(Gtk.DestDefaults.ALL, [Gtk.TargetEntry.new("lmg/widget", Gtk.TargetFlags.SAME_APP, 0)], Gdk.DragAction.MOVE); self.cur.connect("drag-data-received", self.on_drop); sw2 = Gtk.ScrolledWindow(); sw2.add(self.cur); panes.pack2(sw2, True, False)
         self.status = Gtk.Label(label="", xalign=0); main.pack_start(self.status, False, False, 0)
         self.fill()
 
@@ -52,9 +53,25 @@ class Editor(Gtk.Window):
             for txt, d in (("▲", -1), ("▼", 1)):
                 bt = Gtk.Button(label=txt); bt.set_relief(Gtk.ReliefStyle.NONE); bt.connect("clicked", lambda _b, wid=w["id"], dd=d: (SL.move(self.cfg, wid, dd), self.commit(), self.fill())); b.pack_end(bt, False, False, 0)
             x = Gtk.Button(label="✕"); x.set_relief(Gtk.ReliefStyle.NONE); x.connect("clicked", lambda _b, wid=w["id"]: self.setw(wid, "")); b.pack_end(x, False, False, 0)
+            if w["where"] == "desktop":
+                for k, lab in (("y", "Y"), ("x", "X")):   # pack_end: Y first so that X shows left of Y
+                    sp = Gtk.SpinButton.new_with_range(-500, 8000, 10); sp.set_value(w.get(k, 80)); sp.set_tooltip_text(SW.tr("Position on the screen (pixels). You can also drag the widget itself on the desktop.", "جای ویجت روی صفحه (پیکسل). می‌توانید خود ویجت را هم روی دسکتاپ بکشید."))
+                    sp.connect("value-changed", lambda s_, wid=w["id"], kk=k: self.setpos(wid, kk, int(s_.get_value()))); b.pack_end(sp, False, False, 0); b.pack_end(Gtk.Label(label=lab), False, False, 0)
+            hd = Gtk.Label(label="⠿"); hd.set_tooltip_text(SW.tr("Drag to change the order", "برای تغییر ترتیب بکشید")); b.pack_start(hd, False, False, 0); b.reorder_child(hd, 0)
+            r.wid = w["id"]; r.drag_source_set(Gdk.ModifierType.BUTTON1_MASK, [Gtk.TargetEntry.new("lmg/widget", Gtk.TargetFlags.SAME_APP, 0)], Gdk.DragAction.MOVE)
+            r.connect("drag-data-get", lambda row, ctx, data, info, t: data.set(data.get_target(), 8, row.wid.encode()))
             r.add(b); self.cur.add(r); n += 1
         if not n: self.cur.add(Gtk.Label(label=SW.tr("Nothing here yet. Choose widgets on the left.", "هنوز چیزی نیست. از سمت چپ ویجت انتخاب کنید."), margin=20))
         self.all.show_all(); self.cur.show_all()
+
+    def on_drop(self, lb, ctx, x, y, data, info, t):
+        row = lb.get_row_at_y(y); wid = bytes(data.get_data()).decode(errors="ignore")
+        if row is not None and getattr(row, "wid", None) and wid in SW.REG: SL.reorder(self.cfg, wid, row.wid); self.commit(); GLib.idle_add(self.fill)
+        Gtk.drag_finish(ctx, True, False, t)
+
+    def setpos(self, wid, k, v):
+        w = next((w for w in self.cfg["widgets"] if w["id"] == wid), None)
+        if w: w[k] = v; self.commit()
 
     def setw(self, wid, where):
         cur = next((w["where"] for w in self.cfg["widgets"] if w["id"] == wid), "")

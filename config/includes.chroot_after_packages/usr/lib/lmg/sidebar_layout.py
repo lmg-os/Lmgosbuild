@@ -50,6 +50,12 @@ def move(cfg, wid, delta):
     if 0 <= j < len(same): a, b = same[pos], same[j]; ws[a], ws[b] = ws[b], ws[a]
     return cfg
 
+def reorder(cfg, wid, target):
+    """Drag and drop: put wid where target is (before it when coming from below, after it when coming from above), among widgets of the same place."""
+    ws = cfg["widgets"]; a = next((i for i, w in enumerate(ws) if w["id"] == wid), None); b = next((i for i, w in enumerate(ws) if w["id"] == target), None)
+    if a is None or b is None or a == b or ws[a]["where"] != ws[b]["where"]: return cfg
+    w = ws.pop(a); ws.insert(b, w); return cfg
+
 def place(cfg, wid, x, y):
     for w in cfg["widgets"]:
         if w["id"] == wid and w["where"] == "desktop": w["x"], w["y"] = int(x), int(y)

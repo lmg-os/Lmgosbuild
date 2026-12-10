@@ -20,4 +20,12 @@ class T(unittest.TestCase):
     def test_geometry(self):
         self.assertEqual(L.geometry("right", 270, 0, 1920, 30, 1000, True)[0], 1650); self.assertEqual(L.geometry("right", 270, 0, 1920, 30, 1000, False)[0], 1920)
         self.assertEqual(L.geometry("left", 270, 0, 1920, 30, 1000, True)[0], 0); self.assertEqual(L.geometry("left", 270, 0, 1920, 30, 1000, False)[0], -270)
+class Reorder(unittest.TestCase):
+    def test_reorder(self):
+        c = {"widgets": [{"id": i, "where": "bar"} for i in "abcd"] + [{"id": "z", "where": "desktop", "x": 1, "y": 2}]}
+        L.reorder(c, "d", "a"); self.assertEqual(L.ids(c, "bar"), ["d", "a", "b", "c"])
+        L.reorder(c, "a", "c"); self.assertEqual(L.ids(c, "bar"), ["d", "b", "c", "a"])
+        L.reorder(c, "b", "z"); self.assertEqual(L.ids(c, "bar"), ["d", "b", "c", "a"])     # not across places
+        L.reorder(c, "q", "a"); self.assertEqual(len(c["widgets"]), 5)
+
 if __name__ == "__main__": unittest.main()
