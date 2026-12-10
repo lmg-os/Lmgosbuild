@@ -1,8 +1,8 @@
 """lmg-game-launch ID | PATH : starts a game from the LMG Game Center.
 1) really boosts the computer (game_boost) 2) plays the launch animation with what REALLY happened 3) starts the game
 4) fades the animation out when the game window is there 5) when the game ends, everything is put back."""
-import os, signal, subprocess, sys, time
-sys.path.insert(0, "/usr/lib/lmg")
+import json, os, signal, subprocess, sys, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import game_library as G, game_boost
 
 MAX_WAIT = 30.0
@@ -73,27 +73,32 @@ def main(argv):
     d = G.load(); key = argv[1]; game = next((g for g in d["games"] if g["id"] == key), None)
     if game is None and os.path.exists(key): game = G.make_game(G.kind_of_path(key), G.name_from_path(key), os.path.abspath(key))
     if game is None: print("unknown game", key, file=sys.stderr); return 2
-    import gi; gi.require_version("Gtk", "3.0"); from gi.repository import Gtk, GLib
     r = Run(game)
     for sg in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT): signal.signal(sg, lambda *a: (r.finish(), os._exit(1)))
     results = r.prepare()
     if not r.start_game(): r.finish(); return r.rc
-    state = {"over": None}
-    def watch():
-        ov = state["over"]
-        if ov is not None and not ov.closed and ov.elapsed() > 1.0:
-            if (r.game_shown() and ov.elapsed() > ov.words_end) or ov.elapsed() > MAX_WAIT or not r.game_alive(): ov.finish()
-        if not r.game_alive() and (ov is None or ov.closed):
-            Gtk.main_quit(); return False
-        return True
+    # No GTK in this process: the animation is a separate small process, so while the game runs we are a tiny Python script.
+    ov = None; t0 = time.monotonic(); words_end = 0; finishing = False
     if r.prof["animation"]:
-        import game_overlay, gc_anim
+        import gc_anim                       # only constants; cairo is not loaded here
         words = game_boost.words_for(results); lines = game_boost.lines_for(results)
-        ov = game_overlay.Overlay(game["name"], words, lines); ov.words_end = gc_anim.BURST_T0 + (len(words) + 1) * gc_anim.BURST_DT + 0.8
-        ov.on_closed = r.effects_off; state["over"] = ov; ov.start()
-    else: r.effects_off()
-    GLib.timeout_add(250, watch)
-    Gtk.main(); r.finish(); return 0
+        words_end = gc_anim.BURST_T0 + (len(words) + 1) * gc_anim.BURST_DT + 0.8
+        try:
+            ov = subprocess.Popen([sys.executable or "python3", os.path.join(os.path.dirname(os.path.abspath(__file__)), "game_overlay.py"), json.dumps({"title": game["name"], "words": words, "lines": lines, "max": int(MAX_WAIT) + 10})],
+                                  stdin=subprocess.PIPE, text=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except Exception: ov = None
+    if ov is None: r.effects_off()
+    while True:
+        el = time.monotonic() - t0
+        if ov is not None:
+            if ov.poll() is not None: ov = None; r.effects_off()               # the animation is gone: now the desktop effects can go off
+            elif not finishing and el > 1.0 and ((r.game_shown() and el > words_end) or el > MAX_WAIT or not r.game_alive()):
+                finishing = True
+                try: ov.stdin.write("finish\n"); ov.stdin.flush()
+                except Exception: pass
+        if not r.game_alive() and ov is None: break
+        time.sleep(0.25)
+    r.finish(); return 0
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv))

@@ -62,3 +62,21 @@ class Overlay(Gtk.Window):
         gc_anim.draw_launch(c, w, h, t, self.title_txt, False, self.fade_at, self.words, self.lines)
         cr.save(); cr.scale(1.0 / self.scale, 1.0 / self.scale); cr.set_source_surface(self.surf, 0, 0); cr.get_source().set_filter(cairo.FILTER_BILINEAR); cr.paint(); cr.restore()
         return False
+
+
+def main():
+    """Runs as its own small process: the launcher stays free of GTK (about 80 MB less memory while the game is played).
+    argv[1] = JSON {title, words, lines, words_end}; the launcher writes "finish" on our stdin when the game window is there. We exit when the animation is gone."""
+    import json, sys
+    a = json.loads(sys.argv[1])
+    ov = Overlay(a.get("title", "GAME"), a.get("words"), a.get("lines"), on_closed=Gtk.main_quit)
+    def on_in(fd, cond):
+        line = sys.stdin.readline()
+        if not line or line.strip() == "finish": ov.finish(); return False
+        return True
+    GLib.io_add_watch(sys.stdin.fileno(), GLib.IO_IN | GLib.IO_HUP, on_in)
+    GLib.timeout_add_seconds(int(a.get("max", 40)), lambda: (ov.finish(), False)[1])        # never stay forever
+    ov.start(); Gtk.main()
+
+if __name__ == "__main__":
+    main()

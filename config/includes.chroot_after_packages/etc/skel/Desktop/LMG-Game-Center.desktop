@@ -4,6 +4,6 @@ Name=LMG Game Center
 Name[fa]=مرکز بازی LMG
 Comment=Your games, boost and launch animation
 Exec=lmg-game-center
-Icon=input-gaming
+Icon=lmg-game-center
 Terminal=false
 Categories=Game;

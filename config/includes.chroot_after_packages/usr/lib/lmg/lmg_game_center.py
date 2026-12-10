@@ -165,25 +165,39 @@ class Intro(Gtk.DrawingArea):
 
 class Win(Gtk.Window):
     def __init__(self):
-        super().__init__(title="LMG Game Center"); self.set_default_size(1000, 680); self.set_icon_name("input-gaming"); self.get_style_context().add_class("gc-win")
+        super().__init__(title="LMG Game Center"); self.set_default_size(1000, 680); self.set_icon_name("lmg-game-center"); self.get_style_context().add_class("gc-win")
         self.root = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=450); self.add(self.root)
         paned = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL); self.root.add_named(paned, "main")
         side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); side.get_style_context().add_class("lmg-side")
-        tl = Gtk.Label(label="GAME CENTER"); tl.get_style_context().add_class("gc-title"); tl.set_margin_top(16); tl.set_margin_bottom(10); side.pack_start(tl, False, False, 0)
-        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=150); self.pages = {}; self.btns = {}
+        lg = Gtk.Image.new_from_icon_name("lmg-game-center", Gtk.IconSize.DIALOG); lg.set_pixel_size(72); lg.set_margin_top(14); side.pack_start(lg, False, False, 0)
+        tl = Gtk.Label(label="GAME CENTER"); tl.get_style_context().add_class("gc-title"); tl.set_margin_top(6); tl.set_margin_bottom(10); side.pack_start(tl, False, False, 0)
+        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=150); self.pages = {}; self.btns = {}; self.cls = {}   # pages are built when first opened (less memory)
         for key, icon, lab, cls in PAGES:
             b = Gtk.Button(); b.get_style_context().add_class("lmg-nav"); b.set_relief(Gtk.ReliefStyle.NONE)
             h = Gtk.Box(spacing=8); h.pack_start(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.BUTTON), False, False, 0); h.pack_start(Gtk.Label(label=lab, xalign=0), True, True, 0); b.add(h)
             b.connect("clicked", lambda _b, k=key: self.show(k)); side.pack_start(b, False, False, 0); self.btns[key] = b
-            p = cls(self); p.show_all(); self.stack.add_named(p, key); self.pages[key] = p
+            self.cls[key] = cls
         paned.pack1(side, False, False); paned.pack2(self.stack, True, False); paned.set_position(220)
         self.intro = None
         if load_settings().get("gc_intro", True):
-            self.intro = Intro(lambda: self.root.set_visible_child_name("main")); self.root.add_named(self.intro, "intro")
-            self.connect("key-press-event", lambda *_: self.intro.end() if self.intro and not self.intro.finished else False)
+            self.intro = Intro(self.intro_done); self.root.add_named(self.intro, "intro")
+            self.connect("key-press-event", lambda *_: self.intro.end() if self.intro is not None and not self.intro.finished else False)
         self.show_all(); self.show("lib")
         if self.intro: self.root.set_transition_duration(0); self.root.set_visible_child_name("intro"); self.root.set_transition_duration(450); self.intro.play()
+    def intro_done(self):
+        self.root.set_visible_child_name("main")
+        GLib.timeout_add(700, self.free_intro)          # after the cross-fade: give the animation's memory back
+    def free_intro(self):
+        if self.intro is not None:
+            self.root.remove(self.intro); self.intro.surf = None; self.intro.destroy(); self.intro = None
+            try:
+                import gc_anim, gc, ctypes; gc_anim._LAYERS.clear(); gc.collect(); ctypes.CDLL("libc.so.6").malloc_trim(0)
+            except Exception: pass
+        return False
+
     def show(self, k):
+        if k not in self.pages:
+            p = self.cls[k](self); p.show_all(); self.stack.add_named(p, k); self.pages[k] = p
         self.stack.set_visible_child_name(k)
         for n, b in self.btns.items(): (b.get_style_context().add_class if n == k else b.get_style_context().remove_class)("active")
         for n, p in self.pages.items():
