@@ -756,6 +756,7 @@ def main():
             os._exit(3)
         return True
     GLib.timeout_add_seconds(2, watch)
+    import lowmem; lowmem.start()
     Gtk.main()
 
 if __name__ == "__main__":

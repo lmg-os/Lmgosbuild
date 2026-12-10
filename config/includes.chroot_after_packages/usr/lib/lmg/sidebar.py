@@ -284,7 +284,9 @@ def main():
             time.sleep(1)
     if not take_lock(): sys.exit(0)
     load_css()
-    sb = Sidebar(); Gtk.main()
+    sb = Sidebar()
+    import lowmem; lowmem.start()
+    Gtk.main()
 
 if __name__ == "__main__":
     main()

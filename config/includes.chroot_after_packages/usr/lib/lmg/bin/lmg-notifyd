@@ -184,6 +184,8 @@ def main():
         svc.conn = conn; conn.register_object(PATH, info.interfaces[0], lambda *a: svc.call(*a), None, None)
     def lost(conn, name): sys.exit(0)                        # another notification service owns the name
     Gio.bus_own_name(Gio.BusType.SESSION, NAME, Gio.BusNameOwnerFlags.ALLOW_REPLACEMENT | Gio.BusNameOwnerFlags.REPLACE, acquired, None, lost)
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    import lowmem; lowmem.start()
     Gtk.main()
 
 if __name__ == "__main__": main()
