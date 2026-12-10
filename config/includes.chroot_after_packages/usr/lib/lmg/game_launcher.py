@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import game_library as G, game_boost
 
 MAX_WAIT = 30.0
-SETTLE_MIN = 4.0        # seconds the game is left alone before the boost + animation
+SETTLE_MIN = 3.0        # seconds the game is left alone before the boost + animation
 SETTLE_MAX = 12.0
 
 def window_ids():
@@ -81,18 +81,16 @@ def main(argv):
     # and the animation plays on top: nothing competes with the game while it loads.
     if not r.start_game(): r.finish(); return r.rc
     t_start = time.monotonic()
-    while time.monotonic() - t_start < SETTLE_MAX and r.game_alive():
-        if time.monotonic() - t_start >= SETTLE_MIN and r.game_shown(): break
-        time.sleep(0.25)
-    if not r.game_alive() and r.game["kind"] != "steam": r.finish(); return 0
-    results = r.prepare()
+    while time.monotonic() - t_start < SETTLE_MIN - 0.5 and r.game_alive(): time.sleep(0.1)     # the game is left alone for the first seconds
+    results = r.prepare()                                                                       # (a fraction of a second)
+    while time.monotonic() - t_start < SETTLE_MIN: time.sleep(0.05)                             # the animation starts exactly SETTLE_MIN seconds after the game
     ov = None; t0 = time.monotonic(); words_end = 0; finishing = False
     if r.prof["animation"]:
         import gc_anim                       # only constants; cairo is not loaded here
         words = game_boost.words_for(results); lines = game_boost.lines_for(results)
-        words_end = gc_anim.BURST_T0 + (len(words) + 1) * gc_anim.BURST_DT + 0.8
+        words_end = max(gc_anim.LAUNCH_DURATION, gc_anim.BURST_T0 + (len(words) + 1) * gc_anim.BURST_DT + 0.8) + 0.5      # never cut the animation short
         try:
-            ov = subprocess.Popen([sys.executable or "python3", os.path.join(os.path.dirname(os.path.abspath(__file__)), "game_overlay.py"), json.dumps({"title": game["name"], "words": words, "lines": lines, "max": int(MAX_WAIT) + 10})],
+            ov = subprocess.Popen(["nice", "-n", "15", sys.executable or "python3", os.path.join(os.path.dirname(os.path.abspath(__file__)), "game_overlay.py"), json.dumps({"title": game["name"], "words": words, "lines": lines, "max": int(MAX_WAIT) + 10})],
                                   stdin=subprocess.PIPE, text=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except Exception: ov = None
     if ov is None: r.effects_off()
@@ -100,7 +98,7 @@ def main(argv):
         el = time.monotonic() - t0
         if ov is not None:
             if ov.poll() is not None: ov = None; r.effects_off()               # the animation is gone: now the desktop effects can go off
-            elif not finishing and el > 1.0 and (el > words_end or el > MAX_WAIT or not r.game_alive()):
+            elif not finishing and el > 1.0 and (el > words_end or el > MAX_WAIT):
                 finishing = True
                 try: ov.stdin.write("finish\n"); ov.stdin.flush()
                 except Exception: pass

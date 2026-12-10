@@ -20,7 +20,7 @@ class Overlay(Gtk.Window):
         disp = Gdk.Display.get_default(); mon = disp.get_primary_monitor() or disp.get_monitor(0); g = mon.get_geometry()
         self.geo = (g.x, g.y, g.width, g.height)
         self.set_size_request(g.width, g.height); self.set_default_size(g.width, g.height); self.move(g.x, g.y)
-        self.surf = None; self.scale = min(1.0, 800.0 / max(1, g.width))       # drawn at most 800 px wide, then stretched: smooth even on a 4K screen
+        self.surf = None; self.scale = min(1.0, 560.0 / max(1, g.width))       # drawn at most 560 px wide, then stretched: smooth even on a 4K screen
         self.t0 = time.monotonic(); self.fade_at = None; self.tid = 0; self.closed = False
         self.connect("draw", self.on_draw); self.connect("realize", self.on_realize)
 
@@ -33,7 +33,7 @@ class Overlay(Gtk.Window):
 
     def elapsed(self): return time.monotonic() - self.t0
     def finish(self):
-        if self.fade_at is None: self.fade_at = self.elapsed()
+        if self.fade_at is None: self.fade_at = max(self.elapsed(), gc_anim.LAUNCH_DURATION + 0.3)     # the animation is always played to its end
 
     def tick(self):
         if self.closed: return False
