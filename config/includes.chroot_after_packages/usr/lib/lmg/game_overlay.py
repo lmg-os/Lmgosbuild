@@ -18,9 +18,10 @@ class Overlay(Gtk.Window):
         # (A POPUP + fullscreen() was ignored by xfwm4: the animation appeared small in the top-left corner.)
         self.set_type_hint(Gdk.WindowTypeHint.DOCK); self.set_resizable(False)
         disp = Gdk.Display.get_default(); mon = disp.get_primary_monitor() or disp.get_monitor(0); g = mon.get_geometry()
-        self.geo = (g.x, g.y, g.width, g.height)
-        self.set_size_request(g.width, g.height); self.set_default_size(g.width, g.height); self.move(g.x, g.y)
-        self.surf = None; self.scale = min(1.0, 560.0 / max(1, g.width))       # drawn at most 560 px wide, then stretched: smooth even on a 4K screen
+        bw = min(720, g.width); bh = bw * 9 // 16      # a centred panel, not the whole screen: the compositor/GPU has ~14x less to blend each frame
+        self.geo = (g.x + (g.width - bw) // 2, g.y + (g.height - bh) // 2, bw, bh)
+        self.set_size_request(bw, bh); self.set_default_size(bw, bh); self.move(self.geo[0], self.geo[1])
+        self.surf = None; self.scale = 1.0       # drawn at most 560 px wide, then stretched: smooth even on a 4K screen
         self.t0 = time.monotonic(); self.fade_at = None; self.tid = 0; self.closed = False
         self.connect("draw", self.on_draw); self.connect("realize", self.on_realize)
 
