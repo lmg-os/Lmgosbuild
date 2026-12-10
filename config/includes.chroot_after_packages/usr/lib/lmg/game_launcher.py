@@ -6,6 +6,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import game_library as G, game_boost
 
 MAX_WAIT = 30.0
+SETTLE_MIN = 4.0        # seconds the game is left alone before the boost + animation
+SETTLE_MAX = 12.0
 
 def window_ids():
     try: return {l.split()[0] for l in subprocess.run(["wmctrl", "-l"], capture_output=True, text=True, timeout=3).stdout.splitlines() if l.strip()}
@@ -75,9 +77,15 @@ def main(argv):
     if game is None: print("unknown game", key, file=sys.stderr); return 2
     r = Run(game)
     for sg in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT): signal.signal(sg, lambda *a: (r.finish(), os._exit(1)))
-    results = r.prepare()
+    # 1) the game starts FIRST, alone, so it loads as fast as it can; 2) a few seconds later (or when its window is there) the computer is boosted
+    # and the animation plays on top: nothing competes with the game while it loads.
     if not r.start_game(): r.finish(); return r.rc
-    # No GTK in this process: the animation is a separate small process, so while the game runs we are a tiny Python script.
+    t_start = time.monotonic()
+    while time.monotonic() - t_start < SETTLE_MAX and r.game_alive():
+        if time.monotonic() - t_start >= SETTLE_MIN and r.game_shown(): break
+        time.sleep(0.25)
+    if not r.game_alive() and r.game["kind"] != "steam": r.finish(); return 0
+    results = r.prepare()
     ov = None; t0 = time.monotonic(); words_end = 0; finishing = False
     if r.prof["animation"]:
         import gc_anim                       # only constants; cairo is not loaded here
@@ -92,7 +100,7 @@ def main(argv):
         el = time.monotonic() - t0
         if ov is not None:
             if ov.poll() is not None: ov = None; r.effects_off()               # the animation is gone: now the desktop effects can go off
-            elif not finishing and el > 1.0 and ((r.game_shown() and el > words_end) or el > MAX_WAIT or not r.game_alive()):
+            elif not finishing and el > 1.0 and (el > words_end or el > MAX_WAIT or not r.game_alive()):
                 finishing = True
                 try: ov.stdin.write("finish\n"); ov.stdin.flush()
                 except Exception: pass
