@@ -16,7 +16,7 @@ def window_ids():
 class Run:
     def __init__(self, game, overlay_cls=None):
         self.game, self.prof = game, G.profile(game); self.undo = None; self.proc = None; self.pid = None; self.overlay = None; self.t0 = time.monotonic(); self.before = set()
-        self.overlay_cls = overlay_cls; self.done = False; self.rc = 0; self.fx_pending = False; self.fx_off = False
+        self.overlay_cls = overlay_cls; self.done = False; self.rc = 0; self.fx_pending = False; self.fx_off = False; self.attach_pid = None
 
     def prepare(self):
         results = []
@@ -42,6 +42,7 @@ class Run:
         return True
 
     def game_alive(self):
+        if self.attach_pid and self.game["kind"] != "steam": return os.path.exists("/proc/%d" % self.attach_pid)
         if self.game["kind"] == "steam" and self.game.get("appid"):
             self.pid = self.pid or G.steam_pid(self.game["appid"])
             if self.pid: return os.path.exists("/proc/%d" % self.pid)
@@ -71,15 +72,21 @@ class Run:
             except Exception: pass
 
 def main(argv):
+    attach = None
+    if len(argv) > 3 and argv[1] == "--attach":
+        attach = int(argv[3]); argv = [argv[0], argv[2]]
     if len(argv) < 2: return 2
     d = G.load(); key = argv[1]; game = next((g for g in d["games"] if g["id"] == key), None)
     if game is None and os.path.exists(key): game = G.make_game(G.kind_of_path(key), G.name_from_path(key), os.path.abspath(key))
     if game is None: print("unknown game", key, file=sys.stderr); return 2
-    r = Run(game)
+    r = Run(game); r.attach_pid = attach
+    mark = os.path.expanduser("~/.cache/lmg/launching/" + game["id"])
+    try: os.makedirs(os.path.dirname(mark), exist_ok=True); open(mark, "w").write(str(os.getpid()))
+    except Exception: pass
     for sg in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT): signal.signal(sg, lambda *a: (r.finish(), os._exit(1)))
     # 1) the game starts FIRST, alone, so it loads as fast as it can; 2) a few seconds later (or when its window is there) the computer is boosted
     # and the animation plays on top: nothing competes with the game while it loads.
-    if not r.start_game(): r.finish(); return r.rc
+    if attach is None and not r.start_game(): r.finish(); return r.rc
     t_start = time.monotonic()
     while time.monotonic() - t_start < SETTLE_MIN - 0.5 and r.game_alive(): time.sleep(0.1)     # the game is left alone for the first seconds
     results = r.prepare()                                                                       # (a fraction of a second)
@@ -104,7 +111,10 @@ def main(argv):
                 except Exception: pass
         if not r.game_alive() and ov is None: break
         time.sleep(0.25)
-    r.finish(); return 0
+    r.finish()
+    try: os.remove(mark)
+    except Exception: pass
+    return 0
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv))

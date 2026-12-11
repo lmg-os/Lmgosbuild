@@ -156,7 +156,7 @@ PAGES = [("lib", "input-gaming-symbolic", L("My games", "بازی‌های من"
 class Intro(Gtk.DrawingArea):
     """The LMG Game Center intro (gc_anim.draw) played full window when the app opens; click or press a key to skip."""
     def __init__(self, on_done):
-        super().__init__(); self.on_done = on_done; self.t0 = None; self.tid = 0; self.endtid = 0; self.finished = False; self.surf = None
+        super().__init__(); self.on_done = on_done; self.t0 = None; self.tid = 0; self.endtid = 0; self.pl = None; self.finished = False; self.surf = None
         self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK); self.connect("button-press-event", lambda *_: self.end()); self.connect("draw", self.on_draw)
     def play(self):
         import time, gc_anim; self.t0 = time.monotonic(); self.tid = GLib.timeout_add(40, lambda: (self.queue_draw(), not self.finished)[1])
@@ -167,7 +167,11 @@ class Intro(Gtk.DrawingArea):
             if self.tid: GLib.source_remove(self.tid); self.tid = 0
             self.on_done()
     def on_draw(self, w, cr):
-        import time, cairo, gc_anim
+        import time, cairo, gc_anim, gc_frames
+        if self.pl is None: self.pl = gc_frames.Player("intro")
+        if self.pl.ok():
+            if self.t0 is None: self.t0 = time.monotonic()
+            a = self.get_allocation(); cr.set_source_rgb(0.02, 0.03, 0.09); cr.paint(); self.pl.paint(cr, time.monotonic() - self.t0, a.width, a.height, "cover"); return False
         if self.t0 is None: self.t0 = time.monotonic()
         t = time.monotonic() - self.t0; a = self.get_allocation(); k = min(1.0, 800.0 / max(1, a.width)); W, H = max(1, int(a.width * k)), max(1, int(a.height * k))
         if self.surf is None or self.surf.get_width() != W or self.surf.get_height() != H: self.surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)

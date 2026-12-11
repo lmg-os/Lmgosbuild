@@ -22,7 +22,7 @@ class Overlay(Gtk.Window):
         self.geo = (g.x + (g.width - bw) // 2, g.y + (g.height - bh) // 2, bw, bh)
         self.set_size_request(bw, bh); self.set_default_size(bw, bh); self.move(self.geo[0], self.geo[1])
         self.surf = None; self.scale = 1.0       # drawn at most 560 px wide, then stretched: smooth even on a 4K screen
-        self.t0 = time.monotonic(); self.fade_at = None; self.tid = 0; self.closed = False
+        import gc_frames; self.pl = gc_frames.Player("launch"); self.t0 = time.monotonic(); self.fade_at = None; self.tid = 0; self.closed = False
         self.connect("draw", self.on_draw); self.connect("realize", self.on_realize)
 
     def on_realize(self, *_):
@@ -49,19 +49,38 @@ class Overlay(Gtk.Window):
         if self.on_closed: self.on_closed()
 
     def on_draw(self, w, cr):
+        a = self.get_allocation(); t = self.elapsed()
+        if self.pl.ok():
+            self.pl.paint(cr, t, a.width, a.height)
+            self.text_lines(cr, a.width, a.height, t)
+            if self.fade_at is not None and t > self.fade_at:
+                try: self.set_opacity(max(0.0, 1 - (t - self.fade_at) / 0.4))
+                except Exception: pass
+            return False
+        return self.live_draw(w, cr)
+
+    def text_lines(self, cr, w, h, t):
+        """what REALLY happened (from the launcher), typed in over the pre-rendered picture"""
+        ls = [l for l in (self.lines or []) if l][:5]
+        if not ls or t < 1.6: return
+        cr.select_font_face("monospace", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); cr.set_font_size(h * 0.036)
+        y = h * 0.80; shown = min(len(ls), int((t - 1.6) / 0.35) + 1)
+        for l in ls[:shown]:
+            cr.set_source_rgba(0.5, 0.9, 1.0, 0.95); cr.move_to(w * 0.37, y); cr.show_text(l[:44]); y += h * 0.05
+
+    def live_draw(self, w, cr):
         cr.set_operator(cairo.OPERATOR_SOURCE); cr.set_source_rgba(0, 0, 0, 0); cr.paint(); cr.set_operator(cairo.OPERATOR_OVER)
         a = self.get_allocation(); t = self.elapsed()
         composited = self.get_screen().is_composited()
         w, h = max(1, int(a.width * self.scale)), max(1, int(a.height * self.scale))
         if self.surf is None or self.surf.get_width() != w or self.surf.get_height() != h: self.surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
         c = cairo.Context(self.surf); c.set_operator(cairo.OPERATOR_CLEAR); c.paint(); c.set_operator(cairo.OPERATOR_OVER)
-        # without a compositor a see-through window would be black rubbish: then paint a dark backdrop of our own
         if not composited:
             fa = 1.0
             if self.fade_at is not None and t > self.fade_at: fa = max(0.0, 1 - (t - self.fade_at) / 0.45)
             c.set_source_rgba(0.0, 0.01, 0.05, fa); c.paint()
         gc_anim.draw_launch(c, w, h, t, self.title_txt, False, self.fade_at, self.words, self.lines)
-        cr.save(); cr.scale(1.0 / self.scale, 1.0 / self.scale); cr.set_source_surface(self.surf, 0, 0); cr.get_source().set_filter(cairo.FILTER_BILINEAR); cr.paint(); cr.restore()
+        cr.save(); cr.scale(1.0 / self.scale, 1.0 / self.scale); cr.set_source_surface(self.surf, 0, 0); cr.paint(); cr.restore()
         return False
 
 

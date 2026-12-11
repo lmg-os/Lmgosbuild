@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=LMG Game Watch
+Comment=Plays the boost and launch animation when a game of the Game Center list is started from anywhere
+Exec=nice -n 10 lmg-game-watch
+NoDisplay=true
+OnlyShowIn=GNOME;XFCE;
+X-GNOME-Autostart-Delay=8
