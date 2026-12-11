@@ -35,7 +35,7 @@ class Win(Gtk.Window):
         body.pack_start(self.stack, True, True, 0)
         for key, title_, fn in (("presets", L("Looks", "ظاهرهای آماده"), self.pg_presets), ("colors", L("Colours", "رنگ‌ها"), self.pg_colors),
                                 ("windows", L("Windows", "پنجره‌ها"), self.pg_windows), ("panel", L("Panel & Start menu", "پنل و منوی استارت"), self.pg_panel),
-                                ("icons", L("Icons & menu colours", "آیکن‌ها و رنگ منو"), self.pg_icons), ("tiling", L("Tiling", "تایلینگ"), self.pg_tiling), ("mouse", L("Mouse", "موس"), self.pg_mouse),
+                                ("icons", L("Icons & menu colours", "آیکن‌ها و رنگ منو"), self.pg_icons), ("fonts", L("Fonts & desktop", "فونت و دسکتاپ"), self.pg_fonts), ("sidebar", L("Sidebar", "سایدبار"), self.pg_sidebar), ("tiling", L("Tiling", "تایلینگ"), self.pg_tiling), ("mouse", L("Mouse", "موس"), self.pg_mouse),
                                 ("boot", L("Boot & shutdown", "بوت و خاموشی"), self.pg_boot)):
             sw = Gtk.ScrolledWindow(); inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
             for m in ("start", "end", "top", "bottom"): getattr(inner, "set_margin_" + m)(6)
@@ -144,6 +144,10 @@ class Win(Gtk.Window):
         box.pack_start(group(L("Shape", "شکل"), scale_row(L("Corner radius", "گردی گوشه‌ها"), 0, 24, 1, l["radius"], lambda v: self.set("radius", v), " px"),
                              combo_row(L("Window buttons", "دکمه‌های پنجره"), (("right", L("Right (Windows style)", "راست")), ("left", L("Left (macOS style)", "چپ"))), l["buttons"], lambda v: self.set("buttons", v)),
                              combo_row(L("Title position", "جای عنوان"), (("left", L("Left", "چپ")), ("center", L("Centre", "وسط")), ("right", L("Right", "راست"))), l["title_align"], lambda v: self.set("title_align", v))), False, False, 0)
+        box.pack_start(group(L("Window colours", "رنگ پنجره‌ها"),
+                             note(L("Title bars and window frames can have a colour of their own, different from the accent colour.", "نوار عنوان و قاب پنجره‌ها می‌تواند رنگ جدا از رنگ اصلی داشته باشد.")),
+                             row(L("Window frame colour", "رنگ قاب پنجره"), self.colour_button("win_accent", "#2d8cff")),
+                             row(L("Title font", "فونت عنوان پنجره"), self.font_button("title_font"))), False, False, 0)
         box.pack_start(group(L("Effects", "جلوه‌ها"), sw_row(L("Shadows", "سایه"), l["shadow"], lambda v: self.set("shadow", v)),
                              scale_row(L("Shadow size", "اندازهٔ سایه"), 0, 40, 1, l["shadow_size"], lambda v: self.set("shadow_size", v), " px"),
                              sw_row(L("Blur behind windows", "تاری پشت پنجره"), l["blur"], lambda v: self.set("blur", v), L("Needs a graphics card driver; slower on weak PCs.", "به درایور کارت گرافیک نیاز دارد؛ روی سیستم ضعیف کندتر است.")),
@@ -206,6 +210,41 @@ class Win(Gtk.Window):
                              row(L("Menu text", "رنگ نوشته‌های منو"), self.colour_button("menu_text", "#e6efff")),
                              scale_row(L("Menu corner radius", "گردی گوشهٔ منو"), 0, 24, 1, l["menu_radius"], lambda v: self.set("menu_radius", v), " px"),
                              row(L("Panel colour", "رنگ پنل"), self.colour_button("panel_color", "#0a1221"))), False, False, 0)
+
+    def font_button(self, key):
+        fb = Gtk.FontButton(); fb.set_use_font(False); fb.set_show_size(False)
+        if self.look[key]: fb.set_font(self.look[key])
+        fb.connect("font-set", lambda w: self.set(key, (w.get_font() or "").rsplit(" ", 1)[0] if (w.get_font() or "").rsplit(" ", 1)[-1].isdigit() else (w.get_font() or "")))
+        rb = Gtk.Button(label=L("Default", "پیش‌فرض")); rb.connect("clicked", lambda _b: self.set(key, ""))
+        h = Gtk.Box(spacing=6); h.pack_start(fb, False, False, 0); h.pack_start(rb, False, False, 0); return h
+
+    def pic_button(self, key, title_):
+        fc = Gtk.FileChooserButton(title=title_, action=Gtk.FileChooserAction.OPEN); flt = Gtk.FileFilter(); flt.set_name("PNG / JPG / SVG / WEBP")
+        for pat in ("*.png", "*.jpg", "*.jpeg", "*.svg", "*.webp"): flt.add_pattern(pat)
+        fc.add_filter(flt)
+        if self.look[key]: fc.set_filename(self.look[key])
+        fc.connect("file-set", lambda w: self.set(key, w.get_filename() or ""))
+        return fc
+
+    def pg_fonts(self, box):
+        l = self.look
+        box.pack_start(group(L("Fonts", "فونت‌ها"), row(L("Interface font", "فونت برنامه‌ها"), self.font_button("font")),
+                             scale_row(L("Font size", "اندازهٔ فونت"), 8, 18, 1, l["font_size"], lambda v: self.set("font_size", v), " pt"),
+                             row(L("Monospace font (terminal, code)", "فونت ترمینال و کد"), self.font_button("mono_font"))), False, False, 0)
+        box.pack_start(group(L("Wallpaper", "تصویر زمینه"), row(L("Picture", "تصویر"), self.pic_button("wallpaper", L("Wallpaper", "تصویر زمینه"))),
+                             combo_row(L("Fit", "نحوهٔ نمایش"), (("1", L("Centred", "وسط")), ("2", L("Tiled", "موزاییکی")), ("3", L("Stretched", "کشیده")), ("4", L("Scaled", "متناسب")), ("5", L("Zoomed (fills the screen)", "پر کردن صفحه"))), str(l["wallpaper_style"]), lambda v: self.set("wallpaper_style", int(v)))), False, False, 0)
+        box.pack_start(group(L("Desktop icons & folders", "آیکن‌های دسکتاپ و پوشه‌ها"), scale_row(L("Desktop icon size", "اندازهٔ آیکن‌های دسکتاپ"), 32, 96, 4, l["desk_icon_size"], lambda v: self.set("desk_icon_size", v), " px"),
+                             note(L("Folder icons can have their own colour (needs the LMG-Neon icon theme).", "آیکن پوشه‌ها می‌تواند رنگ جدا داشته باشد (با تم آیکن LMG-Neon).")),
+                             row(L("Folder colour", "رنگ پوشه‌ها"), self.colour_button("folder_color", "#2d8cff"))), False, False, 0)
+
+    def pg_sidebar(self, box):
+        l = self.look
+        box.pack_start(group(L("Sidebar look", "ظاهر سایدبار"), note(L("Transparency, rounded corners and colour of the sidebar. Press Apply; the sidebar restarts by itself.", "شفافیت، گردی گوشه‌ها و رنگ سایدبار. «اعمال» را بزن؛ سایدبار خودش دوباره بالا می‌آید.")),
+                             scale_row(L("Opacity", "شفافیت"), 40, 100, 1, l["sb_opacity"], lambda v: self.set("sb_opacity", v), " %"),
+                             scale_row(L("Corner radius", "گردی گوشه‌ها"), 0, 28, 1, l["sb_radius"], lambda v: self.set("sb_radius", v), " px"),
+                             row(L("Colour", "رنگ"), self.colour_button("sb_color", "#080e1c"))), False, False, 0)
+        b = Gtk.Button(label=L("Choose widgets, side and width...", "انتخاب ویجت‌ها، سمت و عرض...")); b.connect("clicked", lambda *_: launch_app(["lmg-sidebar-edit"]))
+        box.pack_start(group(L("Widgets", "ویجت‌ها"), note(L("Which widgets show in the sidebar or on the desktop, their order, the side and the width.", "کدام ویجت‌ها در سایدبار یا روی دسکتاپ باشند، ترتیب، سمت و عرض.")), row(L("Sidebar widgets", "ویجت‌های سایدبار"), b)), False, False, 0)
 
     def refresh_icons(self):
         for c in self.icon_list.get_children(): self.icon_list.remove(c)

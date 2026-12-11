@@ -252,3 +252,6 @@ button.lmg-tile:active { box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
 button.lmg-hbtn { padding: 6px 8px; min-width: 0; }
 .lmg-plabel { font-size: 12px; }
 button.lmg-power { padding: 8px 4px; }
+
+/* narrow bars of the CPU-cores widget (the default progress bar is wide: 4 of them pushed the sidebar off the screen) */
+progressbar.lmg-core trough, progressbar.lmg-core progress { min-width: 6px; min-height: 8px; }

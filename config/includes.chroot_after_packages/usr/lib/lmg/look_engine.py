@@ -1,7 +1,7 @@
 """LMG Customize engine: one "look" dict -> every file / setting that makes up the desktop's appearance.
 Pure Python (no GTK), so it can be tested anywhere. The GUI (lmg_customize.py) only edits the dict and calls apply().
 The product name is NOT part of the look: GRUB entry, boot screen text and About always say "LMG OS" (PROTECTED_NAME)."""
-import time, colorsys, json, os, re, shutil, subprocess
+import shlex, time, colorsys, json, os, re, shutil, subprocess
 
 PROTECTED_NAME = "LMG OS"
 HOME = os.path.expanduser("~")
@@ -38,6 +38,12 @@ DEFAULT = {
     "cursor": "LMG-Cursor", "cursor_size": 24,
     "tiling": False, "gaps_in": 6, "gaps_out": 10, "tile_layout": "dwindle",
     "boot": "blue", "grub": "blue",
+    "win_accent": "",             # colour of the window frames/title bars on their own ("" = same as the accent)
+    "folder_color": "",           # colour of the folder icons ("" = as the icon theme)
+    "font": "", "font_size": 10, "mono_font": "", "title_font": "",       # "" = the system's default font
+    "wallpaper": "", "wallpaper_style": 5,                                # 1 centred 2 tiled 3 stretched 4 scaled 5 zoomed
+    "desk_icon_size": 48,         # icons on the desktop, 32..96 px
+    "sb_opacity": 100, "sb_radius": 0, "sb_color": "",                    # the sidebar: look ("" = the neon gradient)
 }
 
 PRESETS = {
@@ -65,9 +71,15 @@ def normalize(look=None):
         if k in src: l[k] = src[k]
     for k, lo, hi in (("radius", 0, 24), ("shadow_size", 0, 40), ("blur_strength", 1, 10), ("inactive_opacity", 60, 100), ("border", 0, 6),
                       ("panel_size", 24, 64), ("panel_opacity", 30, 100), ("menu_opacity", 40, 100), ("menu_radius", 0, 24),
-                      ("cursor_size", 16, 64), ("gaps_in", 0, 40), ("gaps_out", 0, 60)):
+                      ("cursor_size", 16, 64), ("gaps_in", 0, 40), ("gaps_out", 0, 60),
+                      ("font_size", 8, 18, ), ("wallpaper_style", 1, 5), ("desk_icon_size", 32, 96), ("sb_opacity", 40, 100), ("sb_radius", 0, 28)):
         l[k] = _clamp(l[k], lo, hi, DEFAULT[k])
     for k in ("shadow", "blur", "tiling", "icon_tint"): l[k] = bool(l[k])
+    for k in ("win_accent", "folder_color", "sb_color"):
+        if l[k] and not re.fullmatch(r"#[0-9a-fA-F]{6}", str(l[k])): l[k] = ""
+    for k in ("font", "mono_font", "title_font"):
+        l[k] = re.sub(r"[^A-Za-z0-9 _.,+-]", "", str(l[k] or ""))[:48].strip()
+    wp = str(l["wallpaper"] or ""); l["wallpaper"] = wp if (wp and os.path.isabs(wp) and wp.lower().endswith((".png", ".jpg", ".jpeg", ".svg", ".webp", ".bmp")) and "\n" not in wp) else ""
     for k in ("menu_bg", "menu_text"):
         if l[k] and not re.fullmatch(r"#[0-9a-fA-F]{6}", str(l[k])): l[k] = ""
     if not re.fullmatch(r"#[0-9a-fA-F]{6}", str(l["panel_color"])): l["panel_color"] = DEFAULT["panel_color"]
@@ -114,6 +126,10 @@ def shift_hex(hexc, delta):
     return rgb_hex((nr * 255, ng * 255, nb * 255))
 
 def accent_delta(look): return hue_of(accent_pair(look)[0]) - BLUE_HUE
+def win_delta(look):
+    """hue shift of the window frames: their own colour if one is set, else the accent"""
+    return hue_of(look["win_accent"]) - BLUE_HUE if look.get("win_accent") else accent_delta(look)
+def folder_delta(look): return hue_of(look["folder_color"]) - BLUE_HUE if look.get("folder_color") else None
 
 # ---------------- generated files ----------------
 def accent_css(look):
@@ -126,7 +142,12 @@ def accent_css(look):
         % (a, b, b, a, a)
         + "scale highlight, progressbar progress, levelbar block.filled { background-image: linear-gradient(to right, %s, %s); }\n" % (a, b)
         + (".lmg-card { border-radius: %dpx; }\n" % (r + 4))
-        + _shape_css(p) + _panel_css(p) + _menu_css(p))
+        + _shape_css(p) + _panel_css(p) + _menu_css(p) + _sidebar_css(p))
+
+def _sidebar_css(p):
+    if p["sb_opacity"] >= 100 and not p["sb_radius"] and not p["sb_color"]: return ""
+    r, g, b = hex_rgb(p["sb_color"] or "#080e1c")
+    return (".lmg-sidebar { background-image: none; background-color: rgba(%d,%d,%d,%.2f); border-radius: %dpx; }\n" % (r, g, b, p["sb_opacity"] / 100.0, p["sb_radius"]))
 
 def control_radius(p):
     """Radius of every button, search box and list row in the panel and the start menu: follows the window corner radius (at most 12 px),
@@ -189,7 +210,7 @@ def whisker_updates(look):
 
 def xfconf_plan(look):
     """[(channel, property, type, value)] that LMG Customize sets. Only things that are part of the look."""
-    l = look; theme = "LMG-Neon" if accent_delta(l) == 0 and l["accent"] == "blue" else "LMG-Custom"
+    l = look; theme = "LMG-Neon" if win_delta(l) == 0 else "LMG-Custom"
     layout = "O|HMC" if l["buttons"] == "right" else "CHM|O"
     top = l["panel_pos"] == "top"
     plan = [("xfwm4", "/general/theme", "string", theme), ("xfwm4", "/general/button_layout", "string", layout),
@@ -201,12 +222,20 @@ def xfconf_plan(look):
             ("xfce4-panel", "/panels/panel-1/length", "double", 100 if l["panel_style"] == "bar" else (62 if l["panel_style"] == "island" else 46)),
             ("xfce4-panel", "/panels/panel-1/background-style", "uint", 0 if l["panel_opacity"] >= 100 and l["panel_style"] == "bar" else 1),
             ("xfce4-panel", "/panels/panel-1/background-rgba", "rgba", tuple(c / 255 for c in hex_rgb(l["panel_color"])) + (l["panel_opacity"] / 100,)),
-            ("xsettings", "/Net/IconThemeName", "string", icon_theme_name(l))]
+            ("xsettings", "/Net/IconThemeName", "string", icon_theme_name(l)),
+            ("xfce4-desktop", "/desktop-icons/icon-size", "uint", l["desk_icon_size"])]
+    if l["font"] or l["font_size"] != 10:
+        plan.append(("xsettings", "/Gtk/FontName", "string", "%s %d" % (l["font"] or "Noto Sans", l["font_size"])))
+    if l["mono_font"]: plan.append(("xsettings", "/Gtk/MonospaceFontName", "string", "%s %d" % (l["mono_font"], l["font_size"])))
+    if l["title_font"]: plan.append(("xfwm4", "/general/title_font", "string", l["title_font"]))
+    if l["wallpaper"]:
+        plan += [("xfce4-desktop", "/backdrop/screen0/monitor0/workspace0/last-image", "string", l["wallpaper"]),
+                 ("xfce4-desktop", "/backdrop/screen0/monitor0/workspace0/image-style", "int", l["wallpaper_style"])]
     return plan
 
 def icon_theme_name(look):
     """LMG-Neon follows the accent colour (as LMG-Custom) unless tinting is off; any other installed icon theme is used as it is."""
-    if look["icon_theme"] == "LMG-Neon" and look["icon_tint"] and (look["accent"] != "blue"): return "LMG-Custom"
+    if look["icon_theme"] == "LMG-Neon" and ((look["icon_tint"] and look["accent"] != "blue") or look["folder_color"]): return "LMG-Custom"
     return look["icon_theme"]
 
 def installed_icon_themes():
@@ -229,7 +258,7 @@ def recolor_xpm_text(text, delta):
 
 def build_xfwm_theme(look, src=SYS_THEME_XFWM, dst=None):
     dst = dst or (HOME + "/.local/share/themes/LMG-Custom/xfwm4")
-    d = accent_delta(look)
+    d = win_delta(look)
     shutil.rmtree(os.path.dirname(dst), ignore_errors=True); os.makedirs(dst, exist_ok=True)
     n = 0
     for f in os.listdir(src):
@@ -250,14 +279,14 @@ def recolor_svg_text(text, delta):
 def build_icon_theme(look, src=SYS_ICONS, dst=None):
     """~/.local/share/icons/LMG-Custom: the LMG-Neon icons with the accent's hue (falls back to LMG-Neon for anything else)."""
     dst = dst or (HOME + "/.local/share/icons/LMG-Custom")
-    d = accent_delta(look); shutil.rmtree(dst, ignore_errors=True); n = 0
+    d = accent_delta(look); fd = folder_delta(look); shutil.rmtree(dst, ignore_errors=True); n = 0
     for root, _dirs, files in os.walk(src):
         rel = os.path.relpath(root, src); os.makedirs(os.path.join(dst, rel), exist_ok=True)
         for f in files:
             sp = os.path.join(root, f); tp = os.path.join(dst, rel, f)
             if f.endswith(".svg"):
                 with open(sp, encoding="utf-8", errors="replace") as fh: t = fh.read()
-                with open(tp, "w", encoding="utf-8") as fh: fh.write(recolor_svg_text(t, d))
+                with open(tp, "w", encoding="utf-8") as fh: fh.write(recolor_svg_text(t, fd if (fd is not None and re.match(r"(folder|inode-directory|user-)", f)) else d))
                 n += 1
             elif f == "index.theme":
                 with open(sp) as fh: t = fh.read()
@@ -331,7 +360,10 @@ def write_files(look, home=HOME):
 
 def apply(look, run=_run, restart=True):
     look = normalize(look); write_files(look)
-    if look["accent"] != "blue" or accent_delta(look) != 0: build_xfwm_theme(look)
+    if win_delta(look) != 0: build_xfwm_theme(look)
+    if look["wallpaper"]:      # every monitor / workspace the desktop already has
+        q = shlex.quote
+        run(["sh", "-c", "for p in $(xfconf-query -c xfce4-desktop -l | grep -E 'last-image$'); do xfconf-query -c xfce4-desktop -p $p -s %s; xfconf-query -c xfce4-desktop -p ${p%%last-image}image-style -n -t int -s %d; done" % (q(look["wallpaper"]), look["wallpaper_style"])])
     if icon_theme_name(look) == "LMG-Custom": build_icon_theme(look); run(["gtk-update-icon-cache", "-f", "-t", HOME + "/.local/share/icons/LMG-Custom"])
     apply_app_icons(look)
     plan = xfconf_plan(look)
@@ -340,6 +372,7 @@ def apply(look, run=_run, restart=True):
     _xfconf(plan, run)
     if restart:
         run(["xfce4-panel", "-r"]); run(["sh", "-c", "lmg-session-apply >/dev/null 2>&1 &"])
+        run(["sh", "-c", "pkill -f 'lmg-sidebar'; setsid lmg-sidebar >/dev/null 2>&1 &"])      # re-reads the colours / shape of the sidebar
         run(["sh", "-c", "pkill -f 'lmg-tile daemon'; " + ("setsid lmg-tile daemon >/dev/null 2>&1 &" if look["tiling"] else "true")])
     return look
 

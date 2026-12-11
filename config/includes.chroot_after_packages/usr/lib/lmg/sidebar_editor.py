@@ -10,7 +10,7 @@ class Editor(Gtk.Window):
     def __init__(self):
         super().__init__(title=SW.tr("Sidebar widgets", "ویجت‌های سایدبار")); self.set_default_size(880, 640); self.set_border_width(0)
         self.known = set(SW.REG); self.cfg = SL.load(self.known)
-        hb = Gtk.HeaderBar(show_close_button=True, title=self.get_title()); self.set_titlebar(hb)
+        # normal window frame (a GTK client-side header bar brings a huge invisible shadow border and odd resizing under this theme)
         main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10); main.set_border_width(14); self.add(main)
         row = Gtk.Box(spacing=12); main.pack_start(row, False, False, 0)
         row.pack_start(Gtk.Label(label=SW.tr("Side", "سمت")), False, False, 0)
@@ -19,10 +19,10 @@ class Editor(Gtk.Window):
         self.width = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, SL.MIN_W, SL.MAX_W, 10); self.width.set_value(self.cfg["width"]); self.width.set_size_request(220, -1); self.width.connect("value-changed", self.on_width); row.pack_start(self.width, False, False, 0)
         rs = Gtk.Button(label=SW.tr("Back to default", "بازگشت به پیش‌فرض")); rs.connect("clicked", self.reset); row.pack_end(rs, False, False, 0)
         panes = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL, position=470); main.pack_start(panes, True, True, 0)
-        self.all = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE); sw1 = Gtk.ScrolledWindow(); sw1.add(self.all); panes.pack1(sw1, True, False)
+        self.all = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE); sw1 = Gtk.ScrolledWindow(); sw1.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC); sw1.set_propagate_natural_width(False); sw1.set_min_content_width(260); sw1.add(self.all); panes.pack1(sw1, True, False)
         self.cur = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
-        self.cur.drag_dest_set(Gtk.DestDefaults.ALL, [Gtk.TargetEntry.new("lmg/widget", Gtk.TargetFlags.SAME_APP, 0)], Gdk.DragAction.MOVE); self.cur.connect("drag-data-received", self.on_drop); sw2 = Gtk.ScrolledWindow(); sw2.add(self.cur); panes.pack2(sw2, True, False)
-        self.status = Gtk.Label(label="", xalign=0); main.pack_start(self.status, False, False, 0)
+        self.cur.drag_dest_set(Gtk.DestDefaults.ALL, [Gtk.TargetEntry.new("lmg/widget", Gtk.TargetFlags.SAME_APP, 0)], Gdk.DragAction.MOVE); self.cur.connect("drag-data-received", self.on_drop); sw2 = Gtk.ScrolledWindow(); sw2.set_policy(Gtk.PolicyType.EXTERNAL, Gtk.PolicyType.AUTOMATIC); sw2.set_propagate_natural_width(False); sw2.set_min_content_width(260); sw2.add(self.cur); panes.pack2(sw2, True, False)
+        self.status = Gtk.Label(label="", xalign=0); self.status.set_ellipsize(3); self.status.set_max_width_chars(80); main.pack_start(self.status, False, False, 0)
         self.fill()
 
     def commit(self, msg=""):

@@ -110,3 +110,16 @@ with tempfile.TemporaryDirectory() as h:
 # shutdown hold script is valid shell
 import subprocess; assert subprocess.run(["sh", "-n", os.path.join(LIB, "bin/lmg-shutdown-hold")]).returncode == 0
 print("look ok")
+
+# ---- new in 2.1: window colour, folders, fonts, wallpaper, desktop icons, sidebar look
+n = E.normalize({"win_accent": "#ff0000", "folder_color": "bad", "font": "Fira Sans;rm -rf", "font_size": 99, "wallpaper": "rel.png", "desk_icon_size": 5, "sb_opacity": 10, "sb_radius": 99, "sb_color": "#123456"})
+assert n["win_accent"] == "#ff0000" and n["folder_color"] == "" and ";" not in n["font"] and n["font_size"] == 18 and n["wallpaper"] == "" and n["desk_icon_size"] == 32 and n["sb_opacity"] == 40 and n["sb_radius"] == 28, n
+assert E.win_delta(E.normalize()) == 0 and E.win_delta(E.normalize({"win_accent": "#ff0000"})) != 0
+d = E.normalize({"win_accent": "#22d36b", "font": "Fira Sans", "font_size": 12, "mono_font": "Fira Code", "title_font": "Fira Sans Bold 11", "wallpaper": "/home/u/w.jpg", "wallpaper_style": 4, "desk_icon_size": 64, "folder_color": "#ff8a2b"})
+plan = {(c, p): v for c, p, t, v in E.xfconf_plan(d)}
+assert plan[("xfwm4", "/general/theme")] == "LMG-Custom" and plan[("xsettings", "/Gtk/FontName")] == "Fira Sans 12" and plan[("xsettings", "/Gtk/MonospaceFontName")] == "Fira Code 12"
+assert plan[("xfwm4", "/general/title_font")] == "Fira Sans Bold 11" and plan[("xfce4-desktop", "/desktop-icons/icon-size")] == 64 and plan[("xfce4-desktop", "/backdrop/screen0/monitor0/workspace0/last-image")] == "/home/u/w.jpg"
+assert E.icon_theme_name(d) == "LMG-Custom"
+assert ".lmg-sidebar" not in E.accent_css(E.normalize()) and "border-radius: 20px" in E.accent_css(E.normalize({"sb_radius": 20, "sb_opacity": 80}))
+cs = E.accent_css(d); assert cs.count("{") == cs.count("}")
+print("look ok 2.1")

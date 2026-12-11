@@ -428,7 +428,7 @@ class Cores(Wd):
     def __init__(self):
         super().__init__(tr("CPU cores", "هسته‌های پردازنده")); self.bars = []; g = Gtk.Grid(column_spacing=4, row_spacing=4, column_homogeneous=True); self.root.pack_start(g, False, False, 0); self.g = g
         for i in range(min(16, psutil.cpu_count() or 1)):
-            b = Gtk.ProgressBar(); b.set_show_text(False); b.set_size_request(10, 8); g.attach(b, i % 4, i // 4, 1, 1); self.bars.append(b)
+            b = Gtk.ProgressBar(); b.set_show_text(False); b.set_size_request(10, 8); b.get_style_context().add_class("lmg-core"); g.attach(b, i % 4, i // 4, 1, 1); self.bars.append(b)
     def update(self):
         for b, v in zip(self.bars, per_core()): b.set_fraction(v / 100.0)
 
