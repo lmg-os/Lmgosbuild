@@ -95,7 +95,7 @@ def main(argv):
     if r.prof["animation"]:
         import gc_anim                       # only constants; cairo is not loaded here
         words = game_boost.words_for(results); lines = game_boost.lines_for(results)
-        words_end = max(gc_anim.LAUNCH_DURATION, gc_anim.BURST_T0 + (len(words) + 1) * gc_anim.BURST_DT + 0.8) + 0.5      # never cut the animation short
+        words_end = 4.6      # never cut the animation short
         try:
             ov = subprocess.Popen(["nice", "-n", "15", sys.executable or "python3", os.path.join(os.path.dirname(os.path.abspath(__file__)), "game_overlay.py"), json.dumps({"title": game["name"], "words": words, "lines": lines, "max": int(MAX_WAIT) + 10})],
                                   stdin=subprocess.PIPE, text=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

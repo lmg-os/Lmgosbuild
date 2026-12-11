@@ -1,28 +1,39 @@
-"""The launch animation as a real window: full screen, see-through, click-through, drawn by gc_anim.draw_launch.
-Overlay(title, words, lines).start(); overlay.finish() fades it out and closes it. Needs a running GTK main loop."""
+"""The launch animation as a real window: a small "GAME BOOST" card that slides in at the top left (gc_toast), see-through and click-through.
+Overlay(title, words, lines).start(); overlay.finish() lets it slide out and closes it. Needs a running GTK main loop.
+(The earlier full-screen / centred versions were too heavy for a Celeron: this card is about 400x120 pixels, drawn live in a couple of milliseconds.)"""
 import time
 import gi
 gi.require_version("Gtk", "3.0"); gi.require_version("Gdk", "3.0")
 from gi.repository import Gtk, Gdk, GLib
 import cairo
-import gc_anim
+import gc_toast
+
+MARGIN = 24
+
+def rows_from_lines(lines):
+    """['> CPU PERFORMANCE MODE 4 CORES', ...] -> [('CPU', 'PERFORMANCE MODE 4...'), ...] (at most 3: what REALLY happened)"""
+    out = []
+    for l in (lines or []):
+        parts = str(l).lstrip("> ").split(None, 1)
+        if parts: out.append((parts[0][:8], (parts[1] if len(parts) > 1 else "OK")))
+    return out[:3] or None
 
 class Overlay(Gtk.Window):
     def __init__(self, title="GAME", words=None, lines=None, on_closed=None):
         super().__init__(type=Gtk.WindowType.TOPLEVEL)
-        self.title_txt, self.words, self.lines, self.on_closed = title, words, lines, on_closed
+        self.title_txt, self.rows, self.on_closed = title, rows_from_lines(lines), on_closed
         self.set_app_paintable(True); self.set_decorated(False); self.set_keep_above(True); self.set_skip_taskbar_hint(True); self.set_accept_focus(False)
         scr = self.get_screen(); vis = scr.get_rgba_visual()
         if vis is not None: self.set_visual(vis)
-        # a "dock" window is put exactly where we say and never gets focus; the window manager does not decorate or move it.
-        # (A POPUP + fullscreen() was ignored by xfwm4: the animation appeared small in the top-left corner.)
-        self.set_type_hint(Gdk.WindowTypeHint.DOCK); self.set_resizable(False)
+        self.set_type_hint(Gdk.WindowTypeHint.DOCK); self.set_resizable(False)           # put exactly where we say, never focused, never decorated
         disp = Gdk.Display.get_default(); mon = disp.get_primary_monitor() or disp.get_monitor(0); g = mon.get_geometry()
-        bw = min(720, g.width); bh = bw * 9 // 16      # a centred panel, not the whole screen: the compositor/GPU has ~14x less to blend each frame
-        self.geo = (g.x + (g.width - bw) // 2, g.y + (g.height - bh) // 2, bw, bh)
-        self.set_size_request(bw, bh); self.set_default_size(bw, bh); self.move(self.geo[0], self.geo[1])
-        self.surf = None; self.scale = 1.0       # drawn at most 560 px wide, then stretched: smooth even on a 4K screen
-        import gc_frames; self.pl = gc_frames.Player("launch"); self.t0 = time.monotonic(); self.fade_at = None; self.tid = 0; self.closed = False
+        self.W, self.H = gc_toast.W + MARGIN, gc_toast.H + 8
+        self.geo = (g.x, g.y + MARGIN, self.W, self.H)         # from the screen's left edge: the card slides in from there
+        self.set_size_request(self.W, self.H); self.set_default_size(self.W, self.H); self.move(self.geo[0], self.geo[1])
+        try:
+            import look_engine; self.acc = look_engine.tint(gc_toast.ACC)
+        except Exception: self.acc = gc_toast.ACC
+        self.t0 = time.monotonic(); self.fade_at = None; self.tid = 0; self.closed = False
         self.connect("draw", self.on_draw); self.connect("realize", self.on_realize)
 
     def on_realize(self, *_):
@@ -30,15 +41,15 @@ class Overlay(Gtk.Window):
         except Exception: pass
 
     def start(self):
-        self.show_all(); self.move(self.geo[0], self.geo[1]); self.resize(self.geo[2], self.geo[3]); self.t0 = time.monotonic(); self.tid = GLib.timeout_add(40, self.tick)
+        self.show_all(); self.move(self.geo[0], self.geo[1]); self.t0 = time.monotonic(); self.tid = GLib.timeout_add(40, self.tick)
 
     def elapsed(self): return time.monotonic() - self.t0
     def finish(self):
-        if self.fade_at is None: self.fade_at = max(self.elapsed(), gc_anim.LAUNCH_DURATION + 0.3)     # the animation is always played to its end
+        if self.fade_at is None: self.fade_at = max(self.elapsed(), gc_toast.DURATION)          # the card always plays to its end
 
     def tick(self):
         if self.closed: return False
-        if self.fade_at is not None and self.elapsed() > self.fade_at + 0.45: self.close_now(); return False
+        if self.elapsed() > gc_toast.DURATION + 0.2 and self.fade_at is not None: self.close_now(); return False
         self.queue_draw(); return True
 
     def close_now(self):
@@ -49,44 +60,17 @@ class Overlay(Gtk.Window):
         if self.on_closed: self.on_closed()
 
     def on_draw(self, w, cr):
-        a = self.get_allocation(); t = self.elapsed()
-        if self.pl.ok():
-            self.pl.paint(cr, t, a.width, a.height)
-            self.text_lines(cr, a.width, a.height, t)
-            if self.fade_at is not None and t > self.fade_at:
-                try: self.set_opacity(max(0.0, 1 - (t - self.fade_at) / 0.4))
-                except Exception: pass
-            return False
-        return self.live_draw(w, cr)
-
-    def text_lines(self, cr, w, h, t):
-        """what REALLY happened (from the launcher), typed in over the pre-rendered picture"""
-        ls = [l for l in (self.lines or []) if l][:5]
-        if not ls or t < 1.6: return
-        cr.select_font_face("monospace", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD); cr.set_font_size(h * 0.036)
-        y = h * 0.80; shown = min(len(ls), int((t - 1.6) / 0.35) + 1)
-        for l in ls[:shown]:
-            cr.set_source_rgba(0.5, 0.9, 1.0, 0.95); cr.move_to(w * 0.37, y); cr.show_text(l[:44]); y += h * 0.05
-
-    def live_draw(self, w, cr):
         cr.set_operator(cairo.OPERATOR_SOURCE); cr.set_source_rgba(0, 0, 0, 0); cr.paint(); cr.set_operator(cairo.OPERATOR_OVER)
-        a = self.get_allocation(); t = self.elapsed()
-        composited = self.get_screen().is_composited()
-        w, h = max(1, int(a.width * self.scale)), max(1, int(a.height * self.scale))
-        if self.surf is None or self.surf.get_width() != w or self.surf.get_height() != h: self.surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
-        c = cairo.Context(self.surf); c.set_operator(cairo.OPERATOR_CLEAR); c.paint(); c.set_operator(cairo.OPERATOR_OVER)
-        if not composited:
-            fa = 1.0
-            if self.fade_at is not None and t > self.fade_at: fa = max(0.0, 1 - (t - self.fade_at) / 0.45)
-            c.set_source_rgba(0.0, 0.01, 0.05, fa); c.paint()
-        gc_anim.draw_launch(c, w, h, t, self.title_txt, False, self.fade_at, self.words, self.lines)
-        cr.save(); cr.scale(1.0 / self.scale, 1.0 / self.scale); cr.set_source_surface(self.surf, 0, 0); cr.paint(); cr.restore()
+        t = self.elapsed()
+        if not self.get_screen().is_composited():        # no compositor: the corners cannot be see-through, give them the dark colour of the card
+            cr.set_source_rgb(0.03, 0.05, 0.11); cr.paint()
+        cr.translate(MARGIN, 4)
+        gc_toast.draw(cr, gc_toast.W, gc_toast.H, min(t, gc_toast.DURATION), self.title_txt, self.rows, self.acc)
         return False
-
 
 def main():
     """Runs as its own small process: the launcher stays free of GTK (about 80 MB less memory while the game is played).
-    argv[1] = JSON {title, words, lines, words_end}; the launcher writes "finish" on our stdin when the game window is there. We exit when the animation is gone."""
+    argv[1] = JSON {title, words, lines, max}; the launcher writes "finish" on our stdin when it may end. We exit when the card has slid out."""
     import json, sys
     a = json.loads(sys.argv[1])
     ov = Overlay(a.get("title", "GAME"), a.get("words"), a.get("lines"), on_closed=Gtk.main_quit)

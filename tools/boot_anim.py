@@ -24,85 +24,99 @@ def hex_point(cx, cy, r, u):
     k = u * 6; i = min(5, int(k)); f = k - i
     return pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f
 
-def frame(cr, W, H, t, loading=True):
+def _noise(i, k): return (math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1.0
+
+def scene(cr, W, H, t, loading=True):
     global _logo, _stars
     if _logo is None: _logo = cairo.ImageSurface.create_from_png(LOGO)
     if _stars is None:
-        rnd = random.Random(7); _stars = [(rnd.random(), rnd.random(), rnd.random() * 0.8 + 0.2, rnd.random() * 6.28, rnd.random() * 0.03 + 0.01) for _ in range(90)]
-    cx, cy = W / 2, H / 2 - H * 0.04; S = min(W, H); R = S * 0.20
-    # background: deep space, slow aurora blobs
-    g = cairo.RadialGradient(cx, cy, 0, cx, cy, S * 0.9); g.add_color_stop_rgb(0, 0.03, 0.05, 0.12); g.add_color_stop_rgb(1, 0.0, 0.0, 0.02); cr.set_source(g); cr.paint()
-    for k, (col, ph) in enumerate(((ACC, 0.0), (ACC2, 2.1))):
-        bx = cx + math.sin(t * 0.35 + ph) * S * 0.28; by = cy + math.cos(t * 0.28 + ph) * S * 0.16
-        gg = cairo.RadialGradient(bx, by, 0, bx, by, S * 0.55); gg.add_color_stop_rgba(0, *col, 0.10 * clamp(t / 1.5)); gg.add_color_stop_rgba(1, *col, 0); cr.set_source(gg); cr.paint()
-    for x, y, b, ph, sp in _stars:                                  # stars drifting upward, twinkling
-        yy = (y - t * sp) % 1.0; a = (0.25 + 0.5 * math.sin(t * 2 + ph) ** 2) * b * clamp(t / 0.8)
-        cr.set_source_rgba(0.7, 0.85, 1, a); cr.arc(x * W, yy * H, 0.8 + b, 0, 6.2832); cr.fill()
-    # 0..1.1 spark grows, hexagon outline draws itself with a bright head
-    if t < 2.4:
-        sp = eo(t / 0.5) * (1 - clamp((t - 0.5) / 0.4))
-        if sp > 0:
-            gg = cairo.RadialGradient(cx, cy, 0, cx, cy, 70 * sp + 4); gg.add_color_stop_rgba(0, 1, 1, 1, 0.9 * sp); gg.add_color_stop_rgba(0.3, *ACC, 0.6 * sp); gg.add_color_stop_rgba(1, *ACC, 0); cr.set_source(gg); cr.paint()
-    u = clamp((t - 0.35) / 1.0)
-    if 0 < u < 1.0 or (u >= 1 and t < 2.0):
-        cr.save(); cr.set_line_join(cairo.LINE_JOIN_ROUND); cr.set_line_cap(cairo.LINE_CAP_ROUND)
-        fade = 1 - clamp((t - 1.5) / 0.5)
-        n = 60
-        for i in range(n):                                                    # the traced outline, glowing
-            a0 = (i / n) * eo(u); a1 = ((i + 1) / n) * eo(u)
-            if a1 <= a0: continue
-            x0, y0 = hex_point(cx, cy, R * 0.96, a0); x1, y1 = hex_point(cx, cy, R * 0.96, a1)
-            for wdt, al in ((14, .10), (8, .22), (3, 0.95)):
-                cr.set_line_width(wdt); cr.set_source_rgba(*ACC, al * fade * (0.4 + 0.6 * i / n)); cr.move_to(x0, y0); cr.line_to(x1, y1); cr.stroke()
-        hx, hy = hex_point(cx, cy, R * 0.96, eo(u) % 1.0)
-        gg = cairo.RadialGradient(hx, hy, 0, hx, hy, 26); gg.add_color_stop_rgba(0, 1, 1, 1, 0.95 * fade); gg.add_color_stop_rgba(1, *ACC, 0); cr.set_source(gg); cr.arc(hx, hy, 26, 0, 6.2832); cr.fill(); cr.restore()
-    # 1.2..: the logo arrives with a shock-wave and a flash
-    L = clamp((t - 1.25) / 0.7)
+        rnd = random.Random(11); _stars = [(rnd.random() * 6.2832, rnd.random(), rnd.random() * 0.8 + 0.2) for _ in range(110)]
+    S = min(W, H); cx, cy = W / 2, H / 2 - H * 0.03; R = S * 0.19; beat = (t * 2.0) % 1.0           # 120 bpm pulse
+    pulse = math.exp(-beat * 5) if t > 1.3 else 0
+    g = cairo.RadialGradient(cx, cy, 0, cx, cy, S * 0.95); g.add_color_stop_rgb(0, 0.02, 0.04, 0.12 + 0.05 * pulse); g.add_color_stop_rgb(1, 0, 0, 0.015); cr.set_source(g); cr.paint()
+    # 0..0.25: a bright line snaps open (old-TV style) from the centre
+    if t < 0.3:
+        k = t / 0.3; lw = W * (0.05 + 0.95 * k ** 2); lh = 3 + 40 * k ** 3 * (1 - k)
+        gg = cairo.LinearGradient(cx - lw / 2, 0, cx + lw / 2, 0); gg.add_color_stop_rgba(0, *ACC, 0); gg.add_color_stop_rgba(.5, 1, 1, 1, 1); gg.add_color_stop_rgba(1, *ACC, 0)
+        cr.set_source(gg); cr.rectangle(cx - lw / 2, cy - lh / 2, lw, lh); cr.fill()
+    # warp streaks: lines shooting out from the centre, fast at the start, then a steady flow
+    speed = 1.0 + 5.0 * math.exp(-max(0, t - 0.15) * 2.2); alpha_w = clamp((t - 0.1) / 0.2)
+    for i, (ang, d0, b) in enumerate(_stars):
+        r = ((d0 + t * (0.25 + 0.9 * b) * speed * 0.35) % 1.0) ** 1.6 * S * 0.95 + R * 0.5
+        ln = (4 + r * 0.16 * speed) * (0.4 + b)
+        x0, y0 = cx + math.cos(ang) * r, cy + math.sin(ang) * r; x1, y1 = cx + math.cos(ang) * (r + ln), cy + math.sin(ang) * (r + ln)
+        col = ACC if i % 3 else ACC2; a = alpha_w * clamp(r / (S * 0.5)) * 0.8 * b
+        gg = cairo.LinearGradient(x0, y0, x1, y1); gg.add_color_stop_rgba(0, *col, 0); gg.add_color_stop_rgba(1, 0.9, 0.97, 1, a)
+        cr.set_source(gg); cr.set_line_width(1 + 1.4 * b); cr.move_to(x0, y0); cr.line_to(x1, y1); cr.stroke()
+    # the logo slams in at 0.25..0.6 (big -> normal, with ghosts), then a shock-wave and a flash
+    L = clamp((t - 0.25) / 0.33); sc = 1 + 1.6 * (1 - L) ** 3 + 0.05 * pulse; lw_ = _logo.get_width()
     if L > 0:
-        flash = clamp(1 - (t - 1.25) / 0.5)
-        if flash > 0:
-            gg = cairo.RadialGradient(cx, cy, 0, cx, cy, S * 0.6); gg.add_color_stop_rgba(0, 1, 1, 1, 0.55 * flash); gg.add_color_stop_rgba(0.4, *ACC, 0.25 * flash); gg.add_color_stop_rgba(1, *ACC, 0); cr.set_source(gg); cr.paint()
-        for wv in (0, 0.18):
-            k = clamp((t - 1.25 - wv) / 1.1)
-            if 0 < k < 1:
-                cr.set_source_rgba(*ACC, 0.7 * (1 - k)); cr.set_line_width(3 * (1 - k) + 1); cr.arc(cx, cy, R * (0.9 + 3.2 * eo(k)), 0, 6.2832); cr.stroke()
-        # breathing halo behind the logo
-        br = 0.5 + 0.5 * math.sin(t * 2.2)
-        gg = cairo.RadialGradient(cx, cy, R * 0.6, cx, cy, R * 2.0); gg.add_color_stop_rgba(0, *ACC, (0.22 + 0.12 * br) * L); gg.add_color_stop_rgba(1, *ACC, 0); cr.set_source(gg); cr.paint()
-        sc = (0.55 + 0.45 * eob(L)) * (1 + 0.012 * math.sin(t * 2.2)); lw = _logo.get_width()
-        cr.save(); cr.translate(cx, cy); cr.scale(2 * R * 1.12 / lw * sc, 2 * R * 1.12 / lw * sc); cr.translate(-lw / 2, -lw / 2); cr.set_source_surface(_logo, 0, 0); cr.paint_with_alpha(clamp(L * 1.4)); cr.restore()
-        # a light sweep over the logo every ~3 s
-        ph = ((t - 2.2) % 3.0) / 1.0
-        if t > 2.2 and ph < 1:
-            cr.save(); x = cx - R * 1.4 + R * 2.8 * ph; cr.rectangle(cx - R * 1.2, cy - R * 1.2, R * 2.4, R * 2.4); cr.clip()
-            gg = cairo.LinearGradient(x - R * .25, cy - R * .25, x + R * .25, cy + R * .25); gg.add_color_stop_rgba(0, 1, 1, 1, 0); gg.add_color_stop_rgba(.5, 1, 1, 1, 0.28); gg.add_color_stop_rgba(1, 1, 1, 1, 0)
-            cr.set_source(gg); cr.paint(); cr.restore()
-        # orbiting light around the hexagon
-        if t > 1.9:
-            for j, off in enumerate((0, 0.5)):
-                ux = ((t * 0.28) + off) % 1.0; ox, oy = hex_point(cx, cy, R * 1.12, ux)
-                gg = cairo.RadialGradient(ox, oy, 0, ox, oy, 16); gg.add_color_stop_rgba(0, 1, 1, 1, 0.9 * clamp((t - 1.9) / 0.5)); gg.add_color_stop_rgba(1, *(ACC if j == 0 else ACC2), 0)
-                cr.set_source(gg); cr.arc(ox, oy, 16, 0, 6.2832); cr.fill()
-    # title appears letter by letter with a travelling highlight, then the tagline
+        if t > 0.58:
+            fl = clamp(1 - (t - 0.58) / 0.35)
+            if fl > 0:
+                gg = cairo.RadialGradient(cx, cy, 0, cx, cy, S * 0.7); gg.add_color_stop_rgba(0, 1, 1, 1, 0.7 * fl); gg.add_color_stop_rgba(0.35, *ACC, 0.35 * fl); gg.add_color_stop_rgba(1, *ACC, 0); cr.set_source(gg); cr.paint()
+            for wv in (0, 0.12, 0.26):
+                k = clamp((t - 0.58 - wv) / 0.7)
+                if 0 < k < 1: cr.set_source_rgba(*(ACC if wv != 0.12 else ACC2), 0.85 * (1 - k)); cr.set_line_width(5 * (1 - k) + 1); cr.arc(cx, cy, R * (0.9 + 5 * eo(k)), 0, 6.2832); cr.stroke()
+        halo = 0.20 + 0.18 * pulse
+        gg = cairo.RadialGradient(cx, cy, R * 0.5, cx, cy, R * 2.1); gg.add_color_stop_rgba(0, *ACC, halo * clamp(L * 2)); gg.add_color_stop_rgba(1, *ACC, 0); cr.set_source(gg); cr.paint()
+        spread = (1 - L) ** 2 * R * 0.5 + (R * 0.035 if t > 0.58 and t < 1.0 else 0)
+        for dx, col in ((-spread, (1, 0.1, 0.35)), (spread, (0.1, 0.9, 1.0))):                  # chromatic split that closes up
+            if spread > 0.5:
+                cr.save(); cr.translate(cx + dx, cy); cr.scale(2 * R * 1.12 / lw_ * sc, 2 * R * 1.12 / lw_ * sc); cr.translate(-lw_ / 2, -lw_ / 2)
+                cr.set_source_rgba(*col, 0.55); cr.mask_surface(_logo, 0, 0); cr.restore()
+        cr.save(); cr.translate(cx, cy); cr.scale(2 * R * 1.12 / lw_ * sc, 2 * R * 1.12 / lw_ * sc); cr.translate(-lw_ / 2, -lw_ / 2); cr.set_source_surface(_logo, 0, 0); cr.paint_with_alpha(clamp(L * 2.5)); cr.restore()
+        # fast rings around the hexagon (three speeds, segmented)
+        if t > 0.7:
+            ra = clamp((t - 0.7) / 0.3); cr.set_line_cap(cairo.LINE_CAP_BUTT)
+            for j, (rad, sp, n, wd) in enumerate(((1.30, 3.2, 3, 4), (1.46, -2.1, 5, 3), (1.62, 1.3, 9, 2))):
+                for k in range(n):
+                    a0 = t * sp + k * 6.2832 / n; cr.set_source_rgba(*(ACC if j != 1 else ACC2), (0.9 - 0.2 * j) * ra); cr.set_line_width(wd); cr.arc(cx, cy, R * rad, a0, a0 + 6.2832 / n * 0.55); cr.stroke()
+    # title slams in letter by letter (0.95..1.5)
     cr.select_font_face("sans-serif", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
-    fs = S * 0.062; cr.set_font_size(fs); title = "L M G   O S"; ty = cy + R * 1.12 + S * 0.12
-    te = cr.text_extents(title); n = int(clamp((t - 2.0) / 0.9) * len(title) + 0.001)
-    if n:
-        sub = title[:n]; cr.move_to(cx - te.width / 2, ty)
-        cr.set_source_rgba(*ACC, 0.30); cr.show_text(sub); cr.move_to(cx - te.width / 2 - 1, ty - 1); cr.set_source_rgba(0.92, 0.96, 1, 0.98); cr.show_text(sub)
-    if t > 2.7:
-        cr.set_font_size(fs * 0.34); tag = "LOGIC  MIND  GRID"; te2 = cr.text_extents(tag); a = clamp((t - 2.7) / 0.6)
-        cr.set_source_rgba(0.55, 0.78, 1, 0.8 * a); cr.move_to(cx - te2.width / 2, ty + fs * 0.9); cr.show_text(tag)
-    # slim loading bar with a running highlight (shown while the system loads)
-    if loading and t > 2.4:
-        bw, bh = S * 0.42, 5; bx, by = cx - bw / 2, ty + fs * 1.6; a = clamp((t - 2.4) / 0.5)
-        cr.set_source_rgba(1, 1, 1, 0.10 * a); cr.new_sub_path(); cr.arc(bx + bh / 2, by + bh / 2, bh / 2, math.pi / 2, 1.5 * math.pi); cr.arc(bx + bw - bh / 2, by + bh / 2, bh / 2, -math.pi / 2, math.pi / 2); cr.close_path(); cr.fill()
-        pos = ((t - 2.4) * 0.55) % 1.4 - 0.2; x0 = bx + bw * clamp(pos - 0.2, 0, 1); x1 = bx + bw * clamp(pos + 0.2, 0, 1)
+    fs = S * 0.07; cr.set_font_size(fs); title = "LMG OS"; ty = cy + R * 1.75 + fs * 0.9
+    full = cr.text_extents(title).width + fs * 0.25 * (len(title) - 1); x = cx - full / 2
+    for i, ch in enumerate(title):
+        k = clamp((t - 0.95 - i * 0.07) / 0.18)
+        if k > 0:
+            cr.save(); e = cr.text_extents(ch); cr.translate(x, ty - (1 - k) * fs * 0.9); a = k
+            cr.set_source_rgba(*ACC, 0.45 * a); cr.move_to(2, 2); cr.show_text(ch); cr.set_source_rgba(1, 1, 1, a); cr.move_to(0, 0); cr.show_text(ch); cr.restore()
+        x += cr.text_extents(ch).x_advance + fs * 0.25
+    if t > 1.5:
+        cr.set_font_size(fs * 0.32); tag = "L O G I C   M I N D   G R I D"; te2 = cr.text_extents(tag); a = clamp((t - 1.5) / 0.3)
+        cr.set_source_rgba(0.6, 0.82, 1, 0.85 * a); cr.move_to(cx - te2.width / 2, ty + fs * 0.75); cr.show_text(tag)
+        # a light streak crosses the title now and then
+        ph = ((t - 1.6) % 1.6) / 0.5
+        if ph < 1:
+            cr.save(); cr.rectangle(cx - full / 2 - 10, ty - fs, full + 20, fs * 1.4); cr.clip(); xs = cx - full / 2 - 40 + (full + 80) * ph
+            gg = cairo.LinearGradient(xs - 30, 0, xs + 30, 0); gg.add_color_stop_rgba(0, 1, 1, 1, 0); gg.add_color_stop_rgba(.5, 1, 1, 1, 0.55); gg.add_color_stop_rgba(1, 1, 1, 1, 0); cr.set_source(gg); cr.paint(); cr.restore()
+    # quick loading bar: a bright head running along the track
+    if loading and t > 1.2:
+        bw, bh = S * 0.46, 5; bx, by = cx - bw / 2, ty + fs * 1.5; a = clamp((t - 1.2) / 0.3)
+        cr.set_source_rgba(1, 1, 1, 0.10 * a); cr.rectangle(bx, by, bw, bh); cr.fill()
+        pos = ((t - 1.2) * 0.9) % 1.3 - 0.15; x0 = bx + bw * clamp(pos - 0.25, 0, 1); x1 = bx + bw * clamp(pos, 0, 1)
         if x1 > x0:
-            gg = cairo.LinearGradient(x0, 0, x1, 0); gg.add_color_stop_rgba(0, *ACC, 0); gg.add_color_stop_rgba(.5, 0.7, 0.95, 1, a); gg.add_color_stop_rgba(1, *ACC2, 0)
-            cr.set_source(gg); cr.rectangle(x0, by, x1 - x0, bh); cr.fill()
-    # vignette
-    gg = cairo.RadialGradient(cx, H / 2, S * 0.45, cx, H / 2, max(W, H) * 0.75); gg.add_color_stop_rgba(0, 0, 0, 0, 0); gg.add_color_stop_rgba(1, 0, 0, 0, 0.55); cr.set_source(gg); cr.paint()
+            gg = cairo.LinearGradient(x0, 0, x1, 0); gg.add_color_stop_rgba(0, *ACC2, 0); gg.add_color_stop_rgba(.7, *ACC, a); gg.add_color_stop_rgba(1, 1, 1, 1, a); cr.set_source(gg); cr.rectangle(x0, by, x1 - x0, bh); cr.fill()
+
+def frame(cr, W, H, t, loading=True):
+    """scene + screen shake on the hit, a few glitch slices right after it, scan-lines and a vignette"""
+    shake = 0.0
+    if 0.55 < t < 0.95: shake = math.exp(-(t - 0.55) * 9) * min(W, H) * 0.012
+    cr.push_group()
+    cr.translate(math.sin(t * 90) * shake, math.cos(t * 77) * shake)
+    scene(cr, W, H, t, loading); src = cr.pop_group()
+    cr.set_source_rgb(0, 0, 0); cr.paint()
+    cr.set_source(src); cr.paint()
+    if 0.58 < t < 0.95 or (1.9 < t < 1.98) or (3.4 < t < 3.46):          # glitch: horizontal bands slide sideways
+        n = int(t * 40)
+        for i in range(7):
+            if _noise(i, n) > 0.45:
+                y = _noise(i + 9, n) * H; hh = 6 + _noise(i + 3, n) * H * 0.07; off = (_noise(i + 5, n) - 0.5) * W * 0.07
+                cr.save(); cr.rectangle(0, y, W, hh); cr.clip(); cr.translate(off, 0); cr.set_source(src); cr.paint(); cr.restore()
+    cr.set_source_rgba(0, 0, 0, 0.10)
+    for y in range(0, int(H), 4): cr.rectangle(0, y, W, 1)
+    cr.fill()
+    cx = W / 2; gg = cairo.RadialGradient(cx, H / 2, min(W, H) * 0.45, cx, H / 2, max(W, H) * 0.75); gg.add_color_stop_rgba(0, 0, 0, 0, 0); gg.add_color_stop_rgba(1, 0, 0, 0, 0.6); cr.set_source(gg); cr.paint()
 
 if __name__ == "__main__" and len(sys.argv) >= 3 and sys.argv[1] == "preview":
     out = sys.argv[2]; dur = float(sys.argv[3]) if len(sys.argv) > 3 else 8.0; W, H, FPS = 1280, 720, 30

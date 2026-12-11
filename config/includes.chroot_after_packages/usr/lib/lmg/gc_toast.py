@@ -3,7 +3,7 @@ draw(cr, w, h, t, game, rows, accent) ; rows = [(label, text)] what really happe
 import math, cairo
 
 DURATION = 4.4
-W, H = 380, 118
+W, H = 380, 112
 ACC = (0.15, 0.72, 1.0)                       # the accent; the caller can pass its own (tinted) colour
 
 def ease_out_back(x):
