@@ -123,3 +123,30 @@ assert E.icon_theme_name(d) == "LMG-Custom"
 assert ".lmg-sidebar" not in E.accent_css(E.normalize()) and "border-radius: 20px" in E.accent_css(E.normalize({"sb_radius": 20, "sb_opacity": 80}))
 cs = E.accent_css(d); assert cs.count("{") == cs.count("}")
 print("look ok 2.1")
+
+# ---- the whole theme follows the accent
+import tempfile
+sunset = E.normalize({"accent": "custom", "custom": "#ff7a1a"})
+css = E.accent_css(sunset)
+assert "/* the theme in the accent's hue */" in css and "#1e90ff" not in css.lower() and "#1a62e0" not in css.lower(), "blue left in the generated theme"
+assert E.accent_css(E.normalize()).count("the theme in the accent") == 0
+assert E.recolor_css_text("a { color: rgba(45,140,255,0.7); background: #1e90ff; border: 1px solid #ffffff; c: #ffb86b; }", 0.5).count("#ffb86b") == 1 and "#1e90ff" not in E.recolor_css_text("#1e90ff", 0.5)
+t = E.tint((0.15, 0.72, 1.0), sunset); assert t[0] > t[2], t          # blue -> orange-ish
+print("theme recolor ok")
+
+# ---- PNG logos follow the accent
+try:
+    import gi; gi.require_version("GdkPixbuf", "2.0")
+    from gi.repository import GdkPixbuf
+except Exception:
+    GdkPixbuf = None
+if GdkPixbuf is not None:
+    import tempfile, os as _os
+    h = tempfile.mkdtemp(); sysd = h + "/usr"; _os.makedirs(sysd + "/icons/hicolor/48x48/apps"); _os.makedirs(sysd + "/lmg/branding")
+    pb = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, True, 8, 8, 8); pb.fill(0x1e90ffff)
+    for f in (sysd + "/icons/hicolor/48x48/apps/lmg-start.png", sysd + "/lmg/branding/logo-start.png"): pb.savev(f, "png", [], [])
+    r = E.recolor_brand(sunset, home=h, sysdir=sysd)
+    assert r.endswith("logo-start.png") and _os.path.exists(h + "/.local/share/icons/hicolor/48x48/apps/lmg-start.png")
+    o = GdkPixbuf.Pixbuf.new_from_file(r).get_pixels()[:3]; assert o[0] > o[2], list(o)
+    assert E.recolor_brand(E.normalize(), home=h, sysdir=sysd) == "" and not _os.path.exists(r)
+    print("png recolor ok")

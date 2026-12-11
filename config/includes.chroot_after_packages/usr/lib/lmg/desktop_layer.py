@@ -14,7 +14,13 @@ import dfmodel
 from lmgcommon import load_settings, init_i18n, load_css, launch_ctx, launch_app
 
 CW, CH, ICON, MX, MY = 104, 108, 48, 14, 14
-NEON = (0.15, 0.72, 1.0)
+try:
+    import look_engine as _LE
+    _T = _LE.tint
+except Exception:
+    _T = lambda c: c
+NEON = _T((0.15, 0.72, 1.0))
+FILL = _T((0.55, 0.75, 1.0))
 FA = (os.environ.get("LC_ALL") or os.environ.get("LANGUAGE") or os.environ.get("LANG") or "").startswith("fa")
 STR = {"tip_app": ("Program - double-click to open", "برنامه - برای باز کردن دوبار کلیک کنید"), "tip_items": ("{} items", "{} مورد"), "tip_mod": ("Modified", "تغییر"), "tip_folder": ("Group - click to open", "گروه - برای باز کردن کلیک کنید"), "open": ("Open", "باز کردن"), "open_sel": ("Open {} items", "باز کردن {} مورد"), "trash_sel": ("Move {} items to trash", "انتقال {} مورد به سطل زباله"), "rename": ("Rename", "تغییر نام"), "ungroup": ("Ungroup folder", "باز کردن پوشه (حذف گروه)"),
        "trash": ("Move to Trash", "انتقال به سطل زباله"), "out": ("Take out of folder", "بیرون آوردن از پوشه"),
@@ -139,7 +145,7 @@ def folder_tile(cr, cx, cy, size, icons, scale=1.0, glow=0.0):
     if glow > 0:
         for i, a in ((10, .05), (7, .09), (4, .14)):
             rrect(cr, x - i * glow, y - i * glow, s + 2 * i * glow, s + 2 * i * glow, s * .28 + i * glow); cr.set_source_rgba(*NEON, a * glow * 2); cr.fill()
-    rrect(cr, x, y, s, s, s * .28); cr.set_source_rgba(0.55, 0.75, 1.0, 0.16); cr.fill_preserve()
+    rrect(cr, x, y, s, s, s * .28); cr.set_source_rgba(*FILL, 0.16); cr.fill_preserve()
     cr.set_source_rgba(*NEON, 0.95); cr.set_line_width(2); cr.stroke()
     n = min(9, len(icons)); g = s / 3.5; ox, oy = cx - g * 1.5 + g / 2 - g / 2 * 0, cy - g * 1.5
     for i in range(n):

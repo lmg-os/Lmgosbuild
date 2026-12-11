@@ -1,5 +1,9 @@
 """LMG Sidebar widgets: 60+ small widgets for the sidebar (or for the desktop). Every widget is a tiny object with .root (a GTK widget) and update().
 The registry REG is what the editor lists; the layout lives in ~/.config/lmg/sidebar.json (see sidebar_layout)."""
+try:
+    from look_engine import tint as _T
+except Exception:
+    _T = lambda c: c
 import datetime, json, math, os, platform, random, re, shutil, subprocess, threading, time
 import psutil
 from lmgcommon import *
@@ -191,7 +195,7 @@ class ClockAnalog(Wd):
     def update(self): self.da.queue_draw()
     def draw(self, w, cr):
         W, H = w.get_allocated_width(), w.get_allocated_height(); r = min(W, H) / 2 - 8; cx, cy = W / 2, H / 2; n = datetime.datetime.now()
-        cr.set_source_rgba(0.05, 0.1, 0.22, 0.9); cr.arc(cx, cy, r, 0, 6.2832); cr.fill(); cr.set_source_rgba(0.3, 0.7, 1, 1); cr.set_line_width(2); cr.arc(cx, cy, r, 0, 6.2832); cr.stroke()
+        cr.set_source_rgba(*_T((0.05, 0.1, 0.22)), 0.9); cr.arc(cx, cy, r, 0, 6.2832); cr.fill(); cr.set_source_rgba(*_T((0.3, 0.7, 1.0)), 1); cr.set_line_width(2); cr.arc(cx, cy, r, 0, 6.2832); cr.stroke()
         for i in range(12):
             a = i * math.pi / 6; cr.move_to(cx + math.sin(a) * r * 0.86, cy - math.cos(a) * r * 0.86); cr.line_to(cx + math.sin(a) * r * 0.95, cy - math.cos(a) * r * 0.95); cr.stroke()
         for frac, ln, wd, col in (((n.hour % 12 + n.minute / 60) / 12, 0.5, 4, (1, 1, 1)), ((n.minute + n.second / 60) / 60, 0.75, 3, (0.7, 0.9, 1)), (n.second / 60, 0.85, 1.5, (0.2, 0.8, 1))):
@@ -508,8 +512,8 @@ def quick_apps_widget():
     return w
 
 # system
-reg("cpu_graph", "system", "CPU usage graph", "نمودار مصرف پردازنده", lambda: GraphW(None, cpu_graph, (0.12, 0.56, 1.0)))
-reg("ram_graph", "system", "RAM usage graph", "نمودار مصرف رم", lambda: GraphW(None, ram_graph, (0.0, 0.82, 1.0)))
+reg("cpu_graph", "system", "CPU usage graph", "نمودار مصرف پردازنده", lambda: GraphW(None, cpu_graph, _T((0.12, 0.56, 1.0))))
+reg("ram_graph", "system", "RAM usage graph", "نمودار مصرف رم", lambda: GraphW(None, ram_graph, _T((0.0, 0.82, 1.0))))
 reg("cpu_cores", "system", "CPU cores", "هسته‌های پردازنده", Cores)
 reg("cpu_freq", "system", "CPU speed", "سرعت پردازنده", lambda: TextW(tr("CPU speed", "سرعت پردازنده"), cpu_text, 2))
 reg("cpu_temp", "system", "CPU temperature", "دمای پردازنده", lambda: TextW(tr("CPU temperature", "دمای پردازنده"), cpu_temp_text, 3, True))

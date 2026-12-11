@@ -132,6 +132,45 @@ def win_delta(look):
 def folder_delta(look): return hue_of(look["folder_color"]) - BLUE_HUE if look.get("folder_color") else None
 
 # ---------------- generated files ----------------
+SYS_GTK_CSS = "/usr/share/themes/LMG-Neon/gtk-3.0/gtk.css"
+
+def _bluish(hexc):
+    h, l, sa = colorsys.rgb_to_hls(*(x / 255 for x in hex_rgb(hexc)))
+    return 0.45 <= h <= 0.72 and sa > 0.2 and 0.04 < l < 0.97
+
+def recolor_css_text(text, delta):
+    """Rotate the hue of every BLUE hex colour and rgb()/rgba() colour in a stylesheet: greys, whites, and the red / amber / green of warnings stay."""
+    def rgba(m):
+        r, g, b = (int(x) for x in (m.group(2), m.group(3), m.group(4)))
+        c = "#%02x%02x%02x" % (r, g, b)
+        if not _bluish(c): return m.group(0)
+        nr, ng, nb = hex_rgb(shift_hex(c, delta))
+        return "%s(%d,%d,%d%s)" % (m.group(1), nr, ng, nb, m.group(5) or "")
+    text = re.sub(r"(rgba?)\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*((?:,\s*[\d.]+\s*)?)\)", rgba, text)
+    return re.sub(r"#([0-9a-fA-F]{6})\b", lambda m: shift_hex("#" + m.group(1), delta) if _bluish("#" + m.group(1)) else m.group(0), text)
+
+def theme_css(look):
+    """The whole LMG-Neon stylesheet with the accent's hue (sidebar, bars, scroll bars, switches ... every fixed blue of the theme); "" for blue."""
+    d = accent_delta(look)
+    if abs(d) < 0.004: return ""
+    try: t = open(SYS_GTK_CSS, encoding="utf-8").read()
+    except OSError: return ""
+    t = "\n".join(l for l in t.splitlines() if not l.lstrip().startswith("@import"))
+    return "/* the theme in the accent's hue */\n" + recolor_css_text(t, d) + "\n"
+
+_TINT = [None]
+
+def tint(rgb, look=None):
+    """(r, g, b) 0..1 drawn in blue by a program -> the same colour in the accent's hue (for pictures a program paints itself)."""
+    try:
+        if look is None:
+            if _TINT[0] is None: _TINT[0] = accent_delta(load())      # read once per program
+            d = _TINT[0]
+        else: d = accent_delta(look)
+        if abs(d) < 0.004: return tuple(rgb)
+        h, l, sa = colorsys.rgb_to_hls(*rgb[:3]); return tuple(colorsys.hls_to_rgb((h + d) % 1.0, l, sa)) + tuple(rgb[3:])
+    except Exception: return tuple(rgb)
+
 def accent_css(look):
     a, b = accent_pair(look); p = look
     r = p["radius"]
@@ -140,6 +179,7 @@ def accent_css(look):
         "@define-color lmg_neon %s;\n@define-color lmg_cyan %s;\n@define-color lmg_aurora %s;\n"
         "@define-color theme_selected_bg_color %s;\n@define-color selected_bg_color %s;\n"
         % (a, b, b, a, a)
+        + theme_css(look)
         + "scale highlight, progressbar progress, levelbar block.filled { background-image: linear-gradient(to right, %s, %s); }\n" % (a, b)
         + (".lmg-card { border-radius: %dpx; }\n" % (r + 4))
         + _shape_css(p) + _panel_css(p) + _menu_css(p) + _sidebar_css(p))
@@ -206,7 +246,7 @@ def picom_conf(look):
 
 def whisker_updates(look):
     return {"menu-opacity": str(look["menu_opacity"]),
-            "button-icon": look["start_icon"] or "/usr/share/lmg/branding/logo-start.png"}
+            "button-icon": look["start_icon"] or (HOME + "/.config/lmg/look/logo-start.png" if os.path.exists(HOME + "/.config/lmg/look/logo-start.png") and abs(accent_delta(look)) >= 0.004 else "/usr/share/lmg/branding/logo-start.png")}
 
 def xfconf_plan(look):
     """[(channel, property, type, value)] that LMG Customize sets. Only things that are part of the look."""
@@ -267,6 +307,9 @@ def build_xfwm_theme(look, src=SYS_THEME_XFWM, dst=None):
             with open(sp, encoding="latin-1") as fh: txt = fh.read()
             with open(os.path.join(dst, f), "w", encoding="latin-1") as fh: fh.write(recolor_xpm_text(txt, d))
             n += 1
+        elif f == "themerc":
+            with open(sp, encoding="utf-8") as fh: txt = fh.read()
+            with open(os.path.join(dst, f), "w", encoding="utf-8") as fh: fh.write(recolor_svg_text(txt, d))
         elif os.path.isfile(sp):
             shutil.copy(sp, os.path.join(dst, f))
     return n
@@ -294,6 +337,48 @@ def build_icon_theme(look, src=SYS_ICONS, dst=None):
                 with open(tp, "w") as fh: fh.write(t)
             else: shutil.copy(sp, tp)
     return n
+
+def recolor_png(src, dst, delta):
+    """A PNG with its hue rotated (the LMG logos are blue pictures). Pure GdkPixbuf + colorsys: no other tool needed."""
+    import gi; gi.require_version("GdkPixbuf", "2.0")
+    from gi.repository import GdkPixbuf
+    pb = GdkPixbuf.Pixbuf.new_from_file(src); n = pb.get_n_channels(); rs = pb.get_rowstride(); w, h = pb.get_width(), pb.get_height()
+    px = bytearray(pb.get_pixels()); cache = {}
+    for y in range(h):
+        for x in range(w):
+            i = y * rs + x * n; key = (px[i], px[i + 1], px[i + 2])
+            v = cache.get(key)
+            if v is None:
+                hh, l, sa = colorsys.rgb_to_hls(key[0] / 255, key[1] / 255, key[2] / 255)
+                v = cache[key] = tuple(int(round(c * 255)) for c in colorsys.hls_to_rgb((hh + delta) % 1.0, l, sa))
+            px[i], px[i + 1], px[i + 2] = v
+    out = GdkPixbuf.Pixbuf.new_from_bytes(GLib_bytes(bytes(px)), pb.get_colorspace(), pb.get_has_alpha(), 8, w, h, rs)
+    os.makedirs(os.path.dirname(dst), exist_ok=True); out.savev(dst, "png", [], [])
+
+def GLib_bytes(b):
+    from gi.repository import GLib
+    return GLib.Bytes.new(b)
+
+BRAND_ICONS = ("lmg-start", "lmgos", "lmg-game-center")
+
+def recolor_brand(look, home=HOME, sysdir="/usr/share"):
+    """The blue LMG logos (start button, OS logo, Game Center) in the accent's hue: copies in ~/.local/share/icons/hicolor and ~/.config/lmg/look
+    that win over the system ones; removed again for blue. Returns the start-button picture to use ('' = the system one)."""
+    d = accent_delta(look); outs = []
+    for dirpath, _dn, files in os.walk(sysdir + "/icons/hicolor"):
+        for f in files:
+            if f[:-4] in BRAND_ICONS and f.endswith(".png"): outs.append((os.path.join(dirpath, f), home + "/.local/share/icons/hicolor/" + os.path.relpath(dirpath, sysdir + "/icons/hicolor") + "/" + f))
+    start_src = sysdir + "/lmg/branding/logo-start.png"; start_dst = home + "/.config/lmg/look/logo-start.png"
+    if abs(d) < 0.004:
+        for _s, t in outs + [(None, start_dst)]:
+            try: os.remove(t)
+            except OSError: pass
+        return ""
+    for s_, t in outs:
+        try: recolor_png(s_, t, d)
+        except Exception: pass
+    try: recolor_png(start_src, start_dst, d); return start_dst
+    except Exception: return ""
 
 def apply_app_icons(look, apps_dirs=("/usr/share/applications",), home=HOME):
     """A picture of your own for an app: a copy of its launcher in ~/.local/share/applications with Icon= changed. Earlier overrides
@@ -359,7 +444,7 @@ def write_files(look, home=HOME):
     return w
 
 def apply(look, run=_run, restart=True):
-    look = normalize(look); write_files(look)
+    look = normalize(look); recolor_brand(look); write_files(look)
     if win_delta(look) != 0: build_xfwm_theme(look)
     if look["wallpaper"]:      # every monitor / workspace the desktop already has
         q = shlex.quote
@@ -372,6 +457,7 @@ def apply(look, run=_run, restart=True):
     _xfconf(plan, run)
     if restart:
         run(["xfce4-panel", "-r"]); run(["sh", "-c", "lmg-session-apply >/dev/null 2>&1 &"])
+        run(["sh", "-c", "pkill -f 'lmg/desktop_layer.py'; sleep 1; setsid lmg-desktop-layer >/dev/null 2>&1 &"])     # its folders are painted in the accent's hue
         run(["sh", "-c", "pkill -f 'lmg-sidebar'; setsid lmg-sidebar >/dev/null 2>&1 &"])      # re-reads the colours / shape of the sidebar
         run(["sh", "-c", "pkill -f 'lmg-tile daemon'; " + ("setsid lmg-tile daemon >/dev/null 2>&1 &" if look["tiling"] else "true")])
     return look
