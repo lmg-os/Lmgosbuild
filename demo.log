@@ -1,0 +1,20 @@
+Unable to find image 'debian:trixie' locally
+trixie: Pulling from library/debian
+133e21d3e00f: Pulling fs layer
+133e21d3e00f: Verifying Checksum
+133e21d3e00f: Download complete
+133e21d3e00f: Pull complete
+Digest: sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2
+Status: Downloaded newer image for debian:trixie
+dfolders ok
+lmg: sidebar not hosted here: No module named 'psutil'
+DEMO: stacking [8388652, 12582915] ours=[12582915] xfdesktop=[8388652]
+DEMO: folders: ['games', 'lmg-apps', 'minesword-apps']
+DEMO: Firefox onto Terminal
+DEMO: Files to an empty cell
+DEMO: Notes into the new folder
+DEMO: open Games
+DEMO: open LMG Apps
+DEMO: take the first app out
+DEMO: ALL GOOD
+dfolders demo ok
