@@ -80,7 +80,7 @@ class LmgClient(val host: String, private val code: String, private val cb: Call
             .hostnameVerifier { _, _ -> true }
             .connectTimeout(8, TimeUnit.SECONDS)
             .readTimeout(0, TimeUnit.MILLISECONDS)
-            .pingInterval(10, TimeUnit.SECONDS)
+            .pingInterval(20, TimeUnit.SECONDS)
             .build()
         val req = Request.Builder().url("https://$host:$TCP_PORT/ws").build()
         socket = http.newWebSocket(req, object : WebSocketListener() {

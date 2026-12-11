@@ -14,7 +14,11 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioManager
+import android.net.wifi.WifiManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -37,6 +41,12 @@ class ControlActivity : Activity(), LmgClient.Callback {
     private var soundOn = true
     private lateinit var soundBtn: Button
     private var finished = false
+    private var host = ""
+    private var code = ""
+    private var retries = 0
+    private val ui = Handler(Looper.getMainLooper())
+    private var wifiLock: WifiManager.WifiLock? = null
+    private var wakeLock: PowerManager.WakeLock? = null
     private val mods = LinkedHashSet<String>()
     private val modButtons = HashMap<String, Button>()
     private var q = 1
@@ -107,13 +117,22 @@ class ControlActivity : Activity(), LmgClient.Callback {
         root.keepInsideSystemBars()
         setContentView(root)
 
-        val host = intent.getStringExtra("host") ?: ""
-        val code = intent.getStringExtra("code") ?: ""
+        host = intent.getStringExtra("host") ?: ""
+        code = intent.getStringExtra("code") ?: ""
+        // keep the Wi-Fi radio and the CPU awake while this screen exists: leaving the app for a moment (file picker, another app) must not drop the link
+        try {
+            wifiLock = (applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager).createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "lmg:link").also { it.setReferenceCounted(false); it.acquire() }
+            wakeLock = (getSystemService(Context.POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "lmg:link").also { it.setReferenceCounted(false); it.acquire(6 * 60 * 60 * 1000L) }
+        } catch (_: Exception) {}
+        startClient()
+        if (Build.VERSION.SDK_INT < 29 && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
+            requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), 72)
+    }
+
+    private fun startClient() {
         client = LmgClient(host, code, this)
         screen.client = client
         Session.client = client
-        if (Build.VERSION.SDK_INT < 29 && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
-            requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), 72)
         client?.connect()
     }
 
@@ -222,10 +241,13 @@ class ControlActivity : Activity(), LmgClient.Callback {
     }
 
     private fun sendUris(uris: List<Uri>) {
-        val c = client ?: return
         if (uris.isEmpty()) return
         Thread {
             try {
+                // the link may be re-opening (the app was away while the picker was open): wait for it
+                var waited = 0
+                while (client?.ready != true && waited < 150 && !finished) { Thread.sleep(100); waited++ }
+                val c = client ?: return@Thread
                 val n = Transfers.send(this, c, uris) { i, cnt, done, size, name ->
                     showProgress(getString(R.string.xfer_progress, name, i + 1, cnt, if (size > 0) (done * 100 / size).toInt() else 100))
                 }
@@ -275,6 +297,7 @@ class ControlActivity : Activity(), LmgClient.Callback {
         runOnUiThread {
             screen.remoteW = w
             screen.remoteH = h
+            retries = 0
             overlay.visibility = View.GONE
             val p = presets[q]
             client?.quality(p.first, p.second, p.third)
@@ -296,15 +319,27 @@ class ControlActivity : Activity(), LmgClient.Callback {
 
     override fun onFail(reason: String) {
         runOnUiThread {
-            if (!finished) {
-                Last.error = reason
-                finish()
+            if (finished) return@runOnUiThread
+            // a lost link (the phone slept, the app was away for a moment, Wi-Fi hiccup) is re-opened by itself with the same code;
+            // only a wrong code / a locked computer ends the screen at once
+            if (reason != "code" && reason != "locked" && retries < 90) {
+                retries++
+                overlay.text = getString(R.string.reconnecting)
+                overlay.visibility = View.VISIBLE
+                try { client?.close() } catch (_: Exception) {}
+                ui.postDelayed({ if (!finished) startClient() }, if (retries < 5) 800L else 2000L)
+                return@runOnUiThread
             }
+            Last.error = reason
+            finish()
         }
     }
 
     override fun onDestroy() {
         finished = true
+        ui.removeCallbacksAndMessages(null)
+        try { wifiLock?.release() } catch (_: Exception) {}
+        try { wakeLock?.release() } catch (_: Exception) {}
         if (Session.client === client) Session.client = null
         client?.close()
         player.stop()
