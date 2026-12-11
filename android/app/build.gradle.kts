@@ -15,8 +15,8 @@ android {
         applicationId = "com.mineswordteam.lmgconnector"
         minSdk = 24            // Android 7.0
         targetSdk = 35         // Android 15
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.4"
     }
 
     signingConfigs {

@@ -31,6 +31,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 class ControlActivity : Activity(), LmgClient.Callback {
+    override fun attachBaseContext(base: android.content.Context) { super.attachBaseContext(Lang.wrap(base)) }
+
     private lateinit var screen: ScreenView
     private lateinit var overlay: TextView
     private lateinit var catcher: KeyCatcher

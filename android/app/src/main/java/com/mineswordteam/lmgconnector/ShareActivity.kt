@@ -12,6 +12,8 @@ import android.widget.Toast
 
 /** "Share" target: pick LMG Connector in any app's share sheet and the photo, file or text goes to the computer. */
 class ShareActivity : Activity() {
+    override fun attachBaseContext(base: android.content.Context) { super.attachBaseContext(Lang.wrap(base)) }
+
     private lateinit var status: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {

@@ -17,6 +17,8 @@ import android.widget.TextView
 import android.widget.Toast
 
 class MainActivity : Activity() {
+    override fun attachBaseContext(base: android.content.Context) { super.attachBaseContext(Lang.wrap(base)) }
+
     private lateinit var list: LinearLayout
     private lateinit var ip: EditText
     private lateinit var code: EditText
@@ -25,6 +27,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (Lang.get(this).isEmpty()) { Lang.ask(this, false) { recreate() }; return }       // first start: ask the language once
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
         root.setBackgroundColor(DARK)
@@ -86,6 +89,14 @@ class MainActivity : Activity() {
         help.gravity = Gravity.CENTER
         root.addView(help)
 
+        val langBtn = TextView(this)
+        langBtn.text = "Language / زبان"
+        langBtn.setTextColor(NEON)
+        langBtn.setPadding(0, dp(18), 0, dp(6))
+        langBtn.gravity = Gravity.CENTER
+        langBtn.setOnClickListener { Lang.ask(this, true) { recreate() } }
+        root.addView(langBtn)
+
         val scroll = ScrollView(this)
         scroll.setBackgroundColor(DARK)
         scroll.isFillViewport = true
@@ -109,6 +120,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        if (!::status.isInitialized) return        // the language question is still open
         val e = Last.error
         if (e != null) {
             Last.error = null
