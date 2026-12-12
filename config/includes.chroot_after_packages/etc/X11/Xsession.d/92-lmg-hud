@@ -1,0 +1,8 @@
+# FPS / usage / temperature overlay for games started from ANYWHERE (file manager, desktop icon, menu): the overlay is ready but hidden in every Vulkan program;
+# lmg-game-watch shows it while a game of the Game Center list is running (it rewrites the file below, MangoHud reloads it at once).
+if [ -e /usr/share/vulkan/implicit_layer.d/MangoHud.x86_64.json ] || [ -e /usr/share/vulkan/implicit_layer.d/MangoHud.json ]; then
+  mkdir -p "$HOME/.config/lmg"
+  [ -f "$HOME/.config/lmg/mangohud-live.conf" ] || echo "no_display" > "$HOME/.config/lmg/mangohud-live.conf"
+  MANGOHUD=1; MANGOHUD_CONFIGFILE="$HOME/.config/lmg/mangohud-live.conf"
+  export MANGOHUD MANGOHUD_CONFIGFILE
+fi

@@ -39,3 +39,25 @@ def env(force=None):
         write_config(s)
         return {"MANGOHUD": "1", "MANGOHUD_CONFIGFILE": HUDCONF, "MANGOHUD_DLSYM": "1"}
     return {"DXVK_HUD": "fps,gpuload,memory"}          # no MangoHud yet: DXVK's own counter (no temperatures)
+
+
+# ---------- the overlay for games started from ANYWHERE ----------
+# The session starts with MANGOHUD=1 and MANGOHUD_CONFIGFILE=LIVE (etc/X11/Xsession.d/92-lmg-hud): every Vulkan program (all Windows games through DXVK) has
+# the overlay ready but hidden ("no_display"). MangoHud watches that file, so lmg-game-watch only has to rewrite it when a game of the list is running.
+LIVE = os.path.expanduser("~/.config/lmg/mangohud-live.conf")
+HIDDEN = "no_display\n"
+
+def wanted(profile_fps, s=None):
+    """Should the overlay show for a game with this profile switch (True / False / None = follow the global switch)?"""
+    s = s or settings()
+    return bool(s["gaming_fps"]) if profile_fps is None else bool(profile_fps)
+
+def write_live(show, s=None, path=None):
+    """Show / hide the overlay in every running game. Written IN PLACE: MangoHud's inotify watch would be lost by a rename. True when the file changed."""
+    path = path or LIVE; text = config_text(s or settings()) if show else HIDDEN
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        if os.path.exists(path) and open(path).read() == text: return False
+        with open(path, "w") as f: f.write(text)
+        return True
+    except Exception: return False
