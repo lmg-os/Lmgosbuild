@@ -5,7 +5,8 @@ sys.path.insert(0, "/usr/lib/lmg")
 PREFIX = os.path.expanduser("~/.wine")
 LOGDIR = os.path.expanduser("~/.cache/lmg"); os.makedirs(LOGDIR, exist_ok=True)
 LOG = LOGDIR + "/wine.log"
-ENV = dict(os.environ, WINEPREFIX=PREFIX, WINEDEBUG="-all")
+import wine_fix
+ENV = dict(os.environ, WINEPREFIX=PREFIX, WINEDEBUG="err+all,fixme-all", **wine_fix.DEF_ENV)   # errors only: they say why a game failed
 
 def raise_limits():
     """Windows games open thousands of files and map many memory areas: lift the soft open-files limit to the allowed maximum."""
@@ -132,12 +133,19 @@ def main():
     path = os.path.abspath(sys.argv[1]); low = path.lower()
     if low.endswith(".exe") and is_pe32(path) and not have_wine32():
         if not install_wine32(): note("Could not install the 32-bit runtime. See ~/.cache/lmg/wine.log"); return 1
+    try:
+        if os.path.getsize(LOG) > 4 * 2**20: open(LOG, "w").close()       # the log only has to explain the last runs
+    except OSError: pass
     raise_limits(); check_prefix()
     if not os.path.isfile(PREFIX + "/system.reg"): make_prefix()
     try:
         import wine_drives; wine_drives.sync(PREFIX)           # the computer's disks as drive letters (the installers can browse them)
     except Exception as e: open(LOG, "a").write("drive sync: %r\n" % (e,))
+    try: wine_fix.apply_dark(PREFIX)
+    except Exception as e: open(LOG, "a").write("dark colours: %r\n" % (e,))
     ensure_dxvk()
+    try: wine_fix.ensure_base(PREFIX, run, note)
+    except Exception as e: open(LOG, "a").write("base runtimes: %r\n" % (e,))
     os.chdir(os.path.dirname(path))
     cmd = ["wine", "msiexec", "/i", path] if low.endswith(".msi") else ["wine", "start", "/unix", path]
     env = ENV
@@ -170,10 +178,21 @@ def main():
     for sg in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
         try: signal.signal(sg, _bye)
         except Exception: pass
-    try: rc = run(cmd, env)
+    start = os.path.getsize(LOG) if os.path.exists(LOG) else 0
+    try:
+        rc = run(cmd, env)
+        text = open(LOG, errors="replace").read()[start:] if os.path.exists(LOG) else ""
+        if rc != 0 or wine_fix.missing_dlls(text):
+            added = wine_fix.install_verbs(PREFIX, wine_fix.needed_verbs(text), run, note)
+            if added:                                              # a missing Windows component was installed: start the program once more
+                note("Installed: %s. Starting the program again..." % ", ".join(added)); start = os.path.getsize(LOG)
+                rc = run(cmd, env); text = open(LOG, errors="replace").read()[start:]
     finally:
         if undo: undo()
-    if rc != 0: note("The Windows program reported an error. Details: ~/.cache/lmg/wine.log")
+    if rc != 0:
+        hs = wine_fix.hints(text); miss = [d for d in wine_fix.missing_dlls(text) if not wine_fix.verb_for(d)]
+        msg = " ".join(m for _k, m in hs) or ("A needed file is missing: " + ", ".join(miss[:3]) + "." if miss else "The Windows program reported an error.")
+        note(msg + " Details: ~/.cache/lmg/wine.log")
     return rc
 if __name__ == "__main__":
     sys.exit(main())

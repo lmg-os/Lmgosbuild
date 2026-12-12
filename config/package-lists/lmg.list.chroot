@@ -260,3 +260,8 @@ locales
 
 # Face Lock (works offline with the bundled models)
 python3-opencv
+
+# Qt programs use the GTK theme and its dark file dialogs
+qt5-gtk-platformtheme
+qt6-gtk-platformtheme
+dconf-cli

@@ -428,6 +428,32 @@ def _run(cmd):
     try: return subprocess.run(cmd, capture_output=True, text=True, timeout=30)
     except Exception: return None
 
+def gtk4_css(look):
+    """libadwaita (GTK4) programs ignore GTK themes: they take their colours from these names. Dark surfaces of LMG-Neon + the chosen accent."""
+    main, light = accent_pair(look)
+    return """/* LMG OS: dark colours for GTK4 / libadwaita programs (file dialogs, settings pages ...) */
+@define-color accent_bg_color %s;
+@define-color accent_color %s;
+@define-color accent_fg_color #ffffff;
+@define-color window_bg_color #060a14;
+@define-color window_fg_color #e6efff;
+@define-color view_bg_color #0b1222;
+@define-color view_fg_color #e6efff;
+@define-color headerbar_bg_color #0b1222;
+@define-color headerbar_fg_color #e6efff;
+@define-color headerbar_border_color #1a2c52;
+@define-color card_bg_color #101a30;
+@define-color card_fg_color #e6efff;
+@define-color dialog_bg_color #0b1222;
+@define-color dialog_fg_color #e6efff;
+@define-color popover_bg_color #101a30;
+@define-color popover_fg_color #e6efff;
+@define-color sidebar_bg_color #0b1222;
+@define-color sidebar_fg_color #e6efff;
+@define-color secondary_sidebar_bg_color #060a14;
+@define-color secondary_sidebar_fg_color #e6efff;
+""" % (main, light)
+
 def write_files(look, home=HOME):
     """Everything that is plain files (testable). Returns the list of written paths."""
     d = home + "/.config/lmg/look"; os.makedirs(d, exist_ok=True); w = []
@@ -438,6 +464,7 @@ def write_files(look, home=HOME):
     put(d + "/accent.css", accent_css(look))
     put(home + "/.config/gtk-3.0/gtk.css", "@import url(\"file://%s/accent.css\");\n" % d)
     put(home + "/.config/picom/picom-look.conf", picom_conf(look))
+    put(home + "/.config/gtk-4.0/gtk.css", gtk4_css(look))
     put(d + "/tile.json", json.dumps(tile_conf(look), indent=1))
     put(d + "/look.json", json.dumps(look, indent=1))
     patch_rc(home + "/.config/xfce4/panel/whiskermenu-1.rc", whisker_updates(look)); w.append("whiskermenu-1.rc")

@@ -1,0 +1,2 @@
+# GTK2 programs (old tools): dark surfaces instead of the light default
+gtk-color-scheme = "bg_color:#060a14\nfg_color:#e6efff\nbase_color:#0b1222\ntext_color:#e6efff\nselected_bg_color:#1459c7\nselected_fg_color:#ffffff\ntooltip_bg_color:#101a30\ntooltip_fg_color:#e6efff"

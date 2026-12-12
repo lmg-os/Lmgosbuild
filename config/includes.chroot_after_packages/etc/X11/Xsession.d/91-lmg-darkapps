@@ -1,0 +1,4 @@
+# Dark look for every kind of program: Qt programs follow the GTK theme (so their file dialogs are the dark GTK ones), GTK4 gets the LMG colours.
+QT_QPA_PLATFORMTHEME=gtk3
+export QT_QPA_PLATFORMTHEME
+[ -x /usr/lib/lmg/bin/lmg-darkapps ] && (/usr/lib/lmg/bin/lmg-darkapps >/dev/null 2>&1 &)

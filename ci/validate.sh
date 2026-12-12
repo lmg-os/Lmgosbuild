@@ -34,6 +34,7 @@ python3 tests/test_games.py || fail=1
 python3 -W ignore tests/test_taskbar.py 2>&1 | tail -3 | grep -q "^OK$" || { echo "TASKBAR TEST FAILED"; fail=1; }
 python3 -W ignore tests/test_game_library.py 2>&1 | tail -3 | grep -q "^OK$" || { echo "GAME LIBRARY TEST FAILED"; fail=1; }
 python3 -W ignore tests/test_game_watch.py 2>&1 | tail -1 | grep -q "^OK$" || { echo "GAME WATCH TEST FAILED"; fail=1; }
+python3 tests/test_wine_fix.py 2>&1 | tail -1 | grep -q "^wine fix ok$" || { echo "WINE FIX TEST FAILED"; fail=1; }
 python3 -W ignore tests/test_sidebar_layout.py 2>&1 | tail -3 | grep -q "^OK$" || { echo "SIDEBAR LAYOUT TEST FAILED"; fail=1; }
 python3 tests/test_face.py || fail=1
 python3 tests/test_office.py || fail=1

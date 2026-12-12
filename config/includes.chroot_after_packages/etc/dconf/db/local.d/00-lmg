@@ -1,0 +1,5 @@
+[org/gnome/desktop/interface]
+color-scheme='prefer-dark'
+gtk-theme='LMG-Neon'
+icon-theme='LMG-Neon'
+cursor-theme='LMG-Cursor'

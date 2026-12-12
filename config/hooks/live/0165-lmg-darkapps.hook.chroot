@@ -1,0 +1,4 @@
+#!/bin/sh
+# compile the system-wide desktop defaults (dark colour scheme for GTK4 / libadwaita programs)
+dconf update || echo 'lmg: dconf update skipped'
+exit 0

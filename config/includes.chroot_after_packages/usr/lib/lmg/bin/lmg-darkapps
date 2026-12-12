@@ -1,0 +1,19 @@
+#!/usr/bin/python3
+"""At every login: GTK4 / libadwaita programs get the dark LMG colours (they ignore GTK themes), and the "dark" preference is set for programs that ask the desktop.
+Does not touch a user's own gtk-4.0/gtk.css (only writes it when it is missing or was written by LMG)."""
+import json, os, subprocess, sys
+sys.path.insert(0, "/usr/lib/lmg")
+home = os.path.expanduser("~"); css = home + "/.config/gtk-4.0/gtk.css"
+try:
+    import look_engine as E
+    mine = (not os.path.exists(css)) or "LMG OS: dark colours" in open(css, errors="replace").read(400)
+    if mine:
+        os.makedirs(os.path.dirname(css), exist_ok=True)
+        try: saved = json.load(open(home + "/.config/lmg/look/look.json"))
+        except Exception: saved = {}
+        look = E.normalize(saved)
+        open(css, "w").write(E.gtk4_css(look))
+except Exception as e:
+    print("lmg-darkapps:", e, file=sys.stderr)
+for key, val in (("color-scheme", "prefer-dark"), ("gtk-theme", "LMG-Neon")):
+    subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", key, val], stderr=subprocess.DEVNULL, timeout=20)
