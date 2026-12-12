@@ -22,6 +22,8 @@ def hex_at(cx, cy, r, u):
     p = hex_pts(cx, cy, r); k = (u % 1.0) * 6; i = min(5, int(k)); f = k - i
     return p[i][0] + (p[i + 1][0] - p[i][0]) * f, p[i][1] + (p[i + 1][1] - p[i][1]) * f
 
+def _noise(i, k): return (math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1.0
+
 def glow_layer(W, H, fn, k=4):
     """draw fn on a small surface and return it (scaling it up later gives a cheap soft glow)"""
     s = cairo.ImageSurface(cairo.FORMAT_ARGB32, max(1, W // k), max(1, H // k)); c = cairo.Context(s); c.scale(1.0 / k, 1.0 / k); fn(c); return s
@@ -52,6 +54,8 @@ def frame(cr, W, H, t):
     S = min(W, H); cx, cy = W / 2, H * 0.44; L = S * 0.60; R = L * 0.395           # R: hexagon radius, L: logo size in px
     # -------- background
     cr.set_source_rgb(0, 0, 0); cr.paint()
+    sh = math.exp(-max(0.0, t - 1.15) * 9) * 9 if t >= 1.15 else 0.0                 # camera shake at the impact
+    if sh > 0.2: cr.translate(sh * math.sin(t * 91.0), sh * math.cos(t * 77.0))
     HIT = 1.15                                                                      # moment the comets meet
     pulse = 0.5 + 0.5 * math.sin((t - INTRO) * 2.4) if t > INTRO else 0.0
     # -------- comets racing round the hexagon
@@ -80,10 +84,28 @@ def frame(cr, W, H, t):
         px, py = hex_at(cx, cy, R, 0.5)
         f = math.exp(-ti * 7); d = cairo.RadialGradient(px, py, 0, px, py, S * 0.5); d.add_color_stop_rgba(0, 1, 1, 1, 0.85 * f); d.add_color_stop_rgba(.25, *ACC2, 0.5 * f); d.add_color_stop_rgba(1, *ACC, 0)
         cr.set_source(d); cr.paint()
-        for w, dl in ((0, 0.0), (1, 0.12)):
-            k = (ti - dl) / 1.0
+        for dl in (0.0, 0.10, 0.20):                                                # hexagon-shaped shock-waves
+            k = (ti - dl) / 0.95
             if 0 < k < 1:
-                rr = R * 0.2 + R * 2.6 * eo(k); cr.set_source_rgba(*ACC2, 0.7 * (1 - k) ** 2); cr.set_line_width(3 + 7 * (1 - k)); cr.arc(cx, cy, rr, 0, 7); cr.stroke()
+                rr = R * (0.6 + 2.4 * eo(k)); cr.set_source_rgba(*ACC2, 0.8 * (1 - k) ** 2); cr.set_line_width(2 + 7 * (1 - k)); cr.set_line_join(cairo.LINE_JOIN_ROUND)
+                for j, (x, y) in enumerate(hex_pts(cx, cy, rr)): (cr.move_to if j == 0 else cr.line_to)(x, y)
+                cr.stroke()
+        def rays(c):                                                                # rays shooting out of the logo
+            for i in range(28):
+                ang = i / 28 * 6.2832 + 0.3 * _noise(i, 1); k = clamp((ti - 0.02 * (i % 3)) / 0.55); n = 0.6 + 0.8 * _noise(i, 2)
+                if k <= 0 or k >= 1: continue
+                r0 = R * (0.9 + 2.2 * eo(k) * n); r1 = r0 + R * 0.9 * n * (1 - k) + 6
+                c.set_source_rgba(0.75, 0.92, 1, 0.9 * (1 - k)); c.set_line_width(2 + 3 * n * (1 - k)); c.set_line_cap(cairo.LINE_CAP_ROUND)
+                c.move_to(cx + r0 * math.cos(ang), cy + r0 * math.sin(ang)); c.line_to(cx + r1 * math.cos(ang), cy + r1 * math.sin(ang)); c.stroke()
+        rays(cr); add_glow(cr, W, H, rays, 4, 0.9)
+        def sparks(c):                                                              # embers thrown out of the impact point
+            for i in range(70):
+                ang = -math.pi / 2 + (_noise(i, 3) - 0.5) * 3.3; v = S * (0.25 + 0.75 * _noise(i, 4)); life = 0.5 + 0.7 * _noise(i, 5)
+                if ti >= life: continue
+                tt = ti; x = px + math.cos(ang) * v * (1 - math.exp(-tt * 3.0)) / 3.0 * 2.2; y = py + math.sin(ang) * v * (1 - math.exp(-tt * 3.0)) / 3.0 * 2.2 + 0.5 * S * 0.5 * tt * tt
+                x2 = x - math.cos(ang) * v * 0.03; y2 = y - math.sin(ang) * v * 0.03; a = (1 - ti / life) ** 1.3
+                c.set_source_rgba(0.7 + 0.3 * _noise(i, 6), 0.9, 1, a); c.set_line_width(2.5); c.set_line_cap(cairo.LINE_CAP_ROUND); c.move_to(x2, y2); c.line_to(x, y); c.stroke()
+        sparks(cr); add_glow(cr, W, H, sparks, 4, 0.9)
     # -------- logo
     k = eob((t - HIT - 0.02) / 0.55); a = clamp((t - HIT) / 0.25)
     if a > 0:
@@ -91,19 +113,21 @@ def frame(cr, W, H, t):
         sc = (0.55 + 0.45 * k) * br * L / 512.0
         def draw_logo(c, alpha=1.0):
             c.save(); c.translate(cx, cy); c.scale(sc, sc); c.translate(-256, -256); c.set_source_surface(_logo, 0, 0); c.paint_with_alpha(alpha); c.restore()
+        if 0 <= ti < 0.4:                                                           # RGB split glitch right after the hit
+            gk = (1 - ti / 0.4) ** 2; off = 14 * gk
+            for dx, col in ((-off, (1, 0.1, 0.2)), (off, (0.1, 1, 1))):
+                lay = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H); c3 = cairo.Context(lay); c3.translate(dx, 0); draw_logo(c3, 1.0)
+                c3.identity_matrix(); c3.set_operator(cairo.OPERATOR_IN); c3.set_source_rgba(*col, 0.55 * gk); c3.paint()
+                cr.set_source_surface(lay, 0, 0); cr.set_operator(cairo.OPERATOR_ADD); cr.paint(); cr.set_operator(cairo.OPERATOR_OVER)
         draw_logo(cr, a)
+        add_glow(cr, W, H, lambda c: draw_logo(c, 1.0), 4, a * (0.55 + 0.35 * pulse))     # neon bloom that breathes
         # light sweep across the logo (masked by the logo's own alpha)
-        ts = (t - (HIT + 0.55)) / 0.7
+        ts = (t - (HIT + 0.55)) / 0.7 if t < HIT + 2.0 else ((t - HIT - 2.0) % 2.4) / 0.7      # first sweep, then it repeats
         if 0 < ts < 1:
             lay = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H); c2 = cairo.Context(lay); xx = cx - L * 0.8 + eio(ts) * L * 1.6
             gg = cairo.LinearGradient(xx - 70, cy - 70, xx + 70, cy + 70); gg.add_color_stop_rgba(0, 1, 1, 1, 0); gg.add_color_stop_rgba(.5, 1, 1, 1, 0.95); gg.add_color_stop_rgba(1, 1, 1, 1, 0)
             c2.set_source(gg); c2.paint(); c2.set_operator(cairo.OPERATOR_DEST_IN); draw_logo(c2, 1.0)
             cr.set_source_surface(lay, 0, 0); cr.set_operator(cairo.OPERATOR_ADD); cr.paint(); cr.set_operator(cairo.OPERATOR_OVER)
-    # -------- dashed orbit ring + orbiting spark (from the loop on, fades in)
-    ra = clamp((t - (HIT + 0.9)) / 0.6)
-    if ra > 0:
-        rr = R * 1.32; rot = (t - HIT) * 0.9
-        cr.save(); cr.set_source_rgba(*ACC2, 0.45 * ra); cr.set_line_width(2); cr.set_dash([6, 14], rot * 60); cr.arc(cx, cy, rr, 0, 7); cr.stroke(); cr.restore()
     # -------- loading: a row of capsules, a bright wave runs through them (appears under the logo)
     la = eo((t - (HIT + 0.9)) / 0.6)
     if la > 0:
