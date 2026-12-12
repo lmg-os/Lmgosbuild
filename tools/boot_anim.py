@@ -51,11 +51,7 @@ def frame(cr, W, H, t):
     if _logo is None: _logo = cairo.ImageSurface.create_from_png(LOGO)
     S = min(W, H); cx, cy = W / 2, H * 0.44; L = S * 0.60; R = L * 0.395           # R: hexagon radius, L: logo size in px
     # -------- background
-    g = cairo.RadialGradient(cx, cy, 0, cx, cy, S * 1.1); g.add_color_stop_rgb(0, 0.025, 0.06, 0.14); g.add_color_stop_rgb(0.6, 0.008, 0.02, 0.06); g.add_color_stop_rgb(1, 0, 0.004, 0.02)
-    cr.set_source(g); cr.paint()
-    # soft light dust
-    for x, y, r, a in dust(W, H, t):
-        d = cairo.RadialGradient(x, y, 0, x, y, r * 3); d.add_color_stop_rgba(0, 0.6, 0.85, 1, a * min(1, t / 0.6)); d.add_color_stop_rgba(1, 0.2, 0.5, 1, 0); cr.set_source(d); cr.arc(x, y, r * 3, 0, 7); cr.fill()
+    cr.set_source_rgb(0, 0, 0); cr.paint()
     HIT = 1.15                                                                      # moment the comets meet
     pulse = 0.5 + 0.5 * math.sin((t - INTRO) * 2.4) if t > INTRO else 0.0
     # -------- comets racing round the hexagon
@@ -95,8 +91,6 @@ def frame(cr, W, H, t):
         sc = (0.55 + 0.45 * k) * br * L / 512.0
         def draw_logo(c, alpha=1.0):
             c.save(); c.translate(cx, cy); c.scale(sc, sc); c.translate(-256, -256); c.set_source_surface(_logo, 0, 0); c.paint_with_alpha(alpha); c.restore()
-        # halo behind logo
-        hh = 0.55 + 0.25 * pulse; d = cairo.RadialGradient(cx, cy, R * 0.6, cx, cy, R * 2.3); d.add_color_stop_rgba(0, *ACC, 0.30 * hh * a); d.add_color_stop_rgba(1, *ACC, 0); cr.set_source(d); cr.paint()
         draw_logo(cr, a)
         # light sweep across the logo (masked by the logo's own alpha)
         ts = (t - (HIT + 0.55)) / 0.7
@@ -110,11 +104,6 @@ def frame(cr, W, H, t):
     if ra > 0:
         rr = R * 1.32; rot = (t - HIT) * 0.9
         cr.save(); cr.set_source_rgba(*ACC2, 0.45 * ra); cr.set_line_width(2); cr.set_dash([6, 14], rot * 60); cr.arc(cx, cy, rr, 0, 7); cr.stroke(); cr.restore()
-        for n in range(3):
-            ang = rot * 1.6 + n * 2.0944; sx, sy = cx + rr * math.cos(ang), cy + rr * math.sin(ang)
-            def spark(c, sx=sx, sy=sy):
-                d = cairo.RadialGradient(sx, sy, 0, sx, sy, 20); d.add_color_stop_rgba(0, 1, 1, 1, 1); d.add_color_stop_rgba(.35, *ACC2, .7); d.add_color_stop_rgba(1, *ACC, 0); c.set_source(d); c.arc(sx, sy, 20, 0, 7); c.fill()
-            cr.save(); cr.set_source_rgba(0, 0, 0, 0); cr.restore(); spark(cr)
     # -------- loading: a row of capsules, a bright wave runs through them (appears under the logo)
     la = eo((t - (HIT + 0.9)) / 0.6)
     if la > 0:
@@ -128,8 +117,6 @@ def frame(cr, W, H, t):
                 c.set_source_rgba(0.12 + 0.55 * w, 0.55 + 0.4 * w, 1, a); r = cw / 2
                 c.new_sub_path(); c.arc(x + r, y + r, r, math.pi, 0); c.arc(x + r, y + hgt - r, r, 0, math.pi); c.close_path(); c.fill()
         caps(cr); add_glow(cr, W, H, lambda c: caps(c, 1.0), 4, 0.9)
-    # -------- vignette
-    v = cairo.RadialGradient(W / 2, H / 2, S * 0.55, W / 2, H / 2, S * 1.25); v.add_color_stop_rgba(0, 0, 0, 0, 0); v.add_color_stop_rgba(1, 0, 0, 0, 0.55); cr.set_source(v); cr.paint()
 
 def render_png(path, W, H, t):
     s = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H); cr = cairo.Context(s); frame(cr, W, H, t); s.write_to_png(path)
