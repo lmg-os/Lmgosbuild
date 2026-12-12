@@ -6,7 +6,9 @@ usage: boot_anim.py preview OUT.mp4 [seconds]"""
 import math, os, random, subprocess, sys, tempfile, cairo
 LOGO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "config", "includes.chroot_after_packages", "usr", "share", "lmg", "branding", "logo-main.png")
 ACC = (0.15, 0.62, 1.0); ACC2 = (0.45, 0.80, 1.0)
-INTRO = 2.6            # seconds until the loop part starts
+SPEED = 0.55
+LOOP = 1.4 / SPEED     # one lap of the loading wave = the length of the repeating part
+INTRO = 2.7            # seconds until the loop part starts
 _logo = None; _dust = None
 
 def clamp(x, a=0.0, b=1.0): return max(a, min(b, x))
@@ -53,7 +55,7 @@ def frame(cr, W, H, t):
     # -------- background
     cr.set_source_rgb(0, 0, 0); cr.paint()
     HIT = 1.15                                                                      # moment the comets meet
-    pulse = 0.5 + 0.5 * math.sin((t - INTRO) * 2.4) if t > INTRO else 0.0
+    pulse = (0.5 + 0.5 * math.sin((t - INTRO) * 2 * math.pi / LOOP)) * clamp((t - 1.75) / 0.9)     # breathing fades in, full from INTRO on
     # -------- comets racing round the hexagon
     if t < HIT + 0.45:
         T = clamp((t - 0.15) / (HIT - 0.15)); u = eio(T) * 0.5                       # each head covers half of the outline
@@ -87,7 +89,7 @@ def frame(cr, W, H, t):
     # -------- logo
     k = eob((t - HIT - 0.02) / 0.55); a = clamp((t - HIT) / 0.25)
     if a > 0:
-        br = 1 + (0.018 * pulse if t > INTRO else 0)
+        br = 1 + 0.018 * pulse
         sc = (0.55 + 0.45 * k) * br * L / 512.0
         def draw_logo(c, alpha=1.0):
             c.save(); c.translate(cx, cy); c.scale(sc, sc); c.translate(-256, -256); c.set_source_surface(_logo, 0, 0); c.paint_with_alpha(alpha); c.restore()
@@ -103,7 +105,7 @@ def frame(cr, W, H, t):
     la = eo((t - (HIT + 0.9)) / 0.6)
     if la > 0:
         N = 26; cw = S * 0.0135; gap = S * 0.0115; tot = N * cw + (N - 1) * gap; x0 = cx - tot / 2; y0 = cy + R + S * 0.115; ch = S * 0.036
-        head = ((t - HIT - 0.9) * 0.55) % 1.4 - 0.2                                 # runs a little past both ends, then starts again
+        head = ((t - HIT - 0.9) * SPEED) % 1.4 - 0.2                                 # runs a little past both ends, then starts again
         def caps(c, boost=1.0):
             for i in range(N):
                 u = i / (N - 1); d = (u - head) / 0.11; w = math.exp(-d * d) if d < 0 else math.exp(-d * d * 0.35)     # sharp front, long tail
@@ -121,6 +123,25 @@ def preview(out, seconds=6.0, W=1280, H=720, fps=30):
     for i in range(n): render_png(os.path.join(d, "f%04d.png" % i), W, H, i / fps)
     subprocess.check_call(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", os.path.join(d, "f%04d.png"), "-c:v", "libx264", "-crf", "17", "-pix_fmt", "yuv420p", "-preset", "fast", out])
 
+def frames(outdir, size=640, fps=25):
+    """Plymouth frames: bi-N.png (intro, once) and bl-N.png (loop, repeated). Square canvas, black, edges fade to black so no border shows."""
+    import numpy as np
+    os.makedirs(outdir, exist_ok=True)
+    yy, xx = np.mgrid[0:size, 0:size]; d = np.maximum(abs(xx - size / 2), abs(yy - size / 2)) / (size / 2)
+    mask = np.clip((1.0 - d) / 0.14, 0, 1) ** 1.5
+    def save(name, t):
+        s = cairo.ImageSurface(cairo.FORMAT_ARGB32, size, size); cr = cairo.Context(s); frame(cr, size, size, t); s.flush()
+        a = np.frombuffer(s.get_data(), np.uint8).reshape(size, size, 4).astype(np.float32)          # BGRA, premultiplied; background is opaque black
+        rgb = (a[:, :, [2, 1, 0]] * mask[:, :, None]).astype(np.uint8)
+        from PIL import Image
+        Image.fromarray(rgb, "RGB").quantize(colors=128, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG).save(os.path.join(outdir, name), optimize=True)
+    ni = int(round(INTRO * fps)); nl = int(round(LOOP * fps))
+    for i in range(ni): save("bi-%d.png" % i, i / fps)
+    for i in range(nl): save("bl-%d.png" % i, INTRO + i / fps)
+    return ni, nl
+
+
 if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]: preview(sys.argv[2], float(sys.argv[3]) if len(sys.argv) > 3 else 6.0)
+    elif sys.argv[1:2] == ["frames"]: print(frames(sys.argv[2]))
     elif sys.argv[1:2] == ["png"]: render_png(sys.argv[2], 1280, 720, float(sys.argv[3]))
