@@ -1,0 +1,43 @@
+13204:Creating 4.0 filesystem on filesystem.squashfs, block size 1048576.
+13205-
+13206:Exportable Squashfs 4.0 filesystem, xz compressed, data block size 1048576
+13207-	compressed data, compressed metadata, compressed fragments,
+13208-	compressed xattrs, compressed ids
+13209-	duplicates are removed
+13210-Filesystem size 1858227.68 Kbytes (1814.68 Mbytes)
+13211-	30.41% of uncompressed filesystem size (6110559.66 Kbytes)
+13212-Inode table size 727056 bytes (710.02 Kbytes)
+13213-	24.15% of uncompressed inode table size (3009983 bytes)
+13214-Directory table size 746202 bytes (728.71 Kbytes)
+13215-	33.69% of uncompressed directory table size (2215027 bytes)
+13216-Xattr table size 40 bytes (0.04 Kbytes)
+13217-	100.00% of uncompressed xattr table size (40 bytes)
+13218-Number of duplicate files found 5095
+13219-Number of inodes 90173
+13220-Number of files 74846
+13221-Number of fragments 2294
+13222-Number of symbolic links 5972
+13223-Number of device nodes 9
+13224-Number of fifo nodes 0
+13225-Number of socket nodes 0
+13226-Number of directories 9346
+13227-Number of hard-links 43
+13228-Number of ids (unique uids + gids) 16
+13229-Number of uids 5
+13230-	root (0)
+13231-	unknown (106)
+13232-	systemd-network (998)
+13233-	unknown (104)
+13234-	unknown (107)
+13235-Number of gids 14
+13236-	root (0)
+13237-	shadow (42)
+13238-	unknown (110)
+13239-	lp (7)
+13240-	systemd-network (998)
+13241-	crontab (997)
+13242-	unknown (990)
+13243-	utmp (43)
+13244-	unknown (109)
+13245-	unknown (107)
+13246-	unknown (112)

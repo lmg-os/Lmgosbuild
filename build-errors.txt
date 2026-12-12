@@ -1,0 +1,25 @@
+9:P: If the following stage fails, the most likely cause of the problem is with your mirror configuration or a caching proxy.
+313:P: If the following stage fails, the most likely cause of the problem is with your mirror configuration or a caching proxy.
+1092:  libgoa-1.0-0b libgoa-1.0-common libgomp1 libgpg-error0 libgpgme11t64
+1266:  proj-bin libglib2.0-data libgpg-error-l10n libgphoto2-l10n gstreamer1.0-gl
+1362:  libgoa-1.0-0b libgoa-1.0-common libgomp1 libgpg-error0 libgpgme11t64
+1531:Get:33 http://deb.debian.org/debian trixie/main amd64 libgpg-error0 amd64 1.51-4 [82.1 kB]
+2660:Selecting previously unselected package libgpg-error0:amd64.
+2661:Preparing to unpack .../09-libgpg-error0_1.51-4_amd64.deb ...
+2662:Unpacking libgpg-error0:amd64 (1.51-4) ...
+5844:Setting up libgpg-error0:amd64 (1.51-4) ...
+6614:W: No zstd in /usr/bin:/sbin:/bin, using gzip
+7037:W: No zstd in /usr/bin:/sbin:/bin, using gzip
+8183:usr/share/lmg/sounds/03_usb_read_error.wav
+8184:usr/share/lmg/sounds/06_error-1.wav
+12095:E: Package 'gamescope' has no installation candidate
+12636:  USAGE_LOGGING2 = ("", "<level>: none, info\*, error, warn, debug (\*default)", "option", False)
+12662:  pat_cups_error_log = re.compile("""^loglevel\s?(debug|debug2|warn|info|error|none)""", re.I)
+12749:W: plymouth: The plugin label-pango.so is missing, the selected theme might not work as expected.
+12750:W: plymouth: You might want to install the plymouth-themes package to fix this.
+12762:W: No zstd in /usr/bin:/sbin:/bin, using gzip
+12812:W: plymouth: The plugin label-pango.so is missing, the selected theme might not work as expected.
+12813:W: plymouth: You might want to install the plymouth-themes package to fix this.
+13314:W: Skipping removal of chroot_debianchroot, it is not applied
+13504:!!! The following error/warning messages can be ignored !!!
+13515:!!! The above error/warning messages can be ignored !!!
