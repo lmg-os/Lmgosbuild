@@ -1,0 +1,1002 @@
+Unable to find image 'debian:trixie' locally
+trixie: Pulling from library/debian
+133e21d3e00f: Pulling fs layer
+133e21d3e00f: Download complete
+133e21d3e00f: Pull complete
+Digest: sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2
+Status: Downloaded newer image for debian:trixie
+== enabling all components
+== package names
+== dependency resolution (dry run)
+== local .deb packages (config/packages.chroot) resolve against Debian
+== python / shell / xml
+== update engine integration test (fake apt/dpkg)
+PASS check finds 2 updates
+PASS check reports size
+PASS download ok
+PASS state ready after download
+PASS info downloaded true
+PASS prepare ok
+PASS rollback archive exists
+PASS success: result ok
+PASS success: files updated
+PASS success: versions bumped
+PASS success: flags cleaned
+PASS success: optimize ran
+PASS success: reboot requested
+PASS rollback: ok
+PASS rollback: files restored
+PASS failure: result not ok
+PASS failure: restored flag
+PASS failure: files restored
+PASS failure: log tail present
+PASS verify failure: not ok + restored
+PASS download failure: state error
+PASS offline check reports offline
+PASS prepare refuses without download
+
+0 failed
+== upgrade tests
+./work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/old/usr/bin/tool' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/old/usr/bin/gone' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/old/usr/share/lmg/app.txt' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:23: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/old/var/lib/dpkg/info/lmgcore.list' mode='w' encoding='utf-8'>
+  open(f"{root}/var/lib/dpkg/info/{name}.list", "w").write("/.\n" + "\n".join("/" + f for f in files) + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/old/usr/bin/htop2' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:23: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/old/var/lib/dpkg/info/htop2.list' mode='w' encoding='utf-8'>
+  open(f"{root}/var/lib/dpkg/info/{name}.list", "w").write("/.\n" + "\n".join("/" + f for f in files) + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/old/var/lib/dpkg/status' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/old/home/ali/doc.txt' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/old/home/ali/.config/x' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/old/root/.bash_history' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/old/etc/passwd' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/old/etc/shadow' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/old/etc/fstab' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/old/etc/hostname' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/old/etc/NetworkManager/system-connections/wifi.nmconnection' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/old/etc/default/locale' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/old/etc/lmg-release' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/old/etc/lightdm/lightdm.conf.d/60-lmg-autologin.conf' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/old/boot/grub/grub.cfg' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/old/var/lib/lmg/state.json' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/new/usr/bin/tool' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/new/usr/bin/added' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/new/usr/share/lmg/app.txt' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:23: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/new/var/lib/dpkg/info/lmgcore.list' mode='w' encoding='utf-8'>
+  open(f"{root}/var/lib/dpkg/info/{name}.list", "w").write("/.\n" + "\n".join("/" + f for f in files) + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/new/usr/lib/live/boot' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:23: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/new/var/lib/dpkg/info/live-boot.list' mode='w' encoding='utf-8'>
+  open(f"{root}/var/lib/dpkg/info/{name}.list", "w").write("/.\n" + "\n".join("/" + f for f in files) + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/new/usr/bin/calamares' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:23: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/new/var/lib/dpkg/info/calamares.list' mode='w' encoding='utf-8'>
+  open(f"{root}/var/lib/dpkg/info/{name}.list", "w").write("/.\n" + "\n".join("/" + f for f in files) + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/new/var/lib/dpkg/status' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/new/etc/passwd' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/new/etc/shadow' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/new/etc/fstab' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/new/etc/hostname' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/new/etc/default/locale' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/new/etc/lmg-release' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/new/home/user/.bashrc' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/new/boot/grub/grub.cfg' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/new/boot/initrd.img-6.1' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/new/etc/lightdm/lightdm.conf.d/50-lmg.conf' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/old/usr/share/lmg/base-packages.txt' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/old/usr/bin/oldpkgbin' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:23: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppeozf7p0/old/var/lib/dpkg/info/oldpkg.list' mode='w' encoding='utf-8'>
+  open(f"{root}/var/lib/dpkg/info/{name}.list", "w").write("/.\n" + "\n".join("/" + f for f in files) + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/old/usr/bin/tool' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/old/usr/bin/gone' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/old/usr/share/lmg/app.txt' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:23: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/old/var/lib/dpkg/info/lmgcore.list' mode='w' encoding='utf-8'>
+  open(f"{root}/var/lib/dpkg/info/{name}.list", "w").write("/.\n" + "\n".join("/" + f for f in files) + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/old/usr/bin/htop2' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:23: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/old/var/lib/dpkg/info/htop2.list' mode='w' encoding='utf-8'>
+  open(f"{root}/var/lib/dpkg/info/{name}.list", "w").write("/.\n" + "\n".join("/" + f for f in files) + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/old/var/lib/dpkg/status' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/old/home/ali/doc.txt' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/old/home/ali/.config/x' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/old/root/.bash_history' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/old/etc/passwd' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/old/etc/shadow' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/old/etc/fstab' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/old/etc/hostname' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/old/etc/NetworkManager/system-connections/wifi.nmconnection' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/old/etc/default/locale' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/old/etc/lmg-release' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/old/etc/lightdm/lightdm.conf.d/60-lmg-autologin.conf' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/old/boot/grub/grub.cfg' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/old/var/lib/lmg/state.json' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/new/usr/bin/tool' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/new/usr/bin/added' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/new/usr/share/lmg/app.txt' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:23: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/new/var/lib/dpkg/info/lmgcore.list' mode='w' encoding='utf-8'>
+  open(f"{root}/var/lib/dpkg/info/{name}.list", "w").write("/.\n" + "\n".join("/" + f for f in files) + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/new/usr/lib/live/boot' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:23: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/new/var/lib/dpkg/info/live-boot.list' mode='w' encoding='utf-8'>
+  open(f"{root}/var/lib/dpkg/info/{name}.list", "w").write("/.\n" + "\n".join("/" + f for f in files) + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/new/usr/bin/calamares' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:23: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/new/var/lib/dpkg/info/calamares.list' mode='w' encoding='utf-8'>
+  open(f"{root}/var/lib/dpkg/info/{name}.list", "w").write("/.\n" + "\n".join("/" + f for f in files) + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/new/var/lib/dpkg/status' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/new/etc/passwd' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/new/etc/shadow' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/new/etc/fstab' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/new/etc/hostname' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/new/etc/default/locale' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/new/etc/lmg-release' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/new/home/user/.bashrc' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/new/boot/grub/grub.cfg' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/new/boot/initrd.img-6.1' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/new/etc/lightdm/lightdm.conf.d/50-lmg.conf' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/new/usr/lib/big.bin' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwn6tujyk/old/usr/lib/big.bin' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/old/usr/bin/tool' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/old/usr/bin/gone' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/old/usr/share/lmg/app.txt' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:23: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/old/var/lib/dpkg/info/lmgcore.list' mode='w' encoding='utf-8'>
+  open(f"{root}/var/lib/dpkg/info/{name}.list", "w").write("/.\n" + "\n".join("/" + f for f in files) + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/old/usr/bin/htop2' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:23: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/old/var/lib/dpkg/info/htop2.list' mode='w' encoding='utf-8'>
+  open(f"{root}/var/lib/dpkg/info/{name}.list", "w").write("/.\n" + "\n".join("/" + f for f in files) + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/old/var/lib/dpkg/status' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/old/home/ali/doc.txt' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/old/home/ali/.config/x' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/old/root/.bash_history' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/old/etc/passwd' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/old/etc/shadow' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/old/etc/fstab' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/old/etc/hostname' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/old/etc/NetworkManager/system-connections/wifi.nmconnection' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/old/etc/default/locale' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/old/etc/lmg-release' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/old/etc/lightdm/lightdm.conf.d/60-lmg-autologin.conf' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/old/boot/grub/grub.cfg' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/old/var/lib/lmg/state.json' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/new/usr/bin/tool' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/new/usr/bin/added' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/new/usr/share/lmg/app.txt' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:23: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/new/var/lib/dpkg/info/lmgcore.list' mode='w' encoding='utf-8'>
+  open(f"{root}/var/lib/dpkg/info/{name}.list", "w").write("/.\n" + "\n".join("/" + f for f in files) + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/new/usr/lib/live/boot' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:23: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/new/var/lib/dpkg/info/live-boot.list' mode='w' encoding='utf-8'>
+  open(f"{root}/var/lib/dpkg/info/{name}.list", "w").write("/.\n" + "\n".join("/" + f for f in files) + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/new/usr/bin/calamares' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:23: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/new/var/lib/dpkg/info/calamares.list' mode='w' encoding='utf-8'>
+  open(f"{root}/var/lib/dpkg/info/{name}.list", "w").write("/.\n" + "\n".join("/" + f for f in files) + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/new/var/lib/dpkg/status' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/new/etc/passwd' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/new/etc/shadow' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/new/etc/fstab' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/new/etc/hostname' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/new/etc/default/locale' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/new/etc/lmg-release' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/new/home/user/.bashrc' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/new/boot/grub/grub.cfg' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/new/boot/initrd.img-6.1' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpax70eehw/new/etc/lightdm/lightdm.conf.d/50-lmg.conf' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/old/usr/bin/tool' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/old/usr/bin/gone' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/old/usr/share/lmg/app.txt' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:23: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/old/var/lib/dpkg/info/lmgcore.list' mode='w' encoding='utf-8'>
+  open(f"{root}/var/lib/dpkg/info/{name}.list", "w").write("/.\n" + "\n".join("/" + f for f in files) + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/old/usr/bin/htop2' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:23: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/old/var/lib/dpkg/info/htop2.list' mode='w' encoding='utf-8'>
+  open(f"{root}/var/lib/dpkg/info/{name}.list", "w").write("/.\n" + "\n".join("/" + f for f in files) + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/old/var/lib/dpkg/status' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/old/home/ali/doc.txt' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/old/home/ali/.config/x' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/old/root/.bash_history' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/old/etc/passwd' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/old/etc/shadow' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/old/etc/fstab' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/old/etc/hostname' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/old/etc/NetworkManager/system-connections/wifi.nmconnection' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/old/etc/default/locale' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/old/etc/lmg-release' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/old/etc/lightdm/lightdm.conf.d/60-lmg-autologin.conf' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/old/boot/grub/grub.cfg' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/old/var/lib/lmg/state.json' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/new/usr/bin/tool' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/new/usr/bin/added' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/new/usr/share/lmg/app.txt' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:23: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/new/var/lib/dpkg/info/lmgcore.list' mode='w' encoding='utf-8'>
+  open(f"{root}/var/lib/dpkg/info/{name}.list", "w").write("/.\n" + "\n".join("/" + f for f in files) + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/new/usr/lib/live/boot' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:23: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/new/var/lib/dpkg/info/live-boot.list' mode='w' encoding='utf-8'>
+  open(f"{root}/var/lib/dpkg/info/{name}.list", "w").write("/.\n" + "\n".join("/" + f for f in files) + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/new/usr/bin/calamares' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:23: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/new/var/lib/dpkg/info/calamares.list' mode='w' encoding='utf-8'>
+  open(f"{root}/var/lib/dpkg/info/{name}.list", "w").write("/.\n" + "\n".join("/" + f for f in files) + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/new/var/lib/dpkg/status' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/new/etc/passwd' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/new/etc/shadow' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/new/etc/fstab' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/new/etc/hostname' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/new/etc/default/locale' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/new/etc/lmg-release' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/new/home/user/.bashrc' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/new/boot/grub/grub.cfg' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/new/boot/initrd.img-6.1' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4m9755r_/new/etc/lightdm/lightdm.conf.d/50-lmg.conf' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/old/usr/bin/tool' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/old/usr/bin/gone' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/old/usr/share/lmg/app.txt' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:23: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/old/var/lib/dpkg/info/lmgcore.list' mode='w' encoding='utf-8'>
+  open(f"{root}/var/lib/dpkg/info/{name}.list", "w").write("/.\n" + "\n".join("/" + f for f in files) + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/old/usr/bin/htop2' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:23: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/old/var/lib/dpkg/info/htop2.list' mode='w' encoding='utf-8'>
+  open(f"{root}/var/lib/dpkg/info/{name}.list", "w").write("/.\n" + "\n".join("/" + f for f in files) + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/old/var/lib/dpkg/status' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/old/home/ali/doc.txt' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/old/home/ali/.config/x' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/old/root/.bash_history' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/old/etc/passwd' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/old/etc/shadow' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/old/etc/fstab' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/old/etc/hostname' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/old/etc/NetworkManager/system-connections/wifi.nmconnection' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/old/etc/default/locale' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/old/etc/lmg-release' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/old/etc/lightdm/lightdm.conf.d/60-lmg-autologin.conf' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/old/boot/grub/grub.cfg' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/old/var/lib/lmg/state.json' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/new/usr/bin/tool' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/new/usr/bin/added' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/new/usr/share/lmg/app.txt' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:23: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/new/var/lib/dpkg/info/lmgcore.list' mode='w' encoding='utf-8'>
+  open(f"{root}/var/lib/dpkg/info/{name}.list", "w").write("/.\n" + "\n".join("/" + f for f in files) + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/new/usr/lib/live/boot' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:23: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/new/var/lib/dpkg/info/live-boot.list' mode='w' encoding='utf-8'>
+  open(f"{root}/var/lib/dpkg/info/{name}.list", "w").write("/.\n" + "\n".join("/" + f for f in files) + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/new/usr/bin/calamares' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:23: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/new/var/lib/dpkg/info/calamares.list' mode='w' encoding='utf-8'>
+  open(f"{root}/var/lib/dpkg/info/{name}.list", "w").write("/.\n" + "\n".join("/" + f for f in files) + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/new/var/lib/dpkg/status' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/new/etc/passwd' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/new/etc/shadow' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/new/etc/fstab' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/new/etc/hostname' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/new/etc/default/locale' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/new/etc/lmg-release' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/new/home/user/.bashrc' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/new/boot/grub/grub.cfg' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/new/boot/initrd.img-6.1' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/new/etc/lightdm/lightdm.conf.d/50-lmg.conf' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_upgrade.py:12: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpt8hm8i0e/old/usr/share/lmg/base-packages.txt' mode='w' encoding='utf-8'>
+  open(p, "w").write(text)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+....
+----------------------------------------------------------------------
+Ran 9 tests in 0.124s
+
+OK
+/work/tests/test_migrate.py:10: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppv72aqin/conf/lmg/settings.json' mode='w' encoding='utf-8'>
+  json.dump({"language": "fa", "sidebar_enabled": False}, open(conf + "/lmg/settings.json", "w"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_migrate.py:11: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppv72aqin/conf/xfce4/panel.xml' mode='w' encoding='utf-8'>
+  open(conf + "/xfce4/panel.xml", "w").write("MY PANEL")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_migrate.py:13: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppv72aqin/bin/xfconf-query' mode='w' encoding='utf-8'>
+  open(x, "w").write('#!/bin/sh\nDB=%s/xdb\ntouch $DB\nc=$2; p=$4\nif [ "$5" = "-n" ]; then echo "$c $p" >> $DB; exit 0; fi\ngrep -q "^$c $p$" $DB; exit $?\n' % T)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_migrate.py:19: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppv72aqin/conf/lmg/settings.json' mode='r' encoding='utf-8'>
+  s = json.load(open(conf + "/lmg/settings.json"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_migrate.py:21: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppv72aqin/conf/xfce4/panel.xml' mode='r' encoding='utf-8'>
+  self.assertEqual(open(conf + "/xfce4/panel.xml").read(), "MY PANEL")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_migrate.py:22: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppv72aqin/conf/lmg/migrated.json' mode='r' encoding='utf-8'>
+  self.assertIn("0001-v1.1.py", json.load(open(conf + "/lmg/migrated.json")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_migrate.py:24: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmppv72aqin/xdb' mode='r' encoding='utf-8'>
+  self.assertEqual(open(T + "/xdb").read().count("xfce4-screensaver /lock/enabled"), 1)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.171s
+
+OK
+fabidi ok (with msgfmt)
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.006s
+
+OK
+......../work/tests/test_games.py:50: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp6b1etiyc/farcry2.exe.json' mode='w' encoding='utf-8'>
+  d = tempfile.mkdtemp(); json.dump({"scale": 1.0, "suspend_compositor": False}, open(d + "/farcry2.exe.json", "w"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.
+----------------------------------------------------------------------
+Ran 9 tests in 0.004s
+
+OK
+/work/tests/../config/includes.chroot_after_packages/usr/lib/lmg/face_lock.py:72: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpfcl125m0/config.json' mode='r' encoding='utf-8'>
+  try: return json.load(open(cfg_path(base)))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./work/tests/test_face.py:52: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpzpraz574/face_detection_yunet_2023mar.onnx'>
+  for n in (F.DETECT, F.RECOGN): open(os.path.join(d, n), "wb").write(b"x" * 10)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_face.py:52: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpzpraz574/face_recognition_sface_2021dec.onnx'>
+  for n in (F.DETECT, F.RECOGN): open(os.path.join(d, n), "wb").write(b"x" * 10)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./work/tests/test_face.py:56: ResourceWarning: unclosed file <_io.TextIOWrapper name='/work/tests/../config/includes.chroot_after_packages/usr/lib/lmg/bin/lmg-face-pam' mode='r' encoding='utf-8'>
+  compile(open(os.path.join(LIB, "bin", n)).read(), n, "exec")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_face.py:56: ResourceWarning: unclosed file <_io.TextIOWrapper name='/work/tests/../config/includes.chroot_after_packages/usr/lib/lmg/bin/lmg-camera-watch' mode='r' encoding='utf-8'>
+  compile(open(os.path.join(LIB, "bin", n)).read(), n, "exec")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./work/tests/../config/includes.chroot_after_packages/usr/lib/lmg/face_lock.py:85: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpi9szd7an/users/a_.._b.json' mode='r' encoding='utf-8'>
+  try: return json.load(open(user_file(user, base)))["faces"]
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.......
+----------------------------------------------------------------------
+Ran 10 tests in 0.006s
+
+OK
+....s./work/tests/../config/includes.chroot_after_packages/usr/lib/lmg/office/office_core.py:150: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp9jatqkqq/.config/libreoffice/4/user/registrymodifications.xcu' mode='w' encoding='utf-8'>
+  if not os.path.exists(f): open(f, "w").write(REG_HEAD + REG_ITEMS + "</oor:items>\n"); return True
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/../config/includes.chroot_after_packages/usr/lib/lmg/office/office_core.py:151: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp9jatqkqq/.config/libreoffice/4/user/registrymodifications.xcu' mode='r' encoding='utf-8'>
+  s = open(f, encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_office.py:49: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp9jatqkqq/.config/libreoffice/4/user/registrymodifications.xcu' mode='r' encoding='utf-8'>
+  xml.dom.minidom.parse(f); self.assertIn("Vazirmatn", open(f).read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_office.py:51: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpapal44zu/.config/libreoffice/4/user/registrymodifications.xcu' mode='w' encoding='utf-8'>
+  open(g, "w").write(O.REG_HEAD + '<item oor:path="/x"><prop oor:name="Mine" oor:op="fuse"><value>1</value></prop></item>\n</oor:items>')
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/../config/includes.chroot_after_packages/usr/lib/lmg/office/office_core.py:151: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpapal44zu/.config/libreoffice/4/user/registrymodifications.xcu' mode='r' encoding='utf-8'>
+  s = open(f, encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/../config/includes.chroot_after_packages/usr/lib/lmg/office/office_core.py:153: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpapal44zu/.config/libreoffice/4/user/registrymodifications.xcu' mode='w' encoding='utf-8'>
+  open(f, "w", encoding="utf-8").write(s.replace("</oor:items>", REG_ITEMS + "</oor:items>")); return True
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_office.py:52: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpapal44zu/.config/libreoffice/4/user/registrymodifications.xcu' mode='r' encoding='utf-8'>
+  self.assertTrue(O.tune_profile(h)); xml.dom.minidom.parse(g); self.assertIn("Mine", open(g).read()); self.assertIn("CTLFont", open(g).read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./work/tests/../config/includes.chroot_after_packages/usr/lib/lmg/office/office_core.py:90: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp0zj82l3o/recent.json.new' mode='w' encoding='utf-8'>
+  json.dump(items[:keep], open(tmp, "w")); os.replace(tmp, path)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/../config/includes.chroot_after_packages/usr/lib/lmg/office/office_core.py:80: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp0zj82l3o/recent.json' mode='r' encoding='utf-8'>
+  try: items = json.load(open(path))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_office.py:38: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp0zj82l3o/recent.json' mode='w' encoding='utf-8'>
+  open(self.rec, "w").write("garbage"); self.assertEqual(O.load_recent(self.rec), [])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/../config/includes.chroot_after_packages/usr/lib/lmg/office/office_core.py:81: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp0zj82l3o/recent.json' mode='r' encoding='utf-8'>
+  except Exception: return []
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./work/tests/../config/includes.chroot_after_packages/usr/lib/lmg/office/office_core.py:164: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpq3m1qlkg/.config/mimeapps.list' mode='w' encoding='utf-8'>
+  os.makedirs(os.path.dirname(cfg), exist_ok=True); open(cfg, "w").write("\n".join(lines) + "\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/../config/includes.chroot_after_packages/usr/lib/lmg/office/office_core.py:165: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpq3m1qlkg/.config/lmg/office/registered' mode='w' encoding='utf-8'>
+  os.makedirs(os.path.dirname(marker), exist_ok=True); open(marker, "w").write("1"); return True
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_office.py:55: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpq3m1qlkg/.config/mimeapps.list' mode='r' encoding='utf-8'>
+  s = open(h + "/.config/mimeapps.list").read(); self.assertIn("wordprocessingml.document=minesword-office.desktop;", s); self.assertNotIn("application/pdf=", s)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./work/tests/test_office.py:59: ResourceWarning: unclosed file <_io.TextIOWrapper name='/work/tests/../config/includes.chroot_after_packages/usr/share/applications/minesword-office.desktop' mode='r' encoding='utf-8'>
+  s = open(C + "/usr/share/applications/minesword-office.desktop").read(); m = open(C + "/etc/xdg/mimeapps.list").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_office.py:59: ResourceWarning: unclosed file <_io.TextIOWrapper name='/work/tests/../config/includes.chroot_after_packages/etc/xdg/mimeapps.list' mode='r' encoding='utf-8'>
+  s = open(C + "/usr/share/applications/minesword-office.desktop").read(); m = open(C + "/etc/xdg/mimeapps.list").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.s
+----------------------------------------------------------------------
+Ran 11 tests in 0.015s
+
+OK (skipped=2)
+store ok
+== USB guard tests
+PASS plain flash drive is ok
+PASS drive + keyboard = danger
+PASS drive + network/serial = danger
+PASS drive + vendor interface = warn
+PASS plain keyboard is ok
+PASS Teensy is flagged
+PASS Rubber Ducky is flagged
+PASS authorize rejects bad ids
+PASS authorize writes 0
+PASS clean drive is ok
+PASS autorun with open= is danger
+PASS autorun without action is warn
+PASS double extension is danger
+PASS program disguised as a picture is danger
+PASS shortcut virus (folder-named shortcut + program) is danger
+PASS portable app with a shortcut is NOT flagged
+PASS ordinary files (.js .jar .desktop .sh) are NOT flagged
+PASS many launcher scripts is only a note (warn)
+PASS one script is not flagged
+PASS symlink is ignored, not followed
+PASS scan limit works
+PASS unreadable drive handled
+PASS fsck.vfat 0 = ok
+PASS fsck.vfat 1 = errors
+PASS fsck.vfat 2 (usage) is NOT an error
+PASS missing tool / timeout are NOT errors
+PASS e2fsck 4 = errors left, 8 = operational
+PASS ntfs dirty = errors
+PASS repair has a gentle and a strong pass
+PASS no repair for unknown fs
+PASS encrypted/unknown fs: no warning
+PASS after_repair flag
+PASS not judged yet
+PASS judged is remembered
+PASS forgotten when unplugged
+PASS mounted drive is detected
+PASS vfat check cmd
+PASS vfat repair cmd
+PASS ntfs check is read-only
+PASS unknown fs has no tool
+PASS device name validation
+PASS event written
+PASS config defaults
+PASS trust remembered
+PASS usb devices listed (no interfaces)
+PASS stays while recently active
+PASS quits when quiet
+PASS never quits during a check
+PASS never quits while a trusted device is watched
+
+0 failed
+== i18n: same keys in every language
+i18n ok {'en.json': 508, 'fa.json': 508}
+== update screen viewer (WebKitGTK, no Firefox): renders the page?
+viewer alive
+== LMG Connector: server end to end + window
+Traceback (most recent call last):
+  File "/work/tests/test_look_engine.py", line 131, in <module>
+    assert "/* the theme in the accent's hue */" in css and "#1e90ff" not in css.lower() and "#1a62e0" not in css.lower(), "blue left in the generated theme"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: blue left in the generated theme
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.000s
+
+OK
+/work/tests/test_ntfs.py:25: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpubt4exw7/hiberfil.sys'>
+  open(d + "/hiberfil.sys", "wb").write(b"hibr" + b"\0" * 100); self.assertTrue(N.hibernated(d))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_ntfs.py:27: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpubt4exw7/HIBERFIL.SYS'>
+  os.remove(d + "/hiberfil.sys"); open(d + "/HIBERFIL.SYS", "wb").write(b"\0\0\0\0"); self.assertFalse(N.hibernated(d))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.../work/tests/test_ntfs.py:20: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmppvqnl_dw/x'>
+  open(self.d + "/x", "wb").write(b"\0" * 4096); self.assertIsNone(N.volume_dirty(self.d + "/x")); self.assertIsNone(N.volume_dirty(self.d + "/missing"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.
+----------------------------------------------------------------------
+Ran 4 tests in 0.023s
+
+OK
+/work/tests/test_bootfiles.py:11: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpgg0adqy_/lib/modules/6.12.118+deb13-amd64/modules.dep' mode='w' encoding='utf-8'>
+  self.r = tempfile.mkdtemp(); os.makedirs(self.r + "/lib/modules/" + V); open(self.r + "/lib/modules/" + V + "/modules.dep", "w").write("x"); os.makedirs(self.r + "/boot/grub")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_bootfiles.py:19: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpgg0adqy_/boot/vmlinuz-6.12.118+deb13-amd64'>
+  def kernel(self): open(self.r + "/boot/vmlinuz-" + V, "wb").write(b"\0" * (3 * 2**20))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_bootfiles.py:24: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpgg0adqy_/boot/initrd.img-6.12.118+deb13-amd64'>
+  self.kernel(); open(self.r + "/boot/initrd.img-" + V, "wb").write(b"junk"); self.assertTrue(G.boot_files(self.r, strict=True)); self.assertGreater(os.path.getsize(self.r + "/boot/initrd.img-" + V), 2**20)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/../config/includes.chroot_after_packages/usr/lib/lmg/lmgupgrade.py:548: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpgg0adqy_/etc/initramfs-tools/conf.d/lmg-modules' mode='w' encoding='utf-8'>
+  open(os.path.join(root, "etc/initramfs-tools/conf.d/lmg-modules"), "w").write("MODULES=most\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_bootfiles.py:15: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpgg0adqy_/boot/initrd.img-6.12.118+deb13-amd64'>
+  if cmd[0] in ("update-initramfs", "mkinitramfs") and self.initramfs_works and cmd[0] == "update-initramfs": open(b + "/initrd.img-" + V, "wb").write(b"\0" * (3 * 2**20))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_bootfiles.py:16: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpgg0adqy_/boot/grub/grub.cfg' mode='w' encoding='utf-8'>
+  if cmd[0] in ("update-grub", "grub-mkconfig") and self.grub_works: open(b + "/grub/grub.cfg", "w").write("linux /boot/vmlinuz-%s\ninitrd /boot/initrd.img-%s\n" % (V, V))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/../config/includes.chroot_after_packages/usr/lib/lmg/lmgupgrade.py:571: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpgg0adqy_/boot/grub/grub.cfg' mode='r' encoding='utf-8'>
+  try: txt = open(cfg).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./work/tests/test_bootfiles.py:11: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpd2fhf68f/lib/modules/6.12.118+deb13-amd64/modules.dep' mode='w' encoding='utf-8'>
+  self.r = tempfile.mkdtemp(); os.makedirs(self.r + "/lib/modules/" + V); open(self.r + "/lib/modules/" + V + "/modules.dep", "w").write("x"); os.makedirs(self.r + "/boot/grub")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_bootfiles.py:19: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpd2fhf68f/boot/vmlinuz-6.12.118+deb13-amd64'>
+  def kernel(self): open(self.r + "/boot/vmlinuz-" + V, "wb").write(b"\0" * (3 * 2**20))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/../config/includes.chroot_after_packages/usr/lib/lmg/lmgupgrade.py:548: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpd2fhf68f/etc/initramfs-tools/conf.d/lmg-modules' mode='w' encoding='utf-8'>
+  open(os.path.join(root, "etc/initramfs-tools/conf.d/lmg-modules"), "w").write("MODULES=most\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_bootfiles.py:16: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpd2fhf68f/boot/grub/grub.cfg' mode='w' encoding='utf-8'>
+  if cmd[0] in ("update-grub", "grub-mkconfig") and self.grub_works: open(b + "/grub/grub.cfg", "w").write("linux /boot/vmlinuz-%s\ninitrd /boot/initrd.img-%s\n" % (V, V))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/../config/includes.chroot_after_packages/usr/lib/lmg/lmgupgrade.py:571: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpd2fhf68f/boot/grub/grub.cfg' mode='r' encoding='utf-8'>
+  try: txt = open(cfg).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./work/tests/test_bootfiles.py:11: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp_30ij2up/lib/modules/6.12.118+deb13-amd64/modules.dep' mode='w' encoding='utf-8'>
+  self.r = tempfile.mkdtemp(); os.makedirs(self.r + "/lib/modules/" + V); open(self.r + "/lib/modules/" + V + "/modules.dep", "w").write("x"); os.makedirs(self.r + "/boot/grub")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_bootfiles.py:28: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp6as_8jh6/vmlinuz'>
+  src = tempfile.mkdtemp() + "/vmlinuz"; open(src, "wb").write(b"\0" * (3 * 2**20)); G._live_kernel_for = lambda v: src
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/../config/includes.chroot_after_packages/usr/lib/lmg/lmgupgrade.py:548: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp_30ij2up/etc/initramfs-tools/conf.d/lmg-modules' mode='w' encoding='utf-8'>
+  open(os.path.join(root, "etc/initramfs-tools/conf.d/lmg-modules"), "w").write("MODULES=most\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_bootfiles.py:15: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp_30ij2up/boot/initrd.img-6.12.118+deb13-amd64'>
+  if cmd[0] in ("update-initramfs", "mkinitramfs") and self.initramfs_works and cmd[0] == "update-initramfs": open(b + "/initrd.img-" + V, "wb").write(b"\0" * (3 * 2**20))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_bootfiles.py:16: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp_30ij2up/boot/grub/grub.cfg' mode='w' encoding='utf-8'>
+  if cmd[0] in ("update-grub", "grub-mkconfig") and self.grub_works: open(b + "/grub/grub.cfg", "w").write("linux /boot/vmlinuz-%s\ninitrd /boot/initrd.img-%s\n" % (V, V))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/../config/includes.chroot_after_packages/usr/lib/lmg/lmgupgrade.py:571: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp_30ij2up/boot/grub/grub.cfg' mode='r' encoding='utf-8'>
+  try: txt = open(cfg).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./work/tests/test_bootfiles.py:11: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp6eutia58/lib/modules/6.12.118+deb13-amd64/modules.dep' mode='w' encoding='utf-8'>
+  self.r = tempfile.mkdtemp(); os.makedirs(self.r + "/lib/modules/" + V); open(self.r + "/lib/modules/" + V + "/modules.dep", "w").write("x"); os.makedirs(self.r + "/boot/grub")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/../config/includes.chroot_after_packages/usr/lib/lmg/lmgupgrade.py:548: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp6eutia58/etc/initramfs-tools/conf.d/lmg-modules' mode='w' encoding='utf-8'>
+  open(os.path.join(root, "etc/initramfs-tools/conf.d/lmg-modules"), "w").write("MODULES=most\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_bootfiles.py:16: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp6eutia58/boot/grub/grub.cfg' mode='w' encoding='utf-8'>
+  if cmd[0] in ("update-grub", "grub-mkconfig") and self.grub_works: open(b + "/grub/grub.cfg", "w").write("linux /boot/vmlinuz-%s\ninitrd /boot/initrd.img-%s\n" % (V, V))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/../config/includes.chroot_after_packages/usr/lib/lmg/lmgupgrade.py:571: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp6eutia58/boot/grub/grub.cfg' mode='r' encoding='utf-8'>
+  try: txt = open(cfg).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./work/tests/test_bootfiles.py:11: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpnk60d_w4/lib/modules/6.12.118+deb13-amd64/modules.dep' mode='w' encoding='utf-8'>
+  self.r = tempfile.mkdtemp(); os.makedirs(self.r + "/lib/modules/" + V); open(self.r + "/lib/modules/" + V + "/modules.dep", "w").write("x"); os.makedirs(self.r + "/boot/grub")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_bootfiles.py:19: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpnk60d_w4/boot/vmlinuz-6.12.118+deb13-amd64'>
+  def kernel(self): open(self.r + "/boot/vmlinuz-" + V, "wb").write(b"\0" * (3 * 2**20))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/../config/includes.chroot_after_packages/usr/lib/lmg/lmgupgrade.py:548: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpnk60d_w4/etc/initramfs-tools/conf.d/lmg-modules' mode='w' encoding='utf-8'>
+  open(os.path.join(root, "etc/initramfs-tools/conf.d/lmg-modules"), "w").write("MODULES=most\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_bootfiles.py:15: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmpnk60d_w4/boot/initrd.img-6.12.118+deb13-amd64'>
+  if cmd[0] in ("update-initramfs", "mkinitramfs") and self.initramfs_works and cmd[0] == "update-initramfs": open(b + "/initrd.img-" + V, "wb").write(b"\0" * (3 * 2**20))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_bootfiles.py:16: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpnk60d_w4/boot/grub/grub.cfg' mode='w' encoding='utf-8'>
+  if cmd[0] in ("update-grub", "grub-mkconfig") and self.grub_works: open(b + "/grub/grub.cfg", "w").write("linux /boot/vmlinuz-%s\ninitrd /boot/initrd.img-%s\n" % (V, V))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/../config/includes.chroot_after_packages/usr/lib/lmg/lmgupgrade.py:571: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpnk60d_w4/boot/grub/grub.cfg' mode='r' encoding='utf-8'>
+  try: txt = open(cfg).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_bootfiles.py:22: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpnk60d_w4/etc/initramfs-tools/conf.d/lmg-modules' mode='r' encoding='utf-8'>
+  self.assertIn("MODULES=most", open(self.r + "/etc/initramfs-tools/conf.d/lmg-modules").read())
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./work/tests/test_bootfiles.py:11: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4wwpzk2g/lib/modules/6.12.118+deb13-amd64/modules.dep' mode='w' encoding='utf-8'>
+  self.r = tempfile.mkdtemp(); os.makedirs(self.r + "/lib/modules/" + V); open(self.r + "/lib/modules/" + V + "/modules.dep", "w").write("x"); os.makedirs(self.r + "/boot/grub")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_bootfiles.py:19: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp4wwpzk2g/boot/vmlinuz-6.12.118+deb13-amd64'>
+  def kernel(self): open(self.r + "/boot/vmlinuz-" + V, "wb").write(b"\0" * (3 * 2**20))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/../config/includes.chroot_after_packages/usr/lib/lmg/lmgupgrade.py:548: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp4wwpzk2g/etc/initramfs-tools/conf.d/lmg-modules' mode='w' encoding='utf-8'>
+  open(os.path.join(root, "etc/initramfs-tools/conf.d/lmg-modules"), "w").write("MODULES=most\n")
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/work/tests/test_bootfiles.py:15: ResourceWarning: unclosed file <_io.BufferedWriter name='/tmp/tmp4wwpzk2g/boot/initrd.img-6.12.118+deb13-amd64'>
+  if cmd[0] in ("update-initramfs", "mkinitramfs") and self.initramfs_works and cmd[0] == "update-initramfs": open(b + "/initrd.img-" + V, "wb").write(b"\0" * (3 * 2**20))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.
+----------------------------------------------------------------------
+Ran 6 tests in 0.024s
+
+OK
+....
+----------------------------------------------------------------------
+Ran 4 tests in 4.474s
+
+OK
+
+speed test (loopback, TLS): 256 MB in 0.3 s = 878 MB/s
+natural size 914 x 375
+connector gui ok
+== LMG Driver
+
+(smoke_taskmgr_gui.py:11053): Gtk-CRITICAL **: 09:17:53.324: gtk_cell_layout_add_attribute: assertion 'column >= 0' failed
+startup items: 0
+taskmgr gui ok
+customize gui ok
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+lmg: css error: gtk-css-provider-error-quark: <broken file>:1:0Failed to import: Error opening file /usr/share/themes/LMG-Neon/gtk-3.0/gtk.css: No such file or directory (2)
+lmg: css error: gtk-css-provider-error-quark: <broken file>:1:0Failed to import: Error opening file /usr/share/themes/LMG-Neon/gtk-3.0/gtk.css: No such file or directory (2)
+repair gui ok
+Ran 9 tests in 0.010s
+
+OK
+lmg: css error: gtk-css-provider-error-quark: <broken file>:1:0Failed to import: Error opening file /usr/share/themes/LMG-Neon/gtk-3.0/gtk.css: No such file or directory (2)
+driver ui ok
+lmg: css error: gtk-css-provider-error-quark: <broken file>:1:0Failed to import: Error opening file /usr/share/themes/LMG-Neon/gtk-3.0/gtk.css: No such file or directory (2)
+face gui ok
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+office gui ok
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+TypeError: Couldn't find foreign struct converter for 'cairo.Context'
+office gui ok
+== first-run welcome
+oobe ok: 24 languages
+/work/tests/../config/includes.chroot_after_packages/usr/lib/lmg/oobe.py:48: DeprecationWarning: Gtk.Widget.override_background_color is deprecated
+  win.override_background_color(Gtk.StateFlags.NORMAL, Gdk.RGBA(0.02, 0.03, 0.07, 1))
+
+** (oobe.py:11356): WARNING **: 09:18:41.807: WEBKIT_HARDWARE_ACCELERATION_POLICY_ON_DEMAND is deprecated and is equivalent to WEBKIT_HARDWARE_ACCELERATION_POLICY_ALWAYS now
+
+oobe smoke ok
+== Minesword Services: every page builds
+services smoke ok: 13 pages
+screenshot brightness: 0.0174961
+== picom config parse
+picom config parsed: config/includes.chroot_after_packages/etc/skel/.config/picom/picom-fade.conf
+picom config parsed: config/includes.chroot_after_packages/etc/skel/.config/picom/picom-fancy.conf
+picom config parsed: config/includes.chroot_after_packages/etc/skel/.config/picom/picom-safe.conf
+picom config parsed: config/includes.chroot_after_packages/etc/skel/.config/picom/picom-xrender.conf
+picom config parsed: config/includes.chroot_after_packages/etc/skel/.config/picom/picom.conf
+v12.5
+VALIDATION OK
