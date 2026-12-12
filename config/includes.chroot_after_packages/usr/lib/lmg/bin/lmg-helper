@@ -233,6 +233,24 @@ def cmd_driver_apply():
     print("Restarting to install the drivers...", flush=True)
     return _arm("driver")
 
+def cmd_driver_install():
+    """Install the downloaded drivers right now, inside the running system (no restart). Runs in the background so it survives closing the window."""
+    if _live(): print("Drivers can only be installed on an installed system."); return 3
+    _drv().set_state(phase="installing", percent=0, error=None, text="")
+    r = sh(["systemd-run", "--unit=lmg-driver-install", "--collect", "--no-block", "--description=LMG Driver install",
+            "/usr/lib/lmg/bin/lmg-helper", "driver-install-run"], capture_output=True, text=True)
+    if r.returncode != 0:
+        return _drv().install_now()
+    return 0
+
+def cmd_driver_install_run():
+    return _drv().install_now()
+
+def cmd_printer_fix():
+    """Repair printing: restart CUPS / ipp-usb, un-stick queues, use driverless IPP where the printer supports it."""
+    import device_drivers as DD
+    return DD.fix_printing(lambda m: print(m, flush=True))
+
 def cmd_auto_download():
     on = len(sys.argv) > 2 and sys.argv[2] == "on"
     os.makedirs(LMGVAR, exist_ok=True)
@@ -1043,7 +1061,7 @@ CMDS = {
     "update-check": cmd_update_check, "update-auto": cmd_update_auto, "update-download": cmd_update_download,
     "update-download-run": cmd_update_download_run, "auto-download": cmd_auto_download, "apt-clean": cmd_apt_clean,
     "update-apply": cmd_update_apply, "driver-scan": cmd_driver_scan, "driver-download": cmd_driver_download,
-    "driver-download-run": cmd_driver_download_run, "driver-apply": cmd_driver_apply,
+    "driver-download-run": cmd_driver_download_run, "driver-apply": cmd_driver_apply, "printer-fix": cmd_printer_fix, "driver-install": cmd_driver_install, "driver-install-run": cmd_driver_install_run,
     "rollback-apply": cmd_rollback_apply, "wine32": cmd_wine32, "usb-repair": cmd_usb_repair, "usb-rescan": cmd_usb_rescan, "usb-trust": cmd_usb_trust, "usb-config": cmd_usb_config, "autologin": cmd_autologin, "fix-home": cmd_fix_home, "fastboot-on": cmd_fastboot_on, "fastboot-off": cmd_fastboot_off,
     "upgrade-check": cmd_upgrade_check, "upgrade-download": cmd_upgrade_download, "upgrade-apply": cmd_upgrade_apply, "locale-set": cmd_locale_set, "pkg-update": cmd_pkg_update, "pkg-install": cmd_pkg_install, "pkg-remove": cmd_pkg_remove, "pkg-plan": cmd_pkg_plan,
     "persist-create": cmd_persist_create, "persist-remove": cmd_persist_remove, "usb-write": cmd_usb_write, "boot-repair": cmd_boot_repair, "driver-install": cmd_driver_install, "repos-enable": cmd_repos_enable, "firewall": cmd_firewall, "service-set": cmd_service_set, "connector-fw": cmd_connector_fw,

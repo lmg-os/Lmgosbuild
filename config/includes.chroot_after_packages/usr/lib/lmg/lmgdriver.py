@@ -294,3 +294,61 @@ def install(progress):
         U.run_logged(["dpkg", "--configure", "-a", "--force-confdef", "--force-confold"])
         rc = U.run_logged(["apt-get"] + U.APT_OPTS + ["--no-download", "-f", "install"])
     return rc == 0, ("" if rc == 0 else "The packages could not be installed.")
+
+
+# ------------------------------------------------------------------ install right now (no restart)
+NEEDS_RESTART = re.compile(r"^(nvidia-driver|nvidia-kernel-dkms|firmware-amd-graphics|xserver-xorg-video-)")
+RELOAD_SERVICES = ["cups", "bluetooth", "tlp", "thermald", "fprintd"]
+
+
+def reload_hardware(pk, run=subprocess.run):
+    """After the packages are in: make the running system pick them up without a restart.
+    Wi-Fi / sound firmware: reload the kernel module that drives the device; services (printing, Bluetooth, power): restart; udev: replay."""
+    fw = any(re.match(r"^(firmware-|linux-firmware)", p) for p in pk)
+    if fw:
+        for d in parse_lspci(subprocess.run(["lspci", "-nnk"], capture_output=True, text=True).stdout):
+            if d["cls"] in ("0280", "0403", "0401") and d["driver"]:
+                m = d["driver"]
+                if re.match(r"^[a-z0-9_]+$", m):
+                    U.log("driver reload: " + m)
+                    run(["modprobe", "-r", m], capture_output=True, text=True, timeout=60)
+                    run(["modprobe", m], capture_output=True, text=True, timeout=60)
+    for svc in RELOAD_SERVICES:
+        if any(p == svc or p.startswith(svc) for p in pk) or svc in ("cups",) and any(p.startswith(("cups", "printer-driver", "hplip")) for p in pk):
+            run(["systemctl", "try-restart", svc + ".service"], capture_output=True, text=True, timeout=60)
+    run(["udevadm", "trigger", "--action=add"], capture_output=True, text=True, timeout=60)
+    run(["udevadm", "settle", "--timeout=20"], capture_output=True, text=True, timeout=30)
+    return any(NEEDS_RESTART.match(p) for p in pk)
+
+
+def install_now(ids=None):
+    """Install the downloaded packages inside the running system (no restart). Progress goes to the state file. Returns 0 on success."""
+    if U.is_live():
+        return 3
+    pk = (U.read_json(PKGS, {}) or {}).get("packages", [])
+    if ids:
+        pk = pick(ids) or pk
+    if not pk:
+        set_state(phase="error", error="nothing", message="There is nothing to install."); return 6
+    total, _ = sizes(pk)
+    if total > 0:
+        set_state(phase="error", error="download", message="The packages are not completely downloaded yet."); return 7
+    plan = _apt(["-s", "install"] + pk)
+    for l in plan.stdout.splitlines():
+        m = re.match(r"^Remv (\S+)", l)
+        if m and PROTECTED_REMOVE.match(m.group(1)):
+            set_state(phase="error", error="protected", message="Installing these would remove an important package (" + m.group(1) + "). Nothing was changed."); return 8
+    set_state(phase="installing", percent=0, error=None, message="", reboot_hint=False)
+
+    def progress(pct, text):
+        set_state(phase="installing", percent=round(pct, 1), text=text)
+    ok, msg = install(progress)
+    if not ok:
+        set_state(phase="error", error="install", message=msg or U.tail_log(25)); return 1
+    set_state(phase="installing", percent=99, text="Activating")
+    hint = reload_hardware(pk)
+    info = U.read_json(INFO, {}) or {}
+    info["items"] = [it for it in info.get("items", []) if any(not installed(p) for p in it.get("pkgs", []))]
+    U.write_json(INFO, info)
+    set_state(phase="done", percent=100, error=None, reboot_hint=hint)
+    return 0

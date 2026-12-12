@@ -269,12 +269,97 @@ def installed_set():
     out = run(["dpkg-query", "-W", "-f=${Package} ${Status}\n"]).stdout
     return {l.split()[0] for l in out.splitlines() if l.endswith("install ok installed")}
 
+# ---------- printers that speak IPP over USB (driverless, via ipp-usb) ----------
+def ipp_request(uri):
+    """Binary IPP Get-Printer-Attributes body asking for the make-and-model."""
+    def attr(tag, name, val): return bytes([tag]) + len(name).to_bytes(2, "big") + name.encode() + len(val).to_bytes(2, "big") + val.encode()
+    return (b"\x01\x01\x00\x0b\x00\x00\x00\x01\x01" + attr(0x47, "attributes-charset", "utf-8") + attr(0x48, "attributes-natural-language", "en")
+            + bytes([0x45]) + len("printer-uri").to_bytes(2, "big") + b"printer-uri" + len(uri).to_bytes(2, "big") + uri.encode()
+            + b"\x44" + len("requested-attributes").to_bytes(2, "big") + b"requested-attributes" + len("printer-make-and-model").to_bytes(2, "big") + b"printer-make-and-model" + b"\x03")
+
+def parse_ipp_model(data):
+    """IPP response (bytes) or ipptool text -> the printer-make-and-model text ('' when absent)."""
+    if isinstance(data, str):
+        m = re.search(r"printer-make-and-model \([^)]*\) = (.+)", data); return m.group(1).strip() if m else ""
+    i = (data or b"").find(b"printer-make-and-model")
+    if i < 0: return ""
+    j = i + len("printer-make-and-model"); n = int.from_bytes(data[j:j + 2], "big")
+    return data[j + 2:j + 2 + n].decode("utf-8", "replace").strip()
+
+def ipp_probe(uri, timeout=3):
+    """Ask a local ipp-usb port for the printer's model. '' when nothing answers or it is not a printer."""
+    import urllib.request
+    try:
+        rq = urllib.request.Request(uri.replace("ipp://", "http://"), data=ipp_request(uri), headers={"Content-Type": "application/ipp"})
+        with urllib.request.urlopen(rq, timeout=timeout) as r: return parse_ipp_model(r.read())
+    except Exception: return ""
+
+def ipp_usb_printers(probe=None):
+    """[(uri, model)] for printers that ipp-usb exposes on localhost (ports 60000..60015). Such a printer is used through IPP: the old usb:// backend
+    cannot open it because ipp-usb holds the USB interface, which makes every job wait forever."""
+    probe = probe or ipp_probe; out = []
+    for port in range(60000, 60016):
+        uri = "ipp://localhost:%d/ipp/print" % port
+        model = probe(uri)
+        if model: out.append((uri, model))
+        elif port >= 60003 and not out: break                                     # nothing on the first ports: no ipp-usb printer
+    return out
+
+def repoint_plan(lpstat_v, ipp_list):
+    """Queues that still point at usb:// although the same printer is reachable over IPP -> [(queue, ipp_uri)]."""
+    plan = []
+    for m in re.finditer(r"^device for ([^:]+):\s*(usb://\S+)", lpstat_v or "", re.M):
+        q = m.group(1); qt = tokens(q)
+        for uri, model in ipp_list:
+            mt = set(tokens(model))
+            if qt and sum(1 for t in qt if t in mt) / len(qt) >= 0.75: plan.append((q, uri)); break
+    return plan
+
+def lpadmin_ipp(name, uri):
+    if run(["lpadmin", "-p", name, "-E", "-v", uri, "-m", "everywhere", "-o", "printer-error-policy=retry-job"], timeout=90).returncode != 0: return False
+    if "no system default" in run(["lpstat", "-d"]).stdout: run(["lpadmin", "-d", name])
+    return queue_ok(name)
+
+def queue_ok(name):
+    """The queue exists, accepts jobs and is enabled. Fixes the common 'disabled/paused' state. True only when it really is usable."""
+    run(["cupsenable", name]); run(["cupsaccept", name])
+    st = run(["lpstat", "-p", name]).stdout
+    return bool(st) and "disabled" not in st
+
+def fix_printing(say=print):
+    """Repair printing: restart the services, un-stick the queues, move usb:// queues of IPP printers to IPP, make missing queues. Prints what it did."""
+    say("Restarting printing services...")
+    for svc in ("ipp-usb.service", "cups.service"): run(["systemctl", "restart", svc], timeout=60)
+    time.sleep(3)
+    ipp = ipp_usb_printers(); say("Printers found through ipp-usb: %d" % len(ipp))
+    for q, uri in repoint_plan(run(["lpstat", "-v"]).stdout, ipp):
+        say("Moving %s to the driverless connection" % q); lpadmin_ipp(q, uri)
+    for ln in run(["lpstat", "-p"]).stdout.splitlines():
+        m = re.match(r"printer (\S+)", ln)
+        if m:
+            if not queue_ok(m.group(1)): say("Queue %s could not be enabled" % m.group(1))
+    run(["cancel", "-a"]); say("Stuck print jobs cleared")
+    evs = handle_printer()
+    say("New printers set up: %d" % len(evs))
+    shown = run(["lpstat", "-p", "-d"]).stdout.strip()
+    say(shown or "No printer queue exists. Check the cable and that the printer is switched on.")
+    return 0
+
+
 def handle_printer(base=EVENTS):
     """Make queues for printers that have none yet. Returns the events written."""
     evs = []
     run(["systemctl", "start", "cups.service"], timeout=30); time.sleep(2)          # ipp-usb / cups need a moment after the plug
     lpv = run(["lpinfo", "-v"], timeout=90).stdout; lps = run(["lpstat", "-v"]).stdout
     inst = installed_set()
+    ipp = ipp_usb_printers(); done_uris = configured_uris(lps)
+    for q, uri in repoint_plan(lps, ipp): lpadmin_ipp(q, uri)                       # an older queue that cannot print
+    for uri, model in ipp:
+        if uri in done_uris: queue_ok(queue_name("", model)); continue
+        name = queue_name("", model); key = "printer:ipp:" + model.lower()
+        ok = lpadmin_ipp(name, uri)
+        evs.append(write_event({"kind": "printer", "name": model, "key": key, "uri": uri, "queue": name, "packages": [], "ppd": "everywhere", "action": "queue", "status": "ready" if ok else "failed"}, base))
+    if ipp: return evs                                                              # driverless printers need nothing else
     for uri, make, model in new_printers(lpv, lps):
         pl = plan_printer(make, model, run(["lpinfo", "-m"], timeout=120).stdout, inst, available_set(maker_packages(make)))
         name = queue_name(make, model); key = "printer:" + make.lower() + ":" + model.lower()
@@ -288,9 +373,9 @@ def handle_printer(base=EVENTS):
     return evs
 
 def lpadmin(name, uri, ppd):
-    if run(["lpadmin", "-p", name, "-E", "-v", uri, "-m", ppd]).returncode != 0: return False
+    if run(["lpadmin", "-p", name, "-E", "-v", uri, "-m", ppd, "-o", "printer-error-policy=retry-job"]).returncode != 0: return False
     if "no system default" in run(["lpstat", "-d"]).stdout: run(["lpadmin", "-d", name])
-    return True
+    return queue_ok(name)
 
 def available_set(pkgs):
     """Packages from the list that the package sources really offer (a missing one would make the whole install fail)."""

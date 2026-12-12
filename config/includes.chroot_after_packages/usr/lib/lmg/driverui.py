@@ -1,4 +1,4 @@
-"""LMG Driver card (used by LMG Check, LMG Gaming and the welcome page): search online -> sizes -> download -> install after a restart."""
+"""LMG Driver card (used by LMG Check, LMG Gaming and the welcome page): search online -> sizes -> download -> install right away (no restart)."""
 import json, os, subprocess, time
 from lmgcommon import *
 from settings_more import L
@@ -36,8 +36,8 @@ class DriverCard(Gtk.Box):
         self.cat = cat; self._timer = 0; self._busy = False; self.checks = {}
         self.get_style_context().add_class("lmg-card"); self.set_border_width(0)
         h = Gtk.Label(label=title or L("LMG Driver", "LMG Driver"), xalign=0); h.get_style_context().add_class("lmg-title"); self.pack_start(h, False, False, 0)
-        s = Gtk.Label(label=sub or L("Looks online for the drivers, firmware and gaming tools that fit this computer, shows their size, and installs them after a restart.",
-                                      "درایور، firmware و ابزارهای بازیِ مناسب این رایانه را آنلاین پیدا می‌کند، حجمشان را نشان می‌دهد و بعد از ری‌استارت نصب می‌کند."), xalign=0, wrap=True)
+        s = Gtk.Label(label=sub or L("Looks online for the drivers, firmware and gaming tools that fit this computer, shows their size, and installs them right here, without a restart.",
+                                      "درایور، firmware و ابزارهای بازیِ مناسب این رایانه را آنلاین پیدا می‌کند، حجمشان را نشان می‌دهد و همین‌جا بدون ری‌استارت نصب می‌کند."), xalign=0, wrap=True)
         s.get_style_context().add_class("lmg-sub"); self.pack_start(s, False, False, 0)
         self.status = Gtk.Label(label="", xalign=0, wrap=True); self.pack_start(self.status, False, False, 0)
         self.listbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4); self.pack_start(self.listbox, False, False, 0)
@@ -45,7 +45,7 @@ class DriverCard(Gtk.Box):
         row = Gtk.Box(spacing=8)
         self.b_scan = Gtk.Button(label=L("Search online", "جستجوی آنلاین")); self.b_scan.connect("clicked", self.scan)
         self.b_dl = Gtk.Button(label=L("Download", "دانلود")); self.b_dl.get_style_context().add_class("suggested-action"); self.b_dl.connect("clicked", self.download); self.b_dl.set_no_show_all(True)
-        self.b_inst = Gtk.Button(label=L("Restart and install", "ری‌استارت و نصب")); self.b_inst.get_style_context().add_class("suggested-action"); self.b_inst.connect("clicked", self.install); self.b_inst.set_no_show_all(True)
+        self.b_inst = Gtk.Button(label=L("Install now", "نصب همین حالا")); self.b_inst.get_style_context().add_class("suggested-action"); self.b_inst.connect("clicked", self.install); self.b_inst.set_no_show_all(True)
         for b in (self.b_scan, self.b_dl, self.b_inst): row.pack_start(b, False, False, 0)
         self.pack_start(row, False, False, 0)
         self.refresh()
@@ -63,7 +63,7 @@ class DriverCard(Gtk.Box):
 
     def _items(self):
         its = [it for it in jread(INFO).get("items", []) if not self.cat or it.get("cat") == self.cat]
-        return its
+        return [it for it in its if any(not pkg_installed(p) for p in it.get("pkgs", []))]
 
     def refresh(self):
         st, info = jread(STATE), jread(INFO)
@@ -80,6 +80,13 @@ class DriverCard(Gtk.Box):
             self.status.set_text(L("Searching online…", "در حال جستجوی آنلاین…"))
         elif phase == "downloading":
             self.status.set_text(L("Downloading…", "در حال دانلود…")); bar = float(st.get("percent") or 0)
+        elif phase == "installing":
+            self.status.set_text(L("Installing… you can keep working.", "در حال نصب… می‌توانید به کارتان ادامه دهید.") + ("  " + st.get("text", "") if st.get("text") else "")); bar = float(st.get("percent") or 0)
+        elif phase == "done" and not its:
+            self.status.set_text(L("Installed and ready - no restart needed.", "نصب شد و آماده است - ری‌استارت لازم نیست.") + (
+                "\n" + L("The new graphics driver starts working the next time you start the computer; everything else works now.", "درایور گرافیک جدید در اولین روشن‌شدن بعدی فعال می‌شود؛ بقیه همین الان کار می‌کنند.") if st.get("reboot_hint") else ""))
+        elif phase == "error" and st.get("error") in ("install", "protected", "nothing"):
+            self.status.set_text(L("The install did not finish: ", "نصب کامل نشد: ") + (st.get("message") or "")[-300:]); show_inst = bool(its)
         elif phase == "error" and st.get("error") == "download":
             self.status.set_text(L("The download failed. Check the internet and try again.", "دانلود ناموفق بود. اینترنت را بررسی کنید و دوباره امتحان کنید.")); show_dl = bool(its)
         elif info.get("error") in ("offline", "busy", "slow"):
@@ -94,13 +101,13 @@ class DriverCard(Gtk.Box):
             show_inst = downloaded; show_dl = not downloaded
         else:
             self.status.set_text(L("Not searched yet.", "هنوز جستجو نشده."))
-        sig = (tuple((i["id"], i.get("size")) for i in its), phase == "downloading", downloaded)
+        sig = (tuple((i["id"], i.get("size")) for i in its), phase in ("downloading", "installing"), downloaded)
         if sig != getattr(self, "_sig", None):             # rebuild the list only when something changed (no flicker, ticks stay)
             self._sig = sig
             for c in self.listbox.get_children(): self.listbox.remove(c)
         elif True:
             its = []
-        if its and phase != "downloading":
+        if its and phase not in ("downloading", "installing"):
             for it in its:
                 r = Gtk.Box(spacing=8)
                 ck = Gtk.CheckButton(label=(it["fa"] if current_language() == "fa" else it["en"]))
@@ -114,7 +121,7 @@ class DriverCard(Gtk.Box):
         if bar is None: self.bar.hide()
         else: self.bar.set_fraction(max(0.0, min(1.0, bar / 100.0))); self.bar.set_text("%d%%" % int(bar)); self.bar.show()
         self.b_dl.set_visible(show_dl); self.b_inst.set_visible(show_inst)
-        self.b_scan.set_sensitive(not self._busy and phase not in ("checking", "downloading"))
+        self.b_scan.set_sensitive(not self._busy and phase not in ("checking", "downloading", "installing"))
 
     # -------------------------------------------------------------- actions
     def scan(self, *_):
@@ -132,12 +139,12 @@ class DriverCard(Gtk.Box):
 
     def install(self, *_):
         top = self.get_toplevel()
-        if not confirm(top, L("Restart and install now?", "الان ری‌استارت و نصب شود؟"),
-                       L("The computer restarts and installs the drivers on the update screen. Please do not turn it off. Save your work first.",
-                         "رایانه ری‌استارت می‌شود و درایورها را در صفحهٔ آپدیت نصب می‌کند. آن را خاموش نکنید. اول کارتان را ذخیره کنید.")):
+        if not confirm(top, L("Install now?", "الان نصب شود؟"),
+                       L("The drivers are installed right here, no restart. The screen or Wi-Fi may blink for a second. Please do not turn the computer off.",
+                         "درایورها همین‌جا و بدون ری‌استارت نصب می‌شوند. ممکن است صفحه یا وای‌فای یک لحظه قطع و وصل شود. رایانه را خاموش نکنید.")):
             return
         self.b_inst.set_sensitive(False); self._out = []
         def done(rc):
             self.b_inst.set_sensitive(True)
             if rc != 0: self.status.set_text(L("Could not start: ", "شروع نشد: ") + " ".join(self._out[-2:]))
-        stream_cmd(admin_cmd("driver-apply"), lambda s: self._out.append(s), done)
+        stream_cmd(admin_cmd("driver-install"), lambda s: self._out.append(s), done)

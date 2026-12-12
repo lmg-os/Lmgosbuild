@@ -92,4 +92,22 @@ class T(unittest.TestCase):
         for n in ("lmg-device-event", "lmg-device-notify"): compile(open(os.path.join(LIB, "bin", n)).read(), n, "exec")
         h = open(os.path.join(HERE, "..", "config/hooks/live/0160-lmg-printing.hook.chroot")).read(); self.assertIn("ipp-usb", h)
 
+class IppUsb(unittest.TestCase):
+    def test_model_parse(self):
+        t = "        printer-make-and-model (textWithoutLanguage) = HP DeskJet 2700 series\n"
+        self.assertEqual(D.parse_ipp_model(t), "HP DeskJet 2700 series"); self.assertEqual(D.parse_ipp_model("nothing"), "")
+    def test_repoint_usb_queue_to_ipp(self):
+        lps = "device for HP_DeskJet_2700: usb://HP/DeskJet%202700?serial=X\ndevice for Other: ipp://x/y\n"
+        plan = D.repoint_plan(lps, [("ipp://localhost:60000/ipp/print", "HP DeskJet 2700 series")])
+        self.assertEqual(plan, [("HP_DeskJet_2700", "ipp://localhost:60000/ipp/print")])
+        self.assertEqual(D.repoint_plan(lps, [("ipp://localhost:60000/ipp/print", "Canon PIXMA")]), [])
+    def test_probe_ports(self):
+        probe = lambda uri: "Brother HL-L2350DW" if uri.endswith(":60001/ipp/print") else ""
+        self.assertEqual(D.ipp_usb_printers(probe), [("ipp://localhost:60001/ipp/print", "Brother HL-L2350DW")])
+        self.assertEqual(D.ipp_usb_printers(lambda u: ""), [])
+    def test_ipp_binary_roundtrip(self):
+        body = D.ipp_request("ipp://localhost:60000/ipp/print"); self.assertTrue(body.startswith(b"\x01\x01\x00\x0b")); self.assertTrue(body.endswith(b"\x03"))
+        resp = b"\x01\x01\x00\x00\x00\x00\x00\x01\x04" + b"\x41" + (22).to_bytes(2, "big") + b"printer-make-and-model" + (12).to_bytes(2, "big") + b"HP Ink Tank "
+        self.assertEqual(D.parse_ipp_model(resp), "HP Ink Tank")
+
 if __name__ == "__main__": unittest.main()

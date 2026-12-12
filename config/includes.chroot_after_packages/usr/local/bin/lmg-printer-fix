@@ -1,0 +1,10 @@
+#!/bin/sh
+# Fix printing: restarts the printing services, un-sticks the queues, connects driverless printers over IPP. Needs the admin password once.
+out=$(pkexec /usr/lib/lmg/bin/lmg-helper printer-fix 2>&1)
+rc=$?
+echo "$out"
+if command -v notify-send >/dev/null 2>&1; then
+  if [ $rc -eq 0 ]; then notify-send -a "LMG Driver" -i printer "Printing repaired" "$(echo "$out" | tail -n 3)"
+  else notify-send -a "LMG Driver" -i dialog-error "Printing repair failed" "$(echo "$out" | tail -n 3)"; fi
+fi
+exit $rc

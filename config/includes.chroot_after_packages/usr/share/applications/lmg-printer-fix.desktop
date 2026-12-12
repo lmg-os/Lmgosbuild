@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Fix printing
+Name[fa]=رفع مشکل چاپ
+Comment=Printer connected but nothing prints? Repairs the print system.
+Comment[fa]=پرینتر وصل است ولی چاپ نمی‌شود؟ سیستم چاپ را تعمیر می‌کند.
+Exec=lmg-printer-fix
+Icon=printer
+Terminal=false
+Categories=System;Settings;HardwareSettings;

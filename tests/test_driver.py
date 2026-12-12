@@ -49,4 +49,26 @@ class T(unittest.TestCase):
         self.assertFalse(hw["gpus"][0]["vulkan"])      # Sandy Bridge: no Vulkan, so no DXVK
 
 
+class InstallNow(unittest.TestCase):
+    """install_now installs inside the running system and reports 'done'; a graphics driver only sets the restart hint."""
+    def run_case(self, pkgs, fail=False):
+        import tempfile, json
+        d = tempfile.mkdtemp(); D.PKGS = d + "/pk.json"; D.INFO = d + "/info.json"; D.STATE = d + "/st.json"
+        json.dump({"packages": pkgs}, open(D.PKGS, "w")); json.dump({"items": [{"id": "x", "pkgs": pkgs}]}, open(D.INFO, "w"))
+        calls = []
+        D.U.is_live = lambda: False; D.sizes = lambda p: (0, []); D.installed = lambda p: not fail
+        class R: stdout = ""
+        D._apt = lambda cmd, **kw: R()
+        D.install = lambda progress: (progress(50, "Installing x") or (not fail, "" if not fail else "boom"))
+        D.reload_hardware = lambda pk, run=None: bool(D.NEEDS_RESTART.match(pk[0]))
+        D.U.write_json = lambda p, v: json.dump(v, open(p, "w")); D.U.read_json = lambda p, dflt=None: json.load(open(p)) if os.path.exists(p) else dflt
+        rc = D.install_now(); return rc, json.load(open(D.STATE))
+    def test_firmware_no_restart_hint(self):
+        rc, st = self.run_case(["firmware-iwlwifi"]); self.assertEqual(rc, 0); self.assertEqual(st["phase"], "done"); self.assertFalse(st["reboot_hint"])
+    def test_nvidia_hint(self):
+        rc, st = self.run_case(["nvidia-driver"]); self.assertEqual(rc, 0); self.assertTrue(st["reboot_hint"])
+    def test_failure_reported(self):
+        rc, st = self.run_case(["firmware-iwlwifi"], fail=True); self.assertEqual(rc, 1); self.assertEqual(st["phase"], "error")
+
+
 if __name__ == "__main__": unittest.main()
