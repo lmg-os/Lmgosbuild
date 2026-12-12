@@ -49,7 +49,7 @@ def text_wide(cr, s, cx, y, size, track, t0, t, rise=22, bold=True, rgb=(1, 1, 1
 def frame(cr, W, H, t):
     global _logo
     if _logo is None: _logo = cairo.ImageSurface.create_from_png(LOGO)
-    S = min(W, H); cx, cy = W / 2, H * 0.40; L = S * 0.60; R = L * 0.395           # R: hexagon radius, L: logo size in px
+    S = min(W, H); cx, cy = W / 2, H * 0.44; L = S * 0.60; R = L * 0.395           # R: hexagon radius, L: logo size in px
     # -------- background
     g = cairo.RadialGradient(cx, cy, 0, cx, cy, S * 1.1); g.add_color_stop_rgb(0, 0.025, 0.06, 0.14); g.add_color_stop_rgb(0.6, 0.008, 0.02, 0.06); g.add_color_stop_rgb(1, 0, 0.004, 0.02)
     cr.set_source(g); cr.paint()
@@ -115,26 +115,19 @@ def frame(cr, W, H, t):
             def spark(c, sx=sx, sy=sy):
                 d = cairo.RadialGradient(sx, sy, 0, sx, sy, 20); d.add_color_stop_rgba(0, 1, 1, 1, 1); d.add_color_stop_rgba(.35, *ACC2, .7); d.add_color_stop_rgba(1, *ACC, 0); c.set_source(d); c.arc(sx, sy, 20, 0, 7); c.fill()
             cr.save(); cr.set_source_rgba(0, 0, 0, 0); cr.restore(); spark(cr)
-    # -------- title
-    ty = cy + R + S * 0.17
-    if t > HIT + 0.8:
-        def title(c, g=1.0): text_wide(c, "LMG OS", cx, ty, S * 0.095, S * 0.024, HIT + 0.8, t, rise=S * 0.035, alpha=g)
-        title(cr)
-        add_glow(cr, W, H, lambda c: title(c, 0.9), 4, 0.8)
-        # thin line grows from the centre, then the tagline
-        lk = eo((t - (HIT + 1.25)) / 0.5); lw = S * 0.46 * lk
-        gl = cairo.LinearGradient(cx - lw / 2, 0, cx + lw / 2, 0); gl.add_color_stop_rgba(0, *ACC, 0); gl.add_color_stop_rgba(.5, *ACC2, 0.9); gl.add_color_stop_rgba(1, *ACC, 0)
-        cr.set_source(gl); cr.rectangle(cx - lw / 2, ty + S * 0.028, lw, 2); cr.fill()
-        text_wide(cr, "MINESWORD TEAM", cx, ty + S * 0.075, S * 0.026, S * 0.012, HIT + 1.35, t, rise=S * 0.015, bold=False, rgb=(0.62, 0.8, 1.0), step=0.04, alpha=0.9)
-    # -------- loading line (after the intro): a light runs back and forth
-    if t > INTRO - 0.3:
-        la = clamp((t - (INTRO - 0.3)) / 0.5); by = H * 0.935; bw = S * 0.6; bx = cx - bw / 2
-        cr.set_source_rgba(1, 1, 1, 0.08 * la); cr.rectangle(bx, by, bw, 3); cr.fill()
-        ph = (t - INTRO) / 1.7; p = 0.5 - 0.5 * math.cos(ph * math.pi * 2 * 0.5 * 2) if False else (math.sin(ph * math.pi) ** 2 if False else (ph % 2.0)); p = p if p < 1 else 2 - p; p = eio(p)
-        hx = bx + bw * (0.12 + 0.76 * p) ; hw = bw * 0.26
-        def runner(c):
-            gg = cairo.LinearGradient(hx - hw, 0, hx + hw, 0); gg.add_color_stop_rgba(0, *ACC, 0); gg.add_color_stop_rgba(.5, 0.85, 0.95, 1, la); gg.add_color_stop_rgba(1, *ACC, 0); c.set_source(gg); c.rectangle(hx - hw, by - 1, hw * 2, 5); c.fill()
-        runner(cr); add_glow(cr, W, H, runner, 4, 0.9)
+    # -------- loading: a row of capsules, a bright wave runs through them (appears under the logo)
+    la = eo((t - (HIT + 0.9)) / 0.6)
+    if la > 0:
+        N = 26; cw = S * 0.0135; gap = S * 0.0115; tot = N * cw + (N - 1) * gap; x0 = cx - tot / 2; y0 = cy + R + S * 0.115; ch = S * 0.036
+        head = ((t - HIT - 0.9) * 0.55) % 1.4 - 0.2                                 # runs a little past both ends, then starts again
+        def caps(c, boost=1.0):
+            for i in range(N):
+                u = i / (N - 1); d = (u - head) / 0.11; w = math.exp(-d * d) if d < 0 else math.exp(-d * d * 0.35)     # sharp front, long tail
+                a = (0.10 + 0.9 * w) * la * boost; hgt = ch * (0.55 + 0.45 * w)
+                x = x0 + i * (cw + gap); y = y0 + ch / 2 - hgt / 2
+                c.set_source_rgba(0.12 + 0.55 * w, 0.55 + 0.4 * w, 1, a); r = cw / 2
+                c.new_sub_path(); c.arc(x + r, y + r, r, math.pi, 0); c.arc(x + r, y + hgt - r, r, 0, math.pi); c.close_path(); c.fill()
+        caps(cr); add_glow(cr, W, H, lambda c: caps(c, 1.0), 4, 0.9)
     # -------- vignette
     v = cairo.RadialGradient(W / 2, H / 2, S * 0.55, W / 2, H / 2, S * 1.25); v.add_color_stop_rgba(0, 0, 0, 0, 0); v.add_color_stop_rgba(1, 0, 0, 0, 0.55); cr.set_source(v); cr.paint()
 
