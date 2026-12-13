@@ -107,26 +107,39 @@ def hud_show(games, running):
         return any(lmg_hud.wanted(G.profile(g)["fps"]) for g in games if g["id"] in running)
     except Exception: return False
 
+LOG = os.path.expanduser("~/.cache/lmg/game-watch.log")
+def log(msg):
+    """A small log so that "the animation did not come" can be answered: what the watcher saw and what the launcher said."""
+    try:
+        os.makedirs(os.path.dirname(LOG), exist_ok=True)
+        if os.path.exists(LOG) and os.path.getsize(LOG) > 200000: os.replace(LOG, LOG + ".old")
+        open(LOG, "a").write(time.strftime("%H:%M:%S ") + msg + "\n")
+    except Exception: pass
+
 def main():
     active = {}; games = []; mt = -1; hud = None
+    log("watcher started, display=%s" % os.environ.get("DISPLAY"))
     try:
         import lmg_hud
     except Exception: lmg_hud = None
     while True:
         try:
             m = os.path.getmtime(G.STORE) if os.path.exists(G.STORE) else 0
-            if m != mt: mt = m; games = G.load()["games"]
+            if m != mt: mt = m; games = G.load()["games"]; log("game list: %d games: %s" % (len(games), ", ".join("%s(%s)" % (g["name"], g["kind"]) for g in games)))
             pids = read_cmdlines(); cwds, exes = read_links(pids) if games else ({}, {})
             now = match(games, pids, cwds=cwds, exes=exes) if games else {}
             for gid, pid in now.items():
                 if gid not in active and not launched_by_center(gid):
-                    subprocess.Popen([LAUNCH, "--attach", gid, str(pid)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+                    log("game seen: %s pid %d -> starting the animation" % (gid, pid))
+                    try: lf = open(LOG, "a")
+                    except Exception: lf = subprocess.DEVNULL
+                    subprocess.Popen([LAUNCH, "--attach", gid, str(pid)], stdin=subprocess.DEVNULL, stdout=lf, stderr=lf, start_new_session=True)
                 active[gid] = pid
             for gid in [x for x in active if x not in now]: del active[gid]
             if lmg_hud:
                 show = hud_show(games, now)
                 if show != hud: lmg_hud.write_live(show); hud = show
-        except Exception: pass
+        except Exception as e: log("error: %r" % e)
         time.sleep(POLL)
 
 if __name__ == "__main__": main()

@@ -1,0 +1,12 @@
+[Unit]
+Description=LMG OS: fast boot is on by default (it can be switched off in Settings)
+ConditionKernelCommandLine=!boot=live
+ConditionPathExists=!/var/lib/lmg/fastboot
+ConditionPathExists=!/var/lib/lmg/fastboot-user-off
+After=local-fs.target swap.target
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/lmg/bin/lmg-helper fastboot-default
+TimeoutStartSec=600
+[Install]
+WantedBy=multi-user.target

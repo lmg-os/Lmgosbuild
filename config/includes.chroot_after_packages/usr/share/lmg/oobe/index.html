@@ -296,7 +296,7 @@ function buildLangs(){$("#lgrid").innerHTML=LANGS.map((L,i)=>`<button class="lb"
 /* customize */
 function sw(on){return `<span class="sw ${on?"on":""}"></span>`}
 function row(ic,k,on,id){return `<div class="row" data-id="${id}"><span class="ic">${ic}</span><div class="t">${tx(k)}<small>${tx(k+"_s")}</small></div>${sw(on)}</div>`}
-function renderCust(){$("#crows").innerHTML=row("✨","c_fancy",S.fancy,"fancy")+row("☀️","c_light",S.light,"light")+row("⚡","c_fast",S.fastboot,"fastboot")+row("🎮","c_drv",S.drv,"drv")+row("🔔","c_sound",S.sound,"sound")+row("▤","c_side",S.sidebar,"sidebar");
+function renderCust(){$("#crows").innerHTML=row("✨","c_fancy",S.fancy,"fancy")+row("☀️","c_light",S.light,"light")+row("🎮","c_drv",S.drv,"drv")+row("🔔","c_sound",S.sound,"sound")+row("▤","c_side",S.sidebar,"sidebar");
  $("#crows").querySelectorAll(".row").forEach(r=>r.onclick=()=>toggle(r.dataset.id))}
 function toggle(id){S[id]=!S[id];if(id==="light"&&S.light)S.fancy=false;if(id==="fancy"&&S.fancy)S.light=false;applyTheme();renderCust()}
 function applyTheme(){document.documentElement.classList.toggle("light",S.light);document.documentElement.classList.toggle("lite",LITE||S.light);document.documentElement.classList.toggle("plain",!S.fancy);$("#demo").classList.toggle("plain",!S.fancy)}
@@ -401,7 +401,7 @@ function show(i){const prev=STEPS[S.idx];S.idx=i;const cur=STEPS[i],sid=cur.star
  const need=(cur==="lang"&&!S.lang)||(cur==="rules"&&!S.acc);$("#next").disabled=need;setNext();
  if(cur==="lang")startLangQ();tourOn=cur.startsWith("tour")&&tourOn;if(cur.startsWith("tour"))renderTour();$("#topbar").style.width=(i/(STEPS.length-1)*100)+"%";if(cur==="end")setTimeout(burst,900);}
 
-function finish(){const d={lang:S.lang||"en",fancy:S.fancy,light:S.light,fastboot:S.fastboot,drivers:S.drv,sound:S.sound,sidebar_enabled:S.sidebar,sidebar_state:S.sidebar,usb_guard:S.usb,wall:S.wall};
+function finish(){const d={lang:S.lang||"en",fancy:S.fancy,light:S.light,drivers:S.drv,sound:S.sound,sidebar_enabled:S.sidebar,sidebar_state:S.sidebar,usb_guard:S.usb,wall:S.wall};
  d.fancy_animations=S.fancy;d.light_mode=S.light;d.sound_enabled=S.sound;d.sidebar_enabled=S.sidebar;
  $("#go").disabled=true;post("/api/finish",d).then(()=>{$("#fade").classList.add("on")})}
 /* particles, ripple, confetti */

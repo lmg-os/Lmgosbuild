@@ -65,7 +65,6 @@ def apply_choices(d):
         except Exception: pass
     jobs = []
     if lang in LOCALES: jobs.append(["pkexec", "/usr/lib/lmg/bin/lmg-helper", "locale-set", lang])
-    if d.get("fastboot"): jobs.append(["pkexec", "/usr/lib/lmg/bin/lmg-helper", "fastboot-on"])
     if "usb_guard" in d: jobs.append(["pkexec", "/usr/lib/lmg/bin/lmg-helper", "usb-config", "guard", "on" if d["usb_guard"] else "off"])
     # run after this window is gone, detached: the welcome must never wait for them (or keep a black screen up)
     import shlex

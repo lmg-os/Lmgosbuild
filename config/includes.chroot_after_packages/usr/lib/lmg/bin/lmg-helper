@@ -416,6 +416,11 @@ def _grub_set_resume(resume):
     open(p, "w").write(g)
 
 def cmd_fastboot_on():
+    try: os.remove(LMGVAR + "/fastboot-user-off")
+    except OSError: pass
+    return _fastboot_on()
+
+def _fastboot_on():
     """Fast boot (like Windows Fast Startup): programs are closed on shut down, then the empty system is saved to disk. Needs swap >= RAM."""
     import re, shutil
     if _live(): print("Fast boot is only available on an installed system."); return 3
@@ -449,7 +454,20 @@ def cmd_fastboot_on():
     print("Fast boot is ready. Restart once; after that 'Shut down' will be fast.")
     return 0
 
+def cmd_fastboot_default():
+    """Fast boot is on by default (fresh installs and upgrades). Switched on once at start-up unless the user turned it off in Settings;
+    a computer that cannot do it (small swap, no ext4) is tried at most 3 times."""
+    if _live(): return 0
+    if os.path.exists(LMGVAR + "/fastboot") or os.path.exists(LMGVAR + "/fastboot-user-off"): return 0
+    n = 0
+    try: n = int(open(LMGVAR + "/fastboot-tries").read().strip() or 0)
+    except Exception: pass
+    if n >= 3: return 0
+    os.makedirs(LMGVAR, exist_ok=True); write(LMGVAR + "/fastboot-tries", str(n + 1))
+    return cmd_fastboot_on()
+
 def cmd_fastboot_off():
+    os.makedirs(LMGVAR, exist_ok=True); write(LMGVAR + "/fastboot-user-off", "1")      # the user chose this: the default no longer switches it on again
     _grub_set_resume("")
     for f in (LMGVAR + "/fastboot", "/etc/systemd/logind.conf.d/50-lmg-fastboot.conf", "/etc/initramfs-tools/conf.d/resume"):
         try: os.remove(f)
@@ -952,30 +970,34 @@ def cmd_facelock_install():
     except Exception as e: print("bundled models not usable (%s), downloading instead" % e, flush=True)
     import urllib.request
     os.makedirs(F.MODELS, mode=0o755, exist_ok=True)
-    for i, (name, url) in enumerate(F.URLS.items()):
+    for i, name in enumerate(F.MIRRORS):
         dest = os.path.join(F.MODELS, name)
         if os.path.exists(dest) and os.path.getsize(dest) >= F.MIN_SIZE[name] and F.model_loads(dest, name): continue
         try: os.remove(dest)
         except OSError: pass
         good, last = False, ""
-        for attempt in range(1, 4):
-            print("PCT %d Downloading %s (%d/3)..." % (30 + i * 30, name, attempt), flush=True)
-            try:
-                with urllib.request.urlopen(url, timeout=60) as resp, open(dest + ".part", "wb") as out: shutil.copyfileobj(resp, out)
-                if os.path.getsize(dest + ".part") < F.MIN_SIZE[name]: last = "too small"
-                elif not F.model_loads(dest + ".part", name): last = "damaged"
-                else: good = True; break
-            except Exception as e: last = str(e)
-            try: os.remove(dest + ".part")
-            except OSError: pass
+        for attempt in range(1, 3):
+            for url in F.MIRRORS[name]:
+                host = url.split("/")[2]
+                print("PCT %d Downloading model %d of 2 from %s..." % (30 + i * 30, i + 1, host), flush=True)
+                try:
+                    req = urllib.request.Request(url, headers={"User-Agent": "LMG-OS-FaceLock/1.0"})
+                    with urllib.request.urlopen(req, timeout=60) as resp, open(dest + ".part", "wb") as out: shutil.copyfileobj(resp, out)
+                    if os.path.getsize(dest + ".part") < F.MIN_SIZE[name]: last = "%s: too small" % host
+                    elif not F.model_loads(dest + ".part", name): last = "%s: file damaged or not supported by OpenCV" % host
+                    else: good = True; break
+                except Exception as e: last = "%s: %s" % (host, e)
+                try: os.remove(dest + ".part")
+                except OSError: pass
+            if good: break
             time.sleep(2)
-        if not good: print("ERR The model could not be downloaded correctly (%s). Try again." % last, flush=True); return 1
+        if not good: print("ERR The model could not be downloaded (%s). Check the internet connection and try again." % last, flush=True); return 1
         os.replace(dest + ".part", dest)
     print("PCT 90 Checking the models...", flush=True)
     try: F.Engine()
     except Exception as e:
         print("ERR The models do not load: %s" % e, flush=True)
-        for n in F.URLS:
+        for n in F.MIRRORS:
             try: os.remove(os.path.join(F.MODELS, n))
             except OSError: pass
         return 1
@@ -1069,7 +1091,7 @@ CMDS = {
     "update-download-run": cmd_update_download_run, "auto-download": cmd_auto_download, "apt-clean": cmd_apt_clean,
     "update-apply": cmd_update_apply, "driver-scan": cmd_driver_scan, "driver-download": cmd_driver_download,
     "driver-download-run": cmd_driver_download_run, "driver-apply": cmd_driver_apply, "printer-fix": cmd_printer_fix, "driver-install": cmd_driver_install, "driver-install-run": cmd_driver_install_run,
-    "rollback-apply": cmd_rollback_apply, "wine32": cmd_wine32, "usb-repair": cmd_usb_repair, "usb-rescan": cmd_usb_rescan, "usb-trust": cmd_usb_trust, "usb-config": cmd_usb_config, "autologin": cmd_autologin, "fix-home": cmd_fix_home, "fastboot-on": cmd_fastboot_on, "fastboot-off": cmd_fastboot_off,
+    "rollback-apply": cmd_rollback_apply, "wine32": cmd_wine32, "usb-repair": cmd_usb_repair, "usb-rescan": cmd_usb_rescan, "usb-trust": cmd_usb_trust, "usb-config": cmd_usb_config, "autologin": cmd_autologin, "fix-home": cmd_fix_home, "fastboot-on": cmd_fastboot_on, "fastboot-off": cmd_fastboot_off, "fastboot-default": cmd_fastboot_default,
     "upgrade-check": cmd_upgrade_check, "upgrade-download": cmd_upgrade_download, "upgrade-apply": cmd_upgrade_apply, "locale-set": cmd_locale_set, "pkg-update": cmd_pkg_update, "pkg-install": cmd_pkg_install, "pkg-remove": cmd_pkg_remove, "pkg-plan": cmd_pkg_plan,
     "persist-create": cmd_persist_create, "persist-remove": cmd_persist_remove, "usb-write": cmd_usb_write, "boot-repair": cmd_boot_repair, "driver-set-install": cmd_driver_set_install, "repos-enable": cmd_repos_enable, "firewall": cmd_firewall, "service-set": cmd_service_set, "connector-fw": cmd_connector_fw,
     "recovery-refresh": cmd_recovery_refresh, "repair-reboot": cmd_repair_reboot, "boot-style": cmd_boot_style, "grub-style": cmd_grub_style,

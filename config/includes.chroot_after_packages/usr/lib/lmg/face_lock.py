@@ -10,8 +10,13 @@ DIR = "/var/lib/lmg/face"
 MODELS = DIR + "/models"
 DETECT = "face_detection_yunet_2023mar.onnx"
 RECOGN = "face_recognition_sface_2021dec.onnx"
-URLS = {DETECT: "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/" + DETECT,
-        RECOGN: "https://github.com/opencv/opencv_zoo/raw/main/models/face_recognition_sface/" + RECOGN}
+_ZOO = "https://github.com/opencv/opencv_zoo/raw/main/models/"
+_HF = {DETECT: "https://huggingface.co/opencv/face_detection_yunet/resolve/main/" + DETECT,
+       RECOGN: "https://huggingface.co/opencv/face_recognition_sface/resolve/main/" + RECOGN}
+_PATH = {DETECT: "face_detection_yunet/" + DETECT, RECOGN: "face_recognition_sface/" + RECOGN}
+# several places for each model, tried one after the other (the models are Git-LFS files; some networks block one host)
+MIRRORS = {n: [_ZOO + _PATH[n], "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/" + _PATH[n], _HF[n]] for n in (DETECT, RECOGN)}
+URLS = {n: MIRRORS[n][0] for n in MIRRORS}
 BUNDLE = "/usr/share/lmg/face-models"                        # the two models, compressed (.xz), come inside the ISO
 MIN_SIZE = {DETECT: 100_000, RECOGN: 20_000_000}          # a download that is smaller than this is an error page, not a model
 THRESHOLD = 0.45                                           # SFace cosine score; the authors' suggestion is 0.363, this is stricter
