@@ -562,6 +562,7 @@ class Installer:
             else: txt += "\n%s=%s\n" % (k, v)
         setv("GRUB_DISTRIBUTOR", '"LMG OS"'); setv("GRUB_CMDLINE_LINUX_DEFAULT", '"quiet splash vt.color=0x1f panic=20 apparmor=1 security=apparmor"')
         setv("GRUB_TIMEOUT", "5" if self.other_os else "3")
+        txt = re.sub(r"^GRUB_(BACKGROUND|THEME)=.*\n?", "", txt, flags=re.M)
         setv("GRUB_DISABLE_OS_PROBER", "false")                      # Windows and other Linux systems get their own lines in the boot menu
         open(g, "w").write(txt)
         self.step(86, "initramfs", "")

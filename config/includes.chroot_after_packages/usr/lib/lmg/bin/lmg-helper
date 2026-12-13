@@ -543,7 +543,14 @@ def cmd_pkg_install():
     if not names or None in names:
         print("bad package name", file=sys.stderr); return 2
     _wait_apt()
-    return sh(["apt-get", "-y", "-o", "DPkg::Lock::Timeout=120", "-o", "Dpkg::Options::=--force-confold", "install"] + names, env=_apt_env()).returncode
+    cmd = ["apt-get", "-y", "-o", "DPkg::Lock::Timeout=120", "-o", "Dpkg::Options::=--force-confold", "install"] + names
+    rc = sh(cmd, env=_apt_env()).returncode
+    if rc != 0:      # stale package lists or a half-finished earlier install: refresh, repair, try once more
+        print("Retrying after refreshing the package lists...", flush=True)
+        sh(["apt-get", "-o", "DPkg::Lock::Timeout=120", "update"], env=_apt_env())
+        sh(["dpkg", "--configure", "-a"], env=_apt_env())
+        rc = sh(cmd, env=_apt_env()).returncode
+    return rc
 
 def removal_plan(names):
     """Packages apt would remove (simulation). Returns (set, error)."""

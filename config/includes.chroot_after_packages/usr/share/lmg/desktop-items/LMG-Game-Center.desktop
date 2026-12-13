@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=LMG Game Center
+Name[fa]=مرکز بازی LMG
+Comment=Your games, boost and launch animation
+Exec=lmg-game-center
+Icon=lmg-game-center
+Terminal=false
+Categories=Game;

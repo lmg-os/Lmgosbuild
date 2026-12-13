@@ -127,7 +127,7 @@ mkdir -p /usr/share/lmg/boot && cp /usr/share/lmg/boot-splash.png /usr/share/lmg
 if [ -f /etc/default/grub ]; then
   sed -i '/^GRUB_DISTRIBUTOR=/d' /etc/default/grub
   echo 'GRUB_DISTRIBUTOR="LMG OS"' >> /etc/default/grub
-  grep -q '^GRUB_BACKGROUND' /etc/default/grub || echo 'GRUB_BACKGROUND="/usr/share/lmg/boot/splash.png"' >> /etc/default/grub
+  sed -i '/^GRUB_BACKGROUND=/d' /etc/default/grub
 fi
 
 # --- remove Debian's own installer launcher (we ship "Install LMG OS") ---

@@ -255,7 +255,10 @@ def build_cmd(action, src, ident):
     if src == "flatpak":
         if not re.fullmatch(r"[A-Za-z0-9_.\-]+", ident or ""): return None
         if action == "install":
-            line = "flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo && echo 'Preparing the app list - first time only, a few minutes on slow PCs' && flatpak update --user --appstream && flatpak install --user -y --noninteractive flathub " + shlex.quote(ident)
+            q = shlex.quote(ident)
+            # no appstream refresh (it is slow and not needed to install by id); one automatic retry on a network hiccup
+            line = ("flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo && echo 'Connecting to Flathub' && "
+                    "(flatpak install --user -y --noninteractive flathub %s || (echo 'Connection problem - trying again' && sleep 3 && flatpak install --user -y --noninteractive flathub %s))" % (q, q))
             # flatpak prints percentages only on a terminal: run it on a pseudo-terminal so the bar can move
             if shutil.which("script"): return ["script", "-qfec", line, "/dev/null"]
             return ["sh", "-c", line]
@@ -272,7 +275,7 @@ def apt_plan_count(pkg):
 class Job:
     def __init__(self, action, src, ident, meta=None, cmd=None):
         self.id = "%s-%d" % (ident, int(time.time() * 1000)); self.action, self.src, self.ident = action, src, ident
-        self.pct = 0; self.state = "running"; self.line = ""; self.ok = False; self.meta = meta or {}; self.log = []
+        self.pct = 0; self.real = False; self.state = "running"; self.line = ""; self.ok = False; self.meta = meta or {}; self.log = []
         self.cmd = cmd or build_cmd(action, src, ident)
         JOBS[self.id] = self
         threading.Thread(target=self.run, daemon=True).start()
@@ -284,14 +287,16 @@ class Job:
             planned = apt_plan_count(self.ident) if (self.src == "apt" and self.action == "install") else 1
             p = subprocess.Popen(self.cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True, bufsize=1, env=dict(os.environ, LC_ALL="C", DEBIAN_FRONTEND="noninteractive"))
             steps = 0
+            threading.Thread(target=self._creep, args=(p,), daemon=True).start()
             for l in p.stdout:
                 for part in l.replace("\r", "\n").split("\n"):
                     part = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", part).strip()
                     if not part: continue
                     self.line = part[-160:]; self.log = (self.log + [part])[-40:]
                     m = re.search(r"(\d{1,3})%", part)
-                    if m and self.src == "flatpak": self.pct = max(self.pct, min(99, int(m.group(1))))
+                    if m and self.src == "flatpak": self.real = True; self.pct = max(self.pct, min(99, int(m.group(1))))
                     if self.src == "apt":
+                        if part.startswith(("Get:", "Unpacking", "Setting up")): self.real = True
                         if part.startswith("Get:"): self.pct = max(self.pct, min(40, self.pct + 4))
                         if part.startswith(("Unpacking", "Setting up", "Removing")):
                             steps += 1; self.pct = max(self.pct, min(99, 40 + int(60 * steps / (2.0 * planned))))
@@ -301,6 +306,11 @@ class Job:
             self.line = str(e); self.ok = False
         if self.ok: self.after()
         self.pct = 100 if self.ok else self.pct; self.state = "done" if self.ok else "error"
+
+    def _creep(self, p):
+        """While no real figure has arrived yet (connecting, resolving), let the bar crawl so it never looks frozen."""
+        while p.poll() is None and not self.real and self.pct < 20:
+            time.sleep(3); self.pct = max(self.pct, min(20, self.pct + 1))
 
     def mock(self):
         for i in range(1, 11): time.sleep(0.15); self.pct = i * 10
