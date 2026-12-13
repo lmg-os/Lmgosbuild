@@ -1,7 +1,7 @@
 [Unit]
 Description=LMG OS: refresh the boot menu once after an upgrade (repair entry and start counter)
 ConditionKernelCommandLine=!boot=live
-ConditionPathExists=!/var/lib/lmg/grub-v3
+ConditionPathExists=!/var/lib/lmg/grub-v4
 ConditionPathExists=/boot/grub/grub.cfg
 After=local-fs.target
 [Service]

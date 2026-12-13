@@ -287,7 +287,6 @@ class Job:
             planned = apt_plan_count(self.ident) if (self.src == "apt" and self.action == "install") else 1
             p = subprocess.Popen(self.cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True, bufsize=1, env=dict(os.environ, LC_ALL="C", DEBIAN_FRONTEND="noninteractive"))
             steps = 0
-            threading.Thread(target=self._creep, args=(p,), daemon=True).start()
             for l in p.stdout:
                 for part in l.replace("\r", "\n").split("\n"):
                     part = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", part).strip()
@@ -306,11 +305,6 @@ class Job:
             self.line = str(e); self.ok = False
         if self.ok: self.after()
         self.pct = 100 if self.ok else self.pct; self.state = "done" if self.ok else "error"
-
-    def _creep(self, p):
-        """While no real figure has arrived yet (connecting, resolving), let the bar crawl so it never looks frozen."""
-        while p.poll() is None and not self.real and self.pct < 20:
-            time.sleep(3); self.pct = max(self.pct, min(20, self.pct + 1))
 
     def mock(self):
         for i in range(1, 11): time.sleep(0.15); self.pct = i * 10
