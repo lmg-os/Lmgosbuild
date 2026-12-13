@@ -123,7 +123,7 @@ def preview(out, seconds=6.0, W=1280, H=720, fps=30):
     for i in range(n): render_png(os.path.join(d, "f%04d.png" % i), W, H, i / fps)
     subprocess.check_call(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", os.path.join(d, "f%04d.png"), "-c:v", "libx264", "-crf", "17", "-pix_fmt", "yuv420p", "-preset", "fast", out])
 
-def frames(outdir, size=640, fps=25):
+def frames(outdir, size=320, fps=25):
     """Plymouth frames: bi-N.png (intro, once) and bl-N.png (loop, repeated). Square canvas, black, edges fade to black so no border shows."""
     import numpy as np
     os.makedirs(outdir, exist_ok=True)
@@ -143,5 +143,5 @@ def frames(outdir, size=640, fps=25):
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]: preview(sys.argv[2], float(sys.argv[3]) if len(sys.argv) > 3 else 6.0)
-    elif sys.argv[1:2] == ["frames"]: print(frames(sys.argv[2]))
+    elif sys.argv[1:2] == ["frames"]: print(frames(sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 320))
     elif sys.argv[1:2] == ["png"]: render_png(sys.argv[2], 1280, 720, float(sys.argv[3]))

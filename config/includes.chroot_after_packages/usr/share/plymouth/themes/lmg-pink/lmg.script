@@ -11,7 +11,7 @@ sd_s = Sprite();
 sd[0] = Image("sd-0.png");
 BI = 68;
 BL = 64;
-FW = 640;
+FW = 320;
 anim_s = Sprite();
 if (shutting) {
   for (i = 0; i < SD_FRAMES; i++) sd[i] = Image("sd-" + i + ".png");
