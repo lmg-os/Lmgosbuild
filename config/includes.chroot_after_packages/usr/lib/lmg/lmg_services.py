@@ -144,7 +144,7 @@ class DriversPage(ToolPage):
         gpu = [l.split(": ", 1)[-1] for l in run(["lspci", "-nn"]).splitlines() if re.search(r"VGA|3D controller|Display", l)]
         self.label(t("svc_gpu") + ": " + ("; ".join(gpu) or "?"))
         for key, arg in (("svc_drv_nvidia", "nvidia"), ("svc_drv_amd", "amd"), ("svc_drv_intel", "intel"), ("svc_drv_wifi", "wifi"), ("svc_drv_printer", "printer")):
-            self.action(key, ["driver-install", arg], "svc_install_confirm")
+            self.action(key, ["driver-set-install", arg], "svc_install_confirm")
         self.action("svc_repos", ["repos-enable"], "svc_repos_confirm")
 
 

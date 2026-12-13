@@ -747,7 +747,7 @@ DRIVER_SETS = {
     "printer": ["cups", "system-config-printer", "printer-driver-all", "hplip"],
 }
 
-def cmd_driver_install():
+def cmd_driver_set_install():
     pk = DRIVER_SETS.get(sys.argv[2] if len(sys.argv) > 2 else "")
     if not pk:
         return 2
@@ -1064,7 +1064,7 @@ CMDS = {
     "driver-download-run": cmd_driver_download_run, "driver-apply": cmd_driver_apply, "printer-fix": cmd_printer_fix, "driver-install": cmd_driver_install, "driver-install-run": cmd_driver_install_run,
     "rollback-apply": cmd_rollback_apply, "wine32": cmd_wine32, "usb-repair": cmd_usb_repair, "usb-rescan": cmd_usb_rescan, "usb-trust": cmd_usb_trust, "usb-config": cmd_usb_config, "autologin": cmd_autologin, "fix-home": cmd_fix_home, "fastboot-on": cmd_fastboot_on, "fastboot-off": cmd_fastboot_off,
     "upgrade-check": cmd_upgrade_check, "upgrade-download": cmd_upgrade_download, "upgrade-apply": cmd_upgrade_apply, "locale-set": cmd_locale_set, "pkg-update": cmd_pkg_update, "pkg-install": cmd_pkg_install, "pkg-remove": cmd_pkg_remove, "pkg-plan": cmd_pkg_plan,
-    "persist-create": cmd_persist_create, "persist-remove": cmd_persist_remove, "usb-write": cmd_usb_write, "boot-repair": cmd_boot_repair, "driver-install": cmd_driver_install, "repos-enable": cmd_repos_enable, "firewall": cmd_firewall, "service-set": cmd_service_set, "connector-fw": cmd_connector_fw,
+    "persist-create": cmd_persist_create, "persist-remove": cmd_persist_remove, "usb-write": cmd_usb_write, "boot-repair": cmd_boot_repair, "driver-set-install": cmd_driver_set_install, "repos-enable": cmd_repos_enable, "firewall": cmd_firewall, "service-set": cmd_service_set, "connector-fw": cmd_connector_fw,
     "recovery-refresh": cmd_recovery_refresh, "repair-reboot": cmd_repair_reboot, "boot-style": cmd_boot_style, "grub-style": cmd_grub_style,
     "game-boost": cmd_game_boost, "game-unboost": cmd_game_unboost, "gaming-on": cmd_gaming_on, "gaming-off": cmd_gaming_off, "gaming-state": cmd_gaming_state,
 }
