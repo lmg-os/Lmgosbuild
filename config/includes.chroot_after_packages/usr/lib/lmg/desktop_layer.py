@@ -14,6 +14,22 @@ import dfmodel
 from lmgcommon import load_settings, init_i18n, load_css, launch_ctx, launch_app
 
 CW, CH, ICON, MX, MY = 104, 108, 48, 14, 14
+SIZES = {"small": (88, 94, 38), "medium": (104, 108, 48), "large": (128, 132, 68)}
+VIEW_PATH = os.environ.get("LMG_DESKTOP_VIEW") or os.path.expanduser("~/.config/lmg/desktop-view.json")
+def load_view():
+    v = {"show": True, "size": "medium", "auto": False}
+    try: v.update(json.load(open(VIEW_PATH)))
+    except Exception: pass
+    if v["size"] not in SIZES: v["size"] = "medium"
+    return v
+def save_view(v):
+    try:
+        os.makedirs(os.path.dirname(VIEW_PATH), exist_ok=True); json.dump(v, open(VIEW_PATH, "w"))
+    except OSError: pass
+def apply_size(name):
+    global CW, CH, ICON
+    CW, CH, ICON = SIZES.get(name, SIZES["medium"])
+apply_size(load_view()["size"])
 try:
     import look_engine as _LE
     _T = _LE.tint
@@ -27,7 +43,14 @@ STR = {"tip_app": ("Program - double-click to open", "برنامه - برای ب
        "cut": ("Cut", "برش"), "copy": ("Copy", "کپی"), "paste": ("Paste", "چسباندن"), "new_folder": ("New Folder", "پوشه جدید"), "new_file": ("New Empty File", "فایل خالی جدید"),
        "new_name": ("New Folder", "پوشه جدید"), "new_fname": ("New File", "فایل جدید"), "term": ("Open Terminal Here", "باز کردن ترمینال اینجا"), "appearance": ("Change Wallpaper and Appearance", "تغییر تصویر زمینه و ظاهر"),
        "display": ("Display Settings", "تنظیمات نمایشگر"), "show_fm": ("Open Desktop Folder in Files", "باز کردن پوشه‌ی دسکتاپ در فایل‌ها"), "refresh": ("Refresh", "تازه‌سازی"), "rename_file": ("Rename", "تغییر نام"),
-       "copy_path": ("Copy Path", "کپی مسیر"), "name": ("Folder name", "نام پوشه"), "ok": ("OK", "تأیید"), "cancel": ("Cancel", "لغو")}
+       "copy_path": ("Copy Path", "کپی مسیر"),
+       "view": ("View", "نمایش"), "show_icons": ("Show desktop icons", "نمایش آیکون‌های دسکتاپ"), "size_s": ("Small icons", "آیکون‌های کوچک"), "size_m": ("Medium icons", "آیکون‌های متوسط"),
+       "size_l": ("Large icons", "آیکون‌های بزرگ"), "auto": ("Auto arrange icons", "مرتب‌سازی خودکار آیکون‌ها"), "sort": ("Sort by", "مرتب‌سازی بر اساس"), "s_name": ("Name", "نام"),
+       "s_type": ("Type", "نوع"), "s_date": ("Date modified", "تاریخ تغییر"), "s_size": ("Size", "حجم"), "new": ("New", "جدید"), "props": ("Properties", "ویژگی‌ها"),
+       "open_with": ("Open With...", "باز کردن با..."), "link": ("Create Shortcut", "ساخت میانبر"), "personalize": ("Personalize (LMG Customize)", "شخصی‌سازی (LMG Customize)"),
+       "settings": ("LMG Settings", "تنظیمات LMG"), "p_name": ("Name", "نام"), "p_type": ("Type", "نوع"), "p_where": ("Location", "مکان"), "p_size": ("Size", "حجم"),
+       "p_mod": ("Modified", "تغییر"), "p_acc": ("Accessed", "دسترسی"), "p_perm": ("Permissions", "مجوزها"), "p_cmd": ("Command", "دستور"), "p_close": ("Close", "بستن"),
+       "p_items": ("items inside", "مورد داخل"), "p_prog": ("Program", "برنامه"), "name": ("Folder name", "نام پوشه"), "ok": ("OK", "تأیید"), "cancel": ("Cancel", "لغو")}
 def tr(k): return STR[k][1 if FA else 0]
 def ease_out_back(t):
     c1 = 1.5; t -= 1; return 1 + (c1 + 1) * t ** 3 + c1 * t ** 2
@@ -169,6 +192,7 @@ class Layer(Gtk.Window):
         self.area.connect("drag-begin", self.on_drag_begin); self.area.connect("drag-data-get", self.on_drag_data_get); self.area.connect("drag-end", self.on_drag_end)
         self.area.drag_dest_set(Gtk.DestDefaults.ALL, [Gtk.TargetEntry.new("text/uri-list", 0, 1)], Gdk.DragAction.COPY | Gdk.DragAction.MOVE)
         self.area.connect("drag-data-received", self.on_drag_data_received)
+        self.vw = load_view()
         self.geom(); self.model = dfmodel.Model(STATE); self.entries = {}; self.cur = {}
         self.hover = None; self.press = None; self.drag = None; self.sel = set(); self.band = None; self.view = None; self.pop = {}; self.tick_id = 0; self.last_click = (None, 0)
         self.refresh()
@@ -201,6 +225,7 @@ class Layer(Gtk.Window):
             if n not in names: del self.entries[n]
         vis = [n for n in names if True]
         self.model.sync(vis, self.rows)
+        if self.vw["auto"]: self.model.arrange(self.sorted_keys(), self.rows)
         self.layout_items()
         if self.view is not None: self.view.refresh()
         self.area.queue_draw(); self.shape(); return True
@@ -209,6 +234,8 @@ class Layer(Gtk.Window):
 
     def layout_items(self):
         self.items = []
+        if not self.vw["show"]:
+            self.cur = {}; self.kick(); return
         for k in self.model.keys(list(self.entries)):
             c, r = self.model.pos[k]; x, y = self.cellpos(c, r)
             if k.startswith("f:"):
@@ -526,11 +553,14 @@ class Layer(Gtk.Window):
             sep()
             add(tr("cut"), lambda: self.clip_set(names, True)); add(tr("copy"), lambda: self.clip_set(names, False))
             sep()
+            if one and not names[0].endswith(".desktop"): add(tr("open_with"), lambda: self.open_with(names[0]))
+            if one and not names[0].endswith(".desktop"): add(tr("link"), lambda: self.make_link(names[0]))
             if one and not names[0].endswith(".desktop"): add(tr("rename_file"), lambda: self.rename_file(names[0]))
             add(tr("trash") if one else tr("trash_sel").format(len(names)), lambda: [self.trash(n) for n in names])
             sep()
             if one: add(tr("copy_path"), lambda: Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(os.path.join(DESK, names[0]), -1))
             add(tr("show_fm"), lambda: subprocess.Popen(["xdg-open", DESK], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+            if one: sep(); add(tr("props"), lambda: self.properties(names[0]))
         m.show_all(); m.popup_at_pointer(ev)
 
     def desktop_menu(self, ev):
@@ -539,16 +569,102 @@ class Layer(Gtk.Window):
             mi = Gtk.MenuItem(label=label); mi.connect("activate", lambda *a: cb()); mi.set_sensitive(enabled); m.append(mi)
         def sep(): m.append(Gtk.SeparatorMenuItem())
         def run(cmd): return lambda: subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, cwd=DESK if os.path.isdir(DESK) else None)
-        add(tr("new_folder"), lambda: self.create_new(True)); add(tr("new_file"), lambda: self.create_new(False))
+        def sub(label, items):
+            mi = Gtk.MenuItem(label=label); sm = Gtk.Menu(); mi.set_submenu(sm); m.append(mi)
+            for lab, cb, kind, on in items:
+                if kind == "check": x = Gtk.CheckMenuItem(label=lab); x.set_active(on)
+                elif kind == "radio": x = Gtk.CheckMenuItem(label=lab); x.set_active(on); x.set_draw_as_radio(True)
+                else: x = Gtk.MenuItem(label=lab)
+                x.connect("activate", lambda w, cb=cb, kind=kind: cb() if kind == "item" or w.get_active() or kind == "check" else None); sm.append(x)
+        v = self.vw
+        sub(tr("view"), [(tr("show_icons"), lambda: self.set_view(show=not v["show"]), "check", v["show"]),
+                         (tr("size_l"), lambda: self.set_view(size="large"), "radio", v["size"] == "large"),
+                         (tr("size_m"), lambda: self.set_view(size="medium"), "radio", v["size"] == "medium"),
+                         (tr("size_s"), lambda: self.set_view(size="small"), "radio", v["size"] == "small"),
+                         (tr("auto"), lambda: self.set_view(auto=not v["auto"]), "check", v["auto"])])
+        sub(tr("sort"), [(tr("s_name"), lambda: self.sort_by("name"), "item", False), (tr("s_type"), lambda: self.sort_by("type"), "item", False),
+                         (tr("s_date"), lambda: self.sort_by("date"), "item", False), (tr("s_size"), lambda: self.sort_by("size"), "item", False)])
+        add(tr("refresh"), self.refresh)
         sep()
+        sub(tr("new"), [(tr("new_folder"), lambda: self.create_new(True), "item", False), (tr("new_file"), lambda: self.create_new(False), "item", False)])
         add(tr("paste"), self.paste, self.clip_has())
         sep()
         add(tr("term"), run(["xfce4-terminal", "--working-directory=" + DESK])); add(tr("show_fm"), run(["xdg-open", DESK]))
         sep()
-        add(tr("appearance"), run(["lmg-settings"])); add(tr("display"), run(["xfce4-display-settings"]))
-        sep()
-        add(tr("refresh"), self.refresh)
+        add(tr("display"), run(["xfce4-display-settings"])); add(tr("personalize"), run(["lmg-customize"])); add(tr("settings"), run(["lmg-settings"]))
         m.show_all(); m.popup_at_pointer(ev)
+
+    # ---- view options (like Windows: View, Sort by, Auto arrange)
+    def set_view(self, **kw):
+        self.vw.update(kw); save_view(self.vw)
+        if "size" in kw:
+            apply_size(self.vw["size"]); self.geom()
+            self.model.arrange(self.sorted_keys(by_cell=True), self.rows)       # the grid changed: re-flow in the same order
+            self.cur = {}
+        self.refresh(); self.area.queue_draw()
+
+    def sorted_keys(self, by_cell=False):
+        keys = self.model.keys(list(self.entries))
+        if by_cell: return sorted(keys, key=lambda k: tuple(self.model.pos.get(k, (999, 999))))
+        how = self.vw.get("sort", "name")
+        def info(k):
+            if k.startswith("f:"): return (0, "", 0, 0)
+            e = self.entries[k[2:]]
+            try: st = os.stat(e.path)
+            except OSError: return (1, "", 0, 0)
+            return (1, os.path.splitext(e.file)[1].lower(), -st.st_mtime, st.st_size)
+        if how == "type": key = lambda k: (info(k)[0], info(k)[1], self.label(k).lower())
+        elif how == "date": key = lambda k: (info(k)[0], info(k)[2])
+        elif how == "size": key = lambda k: (info(k)[0], -info(k)[3])
+        else: key = lambda k: (info(k)[0], self.label(k).lower())
+        return sorted(keys, key=key)
+
+    def label(self, k):
+        return self.model.title(k[2:], FA) if k.startswith("f:") else self.entries[k[2:]].name
+
+    def sort_by(self, how):
+        self.vw["sort"] = how; save_view(self.vw)
+        self.model.arrange(self.sorted_keys(), self.rows); self.cur = {}; self.refresh(); self.area.queue_draw()
+
+    def properties(self, fname):
+        e = self.entries.get(fname); p = os.path.join(DESK, fname)
+        import datetime, stat as _st
+        dlg = Gtk.Dialog(title=tr("props") + " - " + (e.name if e else fname), flags=Gtk.DialogFlags.MODAL); dlg.set_keep_above(True)
+        g = Gtk.Grid(column_spacing=14, row_spacing=8, margin=18)
+        rows = []
+        try:
+            st = os.stat(p)
+            if fname.endswith(".desktop") and e:
+                rows += [(tr("p_name"), e.name), (tr("p_type"), tr("p_prog")), (tr("p_cmd"), getattr(e, "exec", "") or "")]
+            else:
+                info = Gio.File.new_for_path(p).query_info("standard::content-type,standard::display-name", 0, None)
+                rows += [(tr("p_name"), info.get_display_name()), (tr("p_type"), Gio.content_type_get_description(info.get_content_type() or "") or "")]
+            rows.append((tr("p_where"), DESK))
+            if os.path.isdir(p):
+                try: rows.append((tr("p_size"), "%d %s" % (len(os.listdir(p)), tr("p_items"))))
+                except OSError: pass
+            else: rows.append((tr("p_size"), "%s (%d B)" % (GLib.format_size(st.st_size), st.st_size)))
+            f = lambda t: datetime.datetime.fromtimestamp(t).strftime("%Y-%m-%d %H:%M")
+            rows += [(tr("p_mod"), f(st.st_mtime)), (tr("p_acc"), f(st.st_atime)), (tr("p_perm"), _st.filemode(st.st_mode))]
+        except OSError as x: rows = [(tr("p_name"), fname), ("", str(x))]
+        for i, (k, v) in enumerate(rows):
+            a = Gtk.Label(label=k, xalign=1); a.get_style_context().add_class("dim-label"); b = Gtk.Label(label=v, xalign=0, selectable=True, wrap=True, max_width_chars=48)
+            g.attach(a, 0, i, 1, 1); g.attach(b, 1, i, 1, 1)
+        dlg.get_content_area().add(g); dlg.add_button(tr("p_close"), Gtk.ResponseType.CLOSE); dlg.show_all(); dlg.run(); dlg.destroy()
+
+    def open_with(self, fname):
+        try:
+            d = Gtk.AppChooserDialog.new_for_content_type(None, Gtk.DialogFlags.MODAL, Gio.content_type_guess(fname, None)[0]); d.set_keep_above(True)
+            if d.run() == Gtk.ResponseType.OK:
+                ai = d.get_app_info()
+                if ai: ai.launch([Gio.File.new_for_path(os.path.join(DESK, fname))], launch_ctx())
+            d.destroy()
+        except Exception as x: print("open with failed", x, file=sys.stderr)
+
+    def make_link(self, fname):
+        try:
+            n = unique_name(DESK, fname + " - link"); os.symlink(os.path.join(DESK, fname), os.path.join(DESK, n)); self.refresh()
+        except OSError as x: print("link failed", x, file=sys.stderr)
 
     def create_new(self, folder):
         try:

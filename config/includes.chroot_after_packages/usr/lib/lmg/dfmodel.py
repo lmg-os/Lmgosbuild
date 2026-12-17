@@ -87,6 +87,14 @@ class Model:
         return best
 
     # ---- actions
+    def arrange(self, keys, rows):
+        """Put `keys` on the grid in this order, column by column (Windows 'Auto arrange' / 'Sort by')."""
+        rows = max(1, rows); c = r = 0
+        for k in keys:
+            self.pos[k] = [c, r]; r += 1
+            if r >= rows: r = 0; c += 1
+        self.save()
+
     def move(self, key, cell, rows):
         """Put an item on a cell. A free cell is used as is; a taken one sends the nearest free cell (the two do not merge)."""
         cell = (max(0, int(cell[0])), min(max(0, int(cell[1])), max(0, rows - 1)))
