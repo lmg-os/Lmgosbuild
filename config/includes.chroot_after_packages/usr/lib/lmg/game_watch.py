@@ -4,7 +4,7 @@ exactly as when the game is started from the Game Center. Tiny: it only looks at
 import os, re, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import game_library as G
-POLL = float(os.environ.get("LMG_WATCH_POLL", "2.0"))
+POLL = float(os.environ.get("LMG_WATCH_POLL", "3.0"))
 LAUNCH = os.environ.get("LMG_GAME_LAUNCH", "/usr/local/bin/lmg-game-launch")
 MARK = os.path.expanduser("~/.cache/lmg/launching")
 
@@ -126,7 +126,7 @@ def main():
         try:
             m = os.path.getmtime(G.STORE) if os.path.exists(G.STORE) else 0
             if m != mt: mt = m; games = G.load()["games"]; log("game list: %d games: %s" % (len(games), ", ".join("%s(%s)" % (g["name"], g["kind"]) for g in games)))
-            pids = read_cmdlines(); cwds, exes = read_links(pids) if games else ({}, {})
+            pids = read_cmdlines() if games else {}; cwds, exes = read_links(pids) if games else ({}, {})      # no games in the list: nothing to scan
             now = match(games, pids, cwds=cwds, exes=exes) if games else {}
             for gid, pid in now.items():
                 if gid not in active and not launched_by_center(gid):
@@ -140,6 +140,6 @@ def main():
                 show = hud_show(games, now)
                 if show != hud: lmg_hud.write_live(show); hud = show
         except Exception as e: log("error: %r" % e)
-        time.sleep(POLL)
+        time.sleep(POLL if games else 15)
 
 if __name__ == "__main__": main()

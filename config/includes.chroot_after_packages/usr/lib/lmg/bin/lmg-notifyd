@@ -93,7 +93,29 @@ class Service:
     def __init__(self):
         self.popups, self.queue, self.next_id, self.conn = {}, [], 1, None
         prov = Gtk.CssProvider(); prov.load_from_data(CSS); Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-        GLib.timeout_add(16, self.tick)
+        self.idle_id = None
+        self.rest()                    # nothing to show: leave after a while; D-Bus starts us again with the next notification (saves ~60 MB of RAM)
+        self.timer = None              # the animation timer runs only while a notification is on screen (it used to tick 60 times a second all day)
+
+    def rest(self):
+        if self.idle_id is None: self.idle_id = GLib.timeout_add_seconds(int(os.environ.get("LMG_NOTIFY_IDLE", "90")), self.leave)
+
+    def leave(self):
+        if self.popups or self.queue: self.idle_id = None; return False
+        Gtk.main_quit(); return False
+
+    def arm(self, ms=16):
+        if self.idle_id is not None: GLib.source_remove(self.idle_id); self.idle_id = None
+        if self.timer is None:
+            self.timer = GLib.timeout_add(ms, self.tick_once)
+
+    def tick_once(self):
+        self.timer = None
+        self.tick()
+        if not self.popups and not self.queue: self.rest(); return False
+        busy = any(p.state in ("in", "out") or p.move_from for p in self.popups.values())
+        self.timer = GLib.timeout_add(16 if busy else 250, self.tick_once)
+        return False
 
     # ---- geometry
     def area(self):
@@ -142,11 +164,12 @@ class Service:
         if rid and rid in self.popups:
             p = self.popups[rid]; p.timeout_ms = timeout; p.urgency = int(urgency); p.build(app, icon, summary, body, actions, hints)
             if p.state == "show": p.expire = time.monotonic() + timeout / 1000.0 if timeout > 0 else 0
-            self.layout(); return rid
+            self.layout(); self.arm(); return rid
         nid = self.next_id; self.next_id += 1
         self.queue.append((nid, app, icon, summary, body, actions, hints, timeout)); self.pump(); return nid
 
     def pump(self):
+        self.arm()
         while self.queue and sum(1 for p in self.popups.values() if p.state != "out") < MAXSHOW:
             nid, app, icon, summary, body, actions, hints, timeout = self.queue.pop(0)
             p = Popup(self, nid, app, icon, summary, body, actions, hints, timeout)
@@ -158,7 +181,7 @@ class Service:
         if not p:
             self.queue = [q for q in self.queue if q[0] != nid]; return
         if p.state == "out": return
-        p.state = "out"; p.t0 = time.monotonic(); self.signal("NotificationClosed", GLib.Variant("(uu)", (nid, reason))); self.layout()
+        p.state = "out"; p.t0 = time.monotonic(); self.signal("NotificationClosed", GLib.Variant("(uu)", (nid, reason))); self.layout(); self.arm()
 
     def invoke(self, nid, key):
         self.signal("ActionInvoked", GLib.Variant("(us)", (nid, key))); self.close(nid, 3)
