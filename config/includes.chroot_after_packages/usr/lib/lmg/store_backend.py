@@ -256,9 +256,14 @@ def build_cmd(action, src, ident):
         if not re.fullmatch(r"[A-Za-z0-9_.\-]+", ident or ""): return None
         if action == "install":
             q = shlex.quote(ident)
-            # no appstream refresh (it is slow and not needed to install by id); one automatic retry on a network hiccup
+            # no appstream refresh (it is slow and not needed to install by id). A lost connection never restarts the download from zero:
+            # flatpak keeps the objects it already pulled, so we wait for the internet and run the same install again until it is done.
+            # It stops only after 3 failures in a row WITH the internet up (then the problem is not the network), or after ~300 tries.
             line = ("flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo && echo 'Connecting to Flathub' && "
-                    "(flatpak install --user -y --noninteractive flathub %s || (echo 'Connection problem - trying again' && sleep 3 && flatpak install --user -y --noninteractive flathub %s))" % (q, q))
+                    "n=0; hard=0; while :; do flatpak install --user -y --noninteractive flathub %s && exit 0; n=$((n+1)); [ $n -ge 300 ] && exit 1; "
+                    "if getent hosts dl.flathub.org >/dev/null 2>&1; then hard=$((hard+1)); [ $hard -ge 3 ] && exit 1; echo 'Connection problem - trying again'; sleep 3; "
+                    "else hard=0; echo 'Waiting for the internet - the download continues when it is back'; "
+                    "w=0; until getent hosts dl.flathub.org >/dev/null 2>&1; do sleep 4; w=$((w+4)); [ $w -ge 21600 ] && exit 1; done; fi; done" % q)
             # flatpak prints percentages only on a terminal: run it on a pseudo-terminal so the bar can move
             if shutil.which("script"): return ["script", "-qfec", line, "/dev/null"]
             return ["sh", "-c", line]

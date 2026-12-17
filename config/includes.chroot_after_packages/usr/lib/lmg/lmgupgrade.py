@@ -5,7 +5,7 @@ tested on fake directory trees.
 The upgrade replaces the SYSTEM only. It never touches /home, /root, accounts, passwords, hostname, network
 connections, SSH keys, disk table, language and login settings, or packages the user installed themselves.
 """
-import hashlib, json, os, re, shutil, stat, subprocess, sys, time, urllib.request
+import hashlib, json, os, re, shutil, stat, subprocess, sys, time, urllib.error, urllib.request
 
 VAR = os.environ.get("LMG_VAR", "/var/lib/lmg")
 RUN = os.environ.get("LMG_RUN", "/run/lmg")
@@ -153,8 +153,53 @@ def free_bytes(path):
         return 0
 
 
-def _download_file(url, dest, expect_size, progress, base, total):
-    """Resumable download (HTTP Range). progress(done_bytes_total)."""
+def _net_up(timeout=5):
+    import socket
+    for host, port in (("api.github.com", 443), ("1.1.1.1", 443), ("8.8.8.8", 53)):
+        try:
+            socket.create_connection((host, port), timeout=timeout).close(); return True
+        except OSError:
+            pass
+    return False
+
+
+def _download_file(url, dest, expect_size, progress, base, total, wait_limit=6 * 3600):
+    """Resumable download. A lost connection never restarts it: wait for the internet, then continue from the byte where it stopped
+    (HTTP Range). Gives up only after repeated failures with the internet up, or after `wait_limit` seconds without internet."""
+    hard = 0
+    for _ in range(2000):
+        before = os.path.getsize(dest) if os.path.exists(dest) else 0
+        try:
+            _download_once(url, dest, expect_size, progress, base, total)
+            if not expect_size or (os.path.exists(dest) and os.path.getsize(dest) >= expect_size):
+                return
+            raise OSError("the connection closed early")
+        except urllib.error.HTTPError as e:
+            if e.code == 416 and expect_size and os.path.exists(dest) and os.path.getsize(dest) == expect_size:
+                return
+            if e.code in (400, 401, 403, 404, 410):
+                raise
+            hard += 1
+            if hard >= 4: raise
+            time.sleep(3)
+        except Exception:
+            moved = (os.path.getsize(dest) if os.path.exists(dest) else 0) > before     # bytes arrived: this is not a hard failure
+            if moved:
+                hard = 0
+            elif _net_up():
+                hard += 1
+                if hard >= 4: raise
+                time.sleep(3)
+            if not moved and not _net_up():
+                hard = 0
+                t0 = time.time()
+                while not _net_up():
+                    if time.time() - t0 > wait_limit: raise
+                    time.sleep(4)
+    raise OSError("too many interruptions")
+
+
+def _download_once(url, dest, expect_size, progress, base, total):
     have = os.path.getsize(dest) if os.path.exists(dest) else 0
     if expect_size and have > expect_size:
         os.remove(dest); have = 0

@@ -7,6 +7,44 @@ STATE = "/run/lmg/gaming-state.json"
 def sh(cmd, **kw):
     return subprocess.run(cmd, **kw)
 
+# ---- downloads never start from zero: when the internet drops we wait for it and carry on (apt and flatpak keep what they already got)
+APT_NET = ["-o", "Acquire::Retries=5", "-o", "Acquire::http::Timeout=30", "-o", "Acquire::https::Timeout=30"]
+
+def net_up(timeout=5):
+    import socket
+    for host, port in (("deb.debian.org", 80), ("1.1.1.1", 443), ("8.8.8.8", 53)):
+        try:
+            socket.create_connection((host, port), timeout=timeout).close(); return True
+        except OSError:
+            pass
+    return False
+
+def net_wait(say=None, limit=6 * 3600):
+    """Blocks until the internet answers (or `limit` seconds pass). Returns True when it is back."""
+    t0 = time.time(); told = False
+    while time.time() - t0 < limit:
+        if net_up(): return True
+        if say and not told: say(); told = True
+        time.sleep(4)
+    return False
+
+def net_retry(run, say=None, max_tries=300, hard_fail=3):
+    """run() -> return code. Repeats after a lost connection, waiting for the internet each time; stops after `hard_fail`
+    failures in a row WITH the internet up (then the problem is not the network). Returns the last return code."""
+    hard = 0; rc = 1
+    for _ in range(max_tries):
+        rc = run()
+        if rc == 0: return 0
+        if net_up():
+            hard += 1
+            if hard >= hard_fail: return rc
+            time.sleep(2)
+        else:
+            hard = 0
+            print("The internet connection was lost - waiting for it, then continuing where it stopped...", flush=True)
+            if not net_wait(say): return rc
+    return rc
+
 def write(path, val):
     try:
         with open(path, "w") as f:
@@ -23,10 +61,10 @@ def read(path):
 
 def cmd_update():
     env = dict(os.environ, DEBIAN_FRONTEND="noninteractive")
-    for c in (["apt-get", "update"],
-              ["apt-get", "-y", "-o", "Dpkg::Options::=--force-confold", "upgrade"]):
+    for c in (["apt-get"] + APT_NET + ["update"],
+              ["apt-get", "-y"] + APT_NET + ["-o", "Dpkg::Options::=--force-confold", "upgrade"]):
         print("$", " ".join(c), flush=True)
-        if sh(c, env=env).returncode != 0:
+        if net_retry(lambda: sh(c, env=env).returncode) != 0:
             return 1
     return 0
 
@@ -399,9 +437,9 @@ def cmd_wine32():
     sh(["dpkg", "--add-architecture", "i386"])
     if not e.apt_update():
         print("Could not reach the package servers (is the internet connected?)"); return 1
-    c = ["apt-get", "-y", "install", "wine32:i386"]
+    c = ["apt-get", "-y"] + APT_NET + ["install", "wine32:i386"]
     print("$", " ".join(c), flush=True)
-    return 0 if sh(c, env=env).returncode == 0 else 1
+    return 0 if net_retry(lambda: sh(c, env=env).returncode) == 0 else 1
 
 def _mem_bytes():
     import re
@@ -554,20 +592,20 @@ def _wait_apt(maxs=240):
 
 def cmd_pkg_update():
     _wait_apt()
-    return sh(["apt-get", "-o", "DPkg::Lock::Timeout=120", "update"], env=_apt_env()).returncode
+    return net_retry(lambda: sh(["apt-get", "-o", "DPkg::Lock::Timeout=120"] + APT_NET + ["update"], env=_apt_env()).returncode)
 
 def cmd_pkg_install():
     names = [_pkgname(a) for a in sys.argv[2:]]
     if not names or None in names:
         print("bad package name", file=sys.stderr); return 2
     _wait_apt()
-    cmd = ["apt-get", "-y", "-o", "DPkg::Lock::Timeout=120", "-o", "Dpkg::Options::=--force-confold", "install"] + names
-    rc = sh(cmd, env=_apt_env()).returncode
+    cmd = ["apt-get", "-y", "-o", "DPkg::Lock::Timeout=120"] + APT_NET + ["-o", "Dpkg::Options::=--force-confold", "install"] + names
+    rc = net_retry(lambda: sh(cmd, env=_apt_env()).returncode)
     if rc != 0:      # stale package lists or a half-finished earlier install: refresh, repair, try once more
         print("Retrying after refreshing the package lists...", flush=True)
-        sh(["apt-get", "-o", "DPkg::Lock::Timeout=120", "update"], env=_apt_env())
+        net_retry(lambda: sh(["apt-get", "-o", "DPkg::Lock::Timeout=120"] + APT_NET + ["update"], env=_apt_env()).returncode)
         sh(["dpkg", "--configure", "-a"], env=_apt_env())
-        rc = sh(cmd, env=_apt_env()).returncode
+        rc = net_retry(lambda: sh(cmd, env=_apt_env()).returncode)
     return rc
 
 def removal_plan(names):
@@ -777,10 +815,10 @@ def cmd_driver_set_install():
     if not pk:
         return 2
     env = dict(os.environ, DEBIAN_FRONTEND="noninteractive")
-    sh(["apt-get", "update"], env=env)
-    c = ["apt-get", "install", "-y", "-o", "Dpkg::Options::=--force-confold"] + pk
+    net_retry(lambda: sh(["apt-get"] + APT_NET + ["update"], env=env).returncode)
+    c = ["apt-get", "install", "-y"] + APT_NET + ["-o", "Dpkg::Options::=--force-confold"] + pk
     print("$", " ".join(c), flush=True)
-    r = sh(c, env=env).returncode
+    r = net_retry(lambda: sh(c, env=env).returncode)
     print("Done. Restart the computer to use the new driver." if r == 0 else "Install failed. If it says a package was not found, turn on the extra repositories first.")
     return r
 
@@ -929,21 +967,61 @@ def cmd_device_install():
     except Exception: print("Unknown event."); return 1
     ok, msg = device_drivers.install_event(ev); print(msg); return 0 if ok else 1
 
+def _resume_get(url, part, tries=200):
+    """Downloads `url` into `part` with HTTP Range: a lost connection waits for the internet and continues from the byte where it stopped."""
+    import urllib.request, urllib.error
+    hard = 0
+    for _ in range(tries):
+        have = os.path.getsize(part) if os.path.exists(part) else 0
+        h = {"User-Agent": "LMG-OS-FaceLock/1.0"}
+        if have: h["Range"] = "bytes=%d-" % have
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=30) as r:
+                if have and getattr(r, "status", 200) != 206: have = 0
+                with open(part, "ab" if have else "wb") as out:
+                    while True:
+                        c = r.read(1 << 16)
+                        if not c: break
+                        out.write(c)
+            return
+        except urllib.error.HTTPError as e:
+            if e.code == 416: return          # already complete
+            raise
+        except Exception:
+            if net_up():
+                hard += 1
+                if hard >= 3: raise
+                time.sleep(2)
+            else:
+                hard = 0
+                if not net_wait(): raise
+
 def cmd_office_install():
     """Minesword Office: download and install the LibreOffice engine. Prints 'PCT n text' lines, ends with 'ERR text' on failure."""
     sys.path.insert(0, "/usr/lib/lmg/office")
     import office_core as O
     env = dict(os.environ, DEBIAN_FRONTEND="noninteractive")
     print("PCT 1 Checking the package list...", flush=True)
-    sh(["apt-get", "update", "-qq"], capture_output=True, env=env)
+    net_retry(lambda: sh(["apt-get"] + APT_NET + ["update", "-qq"], capture_output=True, env=env).returncode)
     pk = [x for x in O.PACKAGES if sh(["apt-cache", "show", x], capture_output=True).returncode == 0]
     if "libreoffice-writer" not in pk: print("ERR The office engine is not available from the package sources. Is the computer online?", flush=True); return 1
-    p = subprocess.Popen(["apt-get", "install", "-y", "--no-install-recommends", "-o", "APT::Status-Fd=1", "-o", "Dpkg::Use-Pty=0"] + pk,
-                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=env)
-    state, last = {}, -1
-    for line in p.stdout:
-        r = O.parse_apt_status(line, state)
-        if r and r[0] != last: last = r[0]; print("PCT %d %s" % r, flush=True)
+    last, hard = -1, 0
+    for _try in range(300):       # a lost connection only pauses the download; apt keeps the files it already has
+        p = subprocess.Popen(["apt-get", "install", "-y", "--no-install-recommends"] + APT_NET + ["-o", "APT::Status-Fd=1", "-o", "Dpkg::Use-Pty=0"] + pk,
+                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=env)
+        state = {}
+        for line in p.stdout:
+            r = O.parse_apt_status(line, state)
+            if r and r[0] != last: last = r[0]; print("PCT %d %s" % r, flush=True)
+        if p.wait() == 0: break
+        if net_up():
+            hard += 1
+            if hard >= 3: break
+            time.sleep(2)
+        else:
+            hard = 0
+            print("PCT %d Waiting for the internet - the download continues when it is back..." % max(last, 1), flush=True)
+            if not net_wait(): break
     if p.wait() != 0 or not O.installed(): print("ERR Installing failed. Check the internet connection and try again.", flush=True); return 1
     print("PCT 100 Ready", flush=True); return 0
 
@@ -960,7 +1038,7 @@ def cmd_facelock_install():
     except Exception: have_cv = False
     if not have_cv:
         print("PCT 5 Installing the camera tools...", flush=True)
-        r = sh(["apt-get", "install", "-y", "--no-install-recommends", "python3-opencv"], capture_output=True, text=True, env=dict(os.environ, DEBIAN_FRONTEND="noninteractive"))
+        r = sh(["apt-get", "install", "-y", "--no-install-recommends"] + APT_NET + ["python3-opencv"], capture_output=True, text=True, env=dict(os.environ, DEBIAN_FRONTEND="noninteractive"))
         if r.returncode != 0: print("ERR Could not install the camera tools. Is the computer online?", flush=True); return 1
     print("PCT 20 Unpacking the recognition models that came with the system...", flush=True)
     try:
@@ -981,8 +1059,7 @@ def cmd_facelock_install():
                 host = url.split("/")[2]
                 print("PCT %d Downloading model %d of 2 from %s..." % (30 + i * 30, i + 1, host), flush=True)
                 try:
-                    req = urllib.request.Request(url, headers={"User-Agent": "LMG-OS-FaceLock/1.0"})
-                    with urllib.request.urlopen(req, timeout=60) as resp, open(dest + ".part", "wb") as out: shutil.copyfileobj(resp, out)
+                    _resume_get(url, dest + ".part")
                     if os.path.getsize(dest + ".part") < F.MIN_SIZE[name]: last = "%s: too small" % host
                     elif not F.model_loads(dest + ".part", name): last = "%s: file damaged or not supported by OpenCV" % host
                     else: good = True; break
