@@ -1,0 +1,31 @@
+Unable to find image 'debian:trixie' locally
+trixie: Pulling from library/debian
+133e21d3e00f: Pulling fs layer
+133e21d3e00f: Verifying Checksum
+133e21d3e00f: Download complete
+133e21d3e00f: Pull complete
+Digest: sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2
+Status: Downloaded newer image for debian:trixie
+store ok
+/work/tests/smoke_store.py:29: DeprecationWarning: WebKit2.WebView.run_javascript is deprecated
+  view.run_javascript(js, None, None, None)
+shot 00-pick-en
+shot 01-home-en
+shot 02-home-scrolled-en
+shot 03-detail-en
+shot 04-detail-scrolled-en
+shot 05-installing-en
+shot 06-games-en
+shot 07-search-en
+shot 08-windows-en
+/work/tests/smoke_store.py:29: DeprecationWarning: WebKit2.WebView.run_javascript is deprecated
+  view.run_javascript(js, None, None, None)
+shot 00-pick-fa
+shot 01-home-fa
+shot 02-home-scrolled-fa
+shot 03-detail-fa
+shot 04-detail-scrolled-fa
+shot 05-installing-fa
+shot 06-games-fa
+shot 07-search-fa
+shot 08-windows-fa
