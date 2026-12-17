@@ -124,6 +124,12 @@ class Model:
         self.pos.pop(src, None)
         self.save(); return "f:" + fid
 
+    def reorder(self, fid, fname, to):
+        """Move an app inside its folder to position `to` (0 = first)."""
+        f = self.folders.get(fid)
+        if not f or fname not in f["items"]: return
+        f["items"].remove(fname); f["items"].insert(max(0, min(len(f["items"]), to)), fname); self.save()
+
     def take_out(self, fname, cell, rows):
         fid = self.folder_of(fname)
         if fid is None: return

@@ -726,6 +726,7 @@ class FolderView(Gtk.Window):
         self.area.connect("draw", self.on_draw); self.area.connect("button-press-event", self.on_press)
         self.area.connect("button-release-event", self.on_release); self.area.connect("motion-notify-event", self.on_motion)
         self.area.connect("scroll-event", self.on_scroll); self.connect("key-press-event", self.on_key)
+        self.area.set_has_tooltip(True); self.area.connect("query-tooltip", self.on_tip)
         g = layer.mg; self.set_default_size(g.width, g.height); self.move(g.x, g.y); self.sw, self.sh = g.width, g.height; self.gx, self.gy = g.x, g.y
         self.scroll = 0.0; self.sv = 0.0; self.hover = None; self.press = None; self.drag = None; self.bar_drag = None
         self.t0 = time.time(); self.closing = None; self.refresh()
@@ -798,6 +799,9 @@ class FolderView(Gtk.Window):
             rrect(cr, px + pw - 16, py + 84, 6, th, 3); cr.set_source_rgba(1, 1, 1, 0.12); cr.fill()
             rrect(cr, px + pw - 16, by, 6, bh, 3); cr.set_source_rgba(*NEON, 0.95); cr.fill()
         cr.pop_group_to_source(); cr.paint_with_alpha(min(1.0, p * 1.6)); cr.restore()
+        if self.drag and self.py + 84 <= self.drag["y"] <= self.py + 84 + self.vis_rows * self.PCH and self.px <= self.drag["x"] <= self.px + self.pw:
+            x, y, w_, h = self.item_rect(self.slot_at(self.drag["x"], self.drag["y"]))
+            rrect(cr, x + 6, y + 4, w_ - 12, h - 8, 14); cr.set_source_rgba(*NEON, 0.28); cr.fill_preserve(); cr.set_source_rgba(*NEON, 0.9); cr.set_line_width(2); cr.stroke()
         if self.drag:
             e = self.its[self.drag["i"]][1]; draw_icon(cr, icon_pb(e.icon, 64), self.drag["x"], self.drag["y"], 60, 1.0, 0.9)
         return False
@@ -811,8 +815,37 @@ class FolderView(Gtk.Window):
         else: self.hover = self.item_at(ev.x, ev.y)
         return True
 
+    def on_tip(self, w, x, y, kb, tip):
+        i = self.item_at(x, y)
+        if i is None or self.drag: return False
+        tip.set_text(self.its[i][1].tip()); return True
+
+    def slot_at(self, mx, my):
+        """The grid slot a point falls in (also an empty one after the last app): where a dragged app is dropped."""
+        c = int((mx - self.px - 30) // self.PCW); r = int((my - self.py - 84 + self.sv) // self.PCH)
+        c = max(0, min(self.PC - 1, c)); r = max(0, r)
+        return max(0, min(len(self.its) - 1, r * self.PC + c))
+
+    def item_menu(self, i, ev):
+        n, e = self.its[i]; L = self.layer; m = Gtk.Menu()
+        def add(label, cb):
+            mi = Gtk.MenuItem(label=label); mi.connect("activate", lambda *a: cb()); m.append(mi)
+        add(tr("open"), lambda: (e.launch(), self.begin_close()))
+        m.append(Gtk.SeparatorMenuItem())
+        add(tr("out"), lambda: (L.model.take_out(n, (0, 0), L.rows), L.refresh(), self.refresh()))
+        if not n.endswith(".desktop"): add(tr("rename_file"), lambda: (L.rename_file(n), self.refresh()))
+        add(tr("trash"), lambda: (L.trash(n), GLib.timeout_add(400, lambda: (self.refresh(), False)[1])))
+        m.append(Gtk.SeparatorMenuItem())
+        add(tr("copy_path"), lambda: Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(os.path.join(DESK, n), -1))
+        add(tr("props"), lambda: L.properties(n))
+        m.show_all(); m.popup_at_pointer(ev)
+
     def on_press(self, w, ev):
         if self.closing is not None: return True
+        if ev.button == 3:
+            i = self.item_at(ev.x, ev.y)
+            if i is not None: self.item_menu(i, ev)
+            return True
         if ev.button != 1: return True
         if self.max_scroll > 0 and self.px + self.pw - 22 <= ev.x <= self.px + self.pw - 6 and self.py + 84 <= ev.y <= self.py + 84 + self.vis_rows * self.PCH:
             self.bar_drag = (ev.y, self.scroll); return True
@@ -831,6 +864,10 @@ class FolderView(Gtk.Window):
                 c = L.drop_cell(ev.x + self.gx - L.wx, ev.y + self.gy - L.wy)
                 L.model.take_out(fname, c, L.rows)
                 L.refresh(); self.begin_close()
+            elif self.py + 84 <= ev.y <= self.py + 84 + self.vis_rows * self.PCH:                    # dropped inside the folder: change its place
+                to = self.slot_at(ev.x, ev.y)
+                if to != d["i"]:
+                    self.layer.model.reorder(self.fid, self.its[d["i"]][0], to); self.refresh()
             return True
         if p is not None:
             i = self.item_at(ev.x, ev.y)
