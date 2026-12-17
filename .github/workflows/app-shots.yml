@@ -38,7 +38,6 @@ jobs:
           for a in about display appearance taskbar desktop windows sidebar power startup keyboard tools; do shot settings-$a python3 $L/lmg_settings.py $a; done
           shot packages python3 $L/lmg_packages.py
           shot services python3 $L/lmg_services.py
-          shot tutorial python3 $L/tutorial.py
           shot oobe python3 $L/oobe.py
           shot language python3 $L/language_popup.py
           shot connector python3 $L/lmg_connector.py

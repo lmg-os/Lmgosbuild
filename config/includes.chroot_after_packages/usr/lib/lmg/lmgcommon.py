@@ -10,7 +10,8 @@ SHARE = "/usr/share/lmg"
 HELPER = LIB + "/bin/lmg-helper"
 CONF_DIR = os.path.expanduser("~/.config/lmg")
 CONF = os.path.join(CONF_DIR, "settings.json")
-VERSION = "2.0"
+VERSION = "2.1"
+BUILD = "20126"      # five digits: system generation (2) + minor (01) + year (26); shown only in LMG Settings, Control Panel, About
 TEAM = "Minesword Team"
 
 DEFAULTS = {

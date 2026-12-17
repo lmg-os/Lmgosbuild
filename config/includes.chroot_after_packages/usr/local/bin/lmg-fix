@@ -26,7 +26,7 @@ mount -o ro "$DEV" /mnt/lmgchk; T=/mnt/lmgchk
 say "installed version: $(grep -h VERSION_ID $T/usr/lib/os-release $T/etc/os-release 2>/dev/null | head -1)   release file: $(cat $T/etc/lmg-release 2>/dev/null)"
 say "live image version: $(grep -h VERSION_ID /usr/lib/os-release | head -1)"
 say "-- LMG system files that the installed system lacks (autostart / session):"
-for f in etc/xdg/autostart/lmg-desktop-layer.desktop etc/xdg/autostart/lmg-session-setup.desktop etc/xdg/autostart/lmg-sidebar.desktop etc/xdg/autostart/lmg-first-run.desktop usr/local/bin/lmg-session-apply usr/local/bin/lmg-desktop-layer usr/lib/lmg/desktop_layer.py usr/lib/lmg/sidebar.py usr/bin/picom usr/bin/xfdesktop; do
+for f in etc/xdg/autostart/lmg-desktop-layer.desktop etc/xdg/autostart/lmg-session-setup.desktop etc/xdg/autostart/lmg-sidebar.desktop usr/local/bin/lmg-session-apply usr/local/bin/lmg-desktop-layer usr/lib/lmg/desktop_layer.py usr/lib/lmg/sidebar.py usr/bin/picom usr/bin/xfdesktop; do
   [ -e "$T/$f" ] && say "  ok       $f" || say "  MISSING  $f"
 done
 say "-- files that differ from the healthy image (key folders):"

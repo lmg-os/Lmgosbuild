@@ -86,7 +86,7 @@ def page_about():
         try: return subprocess.run(c, shell=True, capture_output=True, text=True, timeout=4).stdout.strip()
         except Exception: return ""
     osn = "LMG OS"
-    ver = "2.0"
+    ver = lmgcommon.VERSION
     try:
         for ln in open("/etc/lmg-release"):
             if ln.startswith("VERSION="): ver = ln.split("=", 1)[1].strip().strip('"')
@@ -96,7 +96,7 @@ def page_about():
     st = shutil.disk_usage("/"); disk = "%.0f GB (%.0f GB %s)" % (st.total / 1e9, st.free / 1e9, L("free", "آزاد"))
     gpu = sh("lspci 2>/dev/null | grep -iE 'vga|3d' | head -1 | cut -d: -f3-").strip() or "-"
     up = sh("uptime -p").replace("up ", "")
-    data = [(L("Device name", "نام دستگاه"), platform.node()), (L("System", "سیستم"), "%s %s" % (osn, ver)), (L("Base", "پایه"), "Debian 13 (Trixie) · XFCE"),
+    data = [(L("Device name", "نام دستگاه"), platform.node()), (L("System", "سیستم"), "%s %s" % (osn, ver)), (L("Build number", "شماره‌ی بیلد"), getattr(lmgcommon, "BUILD", "-")), (L("Base", "پایه"), "Debian 13 (Trixie) · XFCE"),
             (L("Kernel", "هسته"), platform.release()), (L("Processor", "پردازنده"), cpu), (L("Memory", "حافظه"), mem), (L("Graphics", "کارت گرافیک"), gpu),
             (L("Storage", "فضای ذخیره‌سازی"), disk), (L("Running for", "مدت روشن بودن"), up)]
     g = Gtk.Grid(column_spacing=24, row_spacing=8)

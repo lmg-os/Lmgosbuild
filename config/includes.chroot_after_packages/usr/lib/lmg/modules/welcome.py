@@ -58,7 +58,6 @@ class Page(PageBase):
                 ("lmg-store", L("LMG Store", "فروشگاه LMG"), L("Apps, games and tools", "برنامه‌ها، بازی‌ها و ابزارها"), lambda: spawn(["lmg-store"])),
                 ("lmg-control-panel", L("Update", "به‌روزرسانی"), L("Check and install updates safely", "جستجو و نصب امن به‌روزرسانی"), lambda: win and win.show_page("update")),
                 ("lmg-taskmgr", L("Task manager", "مدیر وظایف"), L("See what uses memory and CPU", "ببین چه چیزی رم و پردازنده می‌خورد"), lambda: spawn(["lmg-taskmgr"])),
-                ("lmg-tutorial", L("Tutorial", "آموزش"), L("A 2-minute tour of LMG OS", "تور ۲ دقیقه‌ای LMG OS"), lambda: spawn(["lmg-tutorial"])),
                 ("lmg-packages", L("Packages", "بسته‌ها"), L("Install and remove programs", "نصب و حذف برنامه‌ها"), lambda: spawn(["lmg-packages"]))]
         for i, (ic, ti, su, fn) in enumerate(acts):
             btn = Gtk.Button(); btn.get_style_context().add_class("lmg-tile"); btn.connect("clicked", lambda *_, f=fn: f())
@@ -72,7 +71,7 @@ class Page(PageBase):
         # what LMG OS is about, in one line each
         f = Gtk.Label(label="  ·  ".join(t(k) for k in ("feat_light", "feat_secure", "feat_apps", "feat_neon", "feat_tools")), xalign=0, wrap=True); f.get_style_context().add_class("lmg-sub")
         self.box.pack_start(f, False, False, 0)
-        tm = Gtk.Label(label=f"{TEAM}  ·  LMG OS {VERSION}", xalign=0); tm.get_style_context().add_class("lmg-team")
+        tm = Gtk.Label(label=f"{TEAM}  ·  LMG OS {VERSION}  ·  {L("Build", "بیلد")} {BUILD}", xalign=0); tm.get_style_context().add_class("lmg-team")
         self.box.pack_start(tm, False, False, 0)
 
     def _update_banner(self):

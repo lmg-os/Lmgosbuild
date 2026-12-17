@@ -39,7 +39,7 @@ class Win(Gtk.Window):
             b.set_relief(Gtk.ReliefStyle.NONE)
             b.connect("clicked", lambda _b, mm=m: self.show_page(mm)); side.pack_start(b, False, False, 0); self.btns[m] = b
         side.pack_start(Gtk.Box(), True, True, 0)
-        tm = Gtk.Label(label=f"{t('team')}\n{t('version')} {VERSION}"); tm.get_style_context().add_class("lmg-team"); tm.set_justify(Gtk.Justification.CENTER)
+        tm = Gtk.Label(label=f"{t('team')}\n{t('version')} {VERSION}  ·  Build {BUILD}"); tm.get_style_context().add_class("lmg-team"); tm.set_justify(Gtk.Justification.CENTER)
         tm.set_margin_bottom(12); side.pack_start(tm, False, False, 0)
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=240)
         paned.pack1(side, False, False); paned.pack2(self.stack, True, False)
