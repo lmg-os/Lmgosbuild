@@ -1,0 +1,91 @@
+dbus-daemon[17534]: [session uid=0 pid=17534 pidfd=5] Activating service name='org.a11y.Bus' requested by ':1.0' (uid=0 pid=17540 comm="xfce4-panel" label="docker-default (enforce)")
+
+(process:17543): dconf-WARNING **: 08:30:59.688: unable to open file '/etc/dconf/db/local': Failed to open file ?/etc/dconf/db/local?: open() failed: No such file or directory; expect degraded performance
+dbus-daemon[17534]: [session uid=0 pid=17534 pidfd=5] Successfully activated service 'org.a11y.Bus'
+dbus-daemon[17534]: [session uid=0 pid=17534 pidfd=5] Activating service name='org.xfce.Xfconf' requested by ':1.2' (uid=0 pid=17540 comm="xfce4-panel" label="docker-default (enforce)")
+dbus-daemon[17534]: [session uid=0 pid=17534 pidfd=5] Successfully activated service 'org.xfce.Xfconf'
+dbus-daemon[17534]: [session uid=0 pid=17534 pidfd=5] Activating service name='org.gtk.vfs.Daemon' requested by ':1.5' (uid=0 pid=17538 comm="xfwm4 --compositor=off" label="docker-default (enforce)")
+dbus-daemon[17549]: Activating service name='org.a11y.atspi.Registry' requested by ':1.0' (uid=0 pid=17540 comm="xfce4-panel" label="docker-default (enforce)")
+dbus-daemon[17534]: [session uid=0 pid=17534 pidfd=5] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.4' (uid=0 pid=17539 comm="xfdesktop" label="docker-default (enforce)")
+dbus-daemon[17549]: Successfully activated service 'org.a11y.atspi.Registry'
+dbus-daemon[17534]: [session uid=0 pid=17534 pidfd=5] Successfully activated service 'org.gtk.vfs.Daemon'
+SpiRegistry daemon is running with well-known name - org.a11y.atspi.Registry
+dbus-daemon[17534]: [session uid=0 pid=17534 pidfd=5] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.8' (uid=0 pid=17573 comm="/usr/libexec/xdg-desktop-portal" label="docker-default (enforce)")
+dbus-daemon[17534]: [session uid=0 pid=17534 pidfd=5] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[17534]: [session uid=0 pid=17534 pidfd=5] Activating service name='org.freedesktop.portal.Documents' requested by ':1.8' (uid=0 pid=17573 comm="/usr/libexec/xdg-desktop-portal" label="docker-default (enforce)")
+dbus-daemon[17534]: [session uid=0 pid=17534 pidfd=5] Successfully activated service 'org.freedesktop.portal.Documents'
+fuse: device not found, try 'modprobe fuse' first
+error: fuse init failed: Can't mount path /root/.cache/doc
+dbus-daemon[17534]: [session uid=0 pid=17534 pidfd=5] Activating service name='org.freedesktop.portal.Documents' requested by ':1.8' (uid=0 pid=17573 comm="/usr/libexec/xdg-desktop-portal" label="docker-default (enforce)")
+dbus-daemon[17534]: [session uid=0 pid=17534 pidfd=5] Successfully activated service 'org.freedesktop.portal.Documents'
+fuse: device not found, try 'modprobe fuse' first
+error: fuse init failed: Can't mount path /root/.cache/doc
+
+(/usr/libexec/xdg-desktop-portal:17573): xdg-desktop-portal-WARNING **: 08:30:59.758: Document portal fuse mount point unknown: GDBus.Error:org.freedesktop.portal.Error.Failed: Can't mount path /root/.cache/doc
+
+(/usr/libexec/xdg-desktop-portal:17573): xdg-desktop-portal-WARNING **: 08:30:59.758: Choosing gtk.portal for org.freedesktop.impl.portal.Lockdown as a last-resort fallback
+dbus-daemon[17534]: [session uid=0 pid=17534 pidfd=5] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.8' (uid=0 pid=17573 comm="/usr/libexec/xdg-desktop-portal" label="docker-default (enforce)")
+
+(xdg-desktop-portal-gtk:17607): xdg-desktop-portal-gtk-WARNING **: 08:30:59.785: error: Could not connect: No such file or directory
+
+
+(xdg-desktop-portal-gtk:17607): dconf-WARNING **: 08:30:59.787: unable to open file '/etc/dconf/db/local': Failed to open file ?/etc/dconf/db/local?: open() failed: No such file or directory; expect degraded performance
+dbus-daemon[17534]: [session uid=0 pid=17534 pidfd=5] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
+
+(/usr/libexec/xdg-desktop-portal:17573): dconf-WARNING **: 08:30:59.829: unable to open file '/etc/dconf/db/local': Failed to open file ?/etc/dconf/db/local?: open() failed: No such file or directory; expect degraded performance
+
+(/usr/libexec/xdg-desktop-portal:17573): xdg-desktop-portal-WARNING **: 08:30:59.833: Failed to create RealtimeKit proxy: Could not connect: No such file or directory
+
+(/usr/libexec/xdg-desktop-portal:17573): xdg-desktop-portal-WARNING **: 08:30:59.834: Choosing gtk.portal for org.freedesktop.impl.portal.Settings as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:17573): xdg-desktop-portal-WARNING **: 08:30:59.836: Choosing gtk.portal for org.freedesktop.impl.portal.FileChooser as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:17573): xdg-desktop-portal-WARNING **: 08:30:59.837: Choosing gtk.portal for org.freedesktop.impl.portal.AppChooser as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:17573): xdg-desktop-portal-WARNING **: 08:30:59.840: Choosing gtk.portal for org.freedesktop.impl.portal.Print as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:17573): xdg-desktop-portal-WARNING **: 08:30:59.847: Choosing gtk.portal for org.freedesktop.impl.portal.Notification as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:17573): xdg-desktop-portal-WARNING **: 08:30:59.852: Choosing gtk.portal for org.freedesktop.impl.portal.Inhibit as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:17573): xdg-desktop-portal-WARNING **: 08:30:59.853: Choosing gtk.portal for org.freedesktop.impl.portal.Access as a last-resort fallback
+[W][08:30:59.855690] pw.conf      | [          conf.c: 1182 try_load_conf()] can't load config client.conf: No such file or directory
+[E][08:30:59.855704] pw.conf      | [          conf.c: 1215 pw_conf_load_conf_for_context()] can't load config client.conf: No such file or directory
+
+(/usr/libexec/xdg-desktop-portal:17573): xdg-desktop-portal-WARNING **: 08:30:59.855: Failed connect to PipeWire: Couldn't create PipeWire context
+
+(/usr/libexec/xdg-desktop-portal:17573): xdg-desktop-portal-WARNING **: 08:30:59.856: Choosing gtk.portal for org.freedesktop.impl.portal.Account as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:17573): xdg-desktop-portal-WARNING **: 08:30:59.857: Choosing gtk.portal for org.freedesktop.impl.portal.Email as a last-resort fallback
+
+(/usr/libexec/xdg-desktop-portal:17573): xdg-desktop-portal-WARNING **: 08:30:59.858: Choosing gtk.portal for org.freedesktop.impl.portal.DynamicLauncher as a last-resort fallback
+dbus-daemon[17534]: [session uid=0 pid=17534 pidfd=5] Successfully activated service 'org.freedesktop.portal.Desktop'
+dbus-daemon[17534]: [session uid=0 pid=17534 pidfd=5] Activating service name='org.freedesktop.Notifications' requested by ':1.15' (uid=0 pid=17620 comm="/usr/lib/x86_64-linux-gnu/xfce4/panel/wrapper-2.0" label="docker-default (enforce)")
+dbus-daemon[17534]: [session uid=0 pid=17534 pidfd=5] Successfully activated service 'org.freedesktop.Notifications'
+dbus-daemon[17534]: [session uid=0 pid=17534 pidfd=5] Activating service name='org.gtk.vfs.Metadata' requested by ':1.21' (uid=0 pid=17673 comm="thunar" label="docker-default (enforce)")
+dbus-daemon[17534]: [session uid=0 pid=17534 pidfd=5] Successfully activated service 'org.gtk.vfs.Metadata'
+dbus-daemon[17534]: [session uid=0 pid=17534 pidfd=5] Activating service name='org.gtk.vfs.UDisks2VolumeMonitor' requested by ':1.21' (uid=0 pid=17673 comm="thunar" label="docker-default (enforce)")
+
+(process:17685): GVFS-UDisks2-WARNING **: 08:31:20.253: Failed to connect to UDisks: Could not connect: No such file or directory
+
+(process:17685): GVFS-RemoteVolumeMonitorDaemon-WARNING **: 08:31:20.253: monitor says it's not supported
+dbus-daemon[17534]: [session uid=0 pid=17534 pidfd=5] Successfully activated service 'org.gtk.vfs.UDisks2VolumeMonitor'
+
+(process:17685): GVFS-RemoteVolumeMonitorDaemon-WARNING **: 08:31:20.255: monitor says it's not supported
+dbus-daemon[17534]: [session uid=0 pid=17534 pidfd=5] Activating service name='org.freedesktop.thumbnails.Thumbnailer1' requested by ':1.21' (uid=0 pid=17673 comm="thunar" label="docker-default (enforce)")
+
+(process:17685): GVFS-RemoteVolumeMonitorDaemon-WARNING **: 08:31:20.812: monitor says it's not supported
+
+(tumblerd:17701): GVFS-RemoteVolumeMonitor-WARNING **: 08:31:20.812: remote volume monitor with dbus name org.gtk.vfs.UDisks2VolumeMonitor is not supported
+dbus-daemon[17534]: [session uid=0 pid=17534 pidfd=5] Successfully activated service 'org.freedesktop.thumbnails.Thumbnailer1'
+
+(xfconfd:17554): xfconfd-WARNING **: 08:31:31.487: Name org.xfce.Xfconf lost on the message dbus, exiting.
+A connection to the bus can't be made
+A connection to the bus can't be made
+X connection to :99 broken (explicit kill or server shutdown).
+
+(tumblerd:17701): tumblerd-CRITICAL **: 08:31:31.551: Name org.freedesktop.thumbnails.Cache1 lost on the message dbus, exiting.
+
+(tumblerd:17701): tumblerd-CRITICAL **: 08:31:31.551: Name org.freedesktop.thumbnails.Manager1 lost on the message dbus, exiting.
+
+(tumblerd:17701): tumblerd-CRITICAL **: 08:31:31.551: Name org.freedesktop.thumbnails.Thumbnailer1 lost on the message dbus, exiting.
