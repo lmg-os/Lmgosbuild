@@ -273,7 +273,7 @@ class Win(Gtk.Window):
             b.connect("clicked", lambda _b, k=key: self.show(k)); side.pack_start(b, False, False, 0); self.btns[key] = b
             page = cls(self); page.show_all(); self.stack.add_named(page, key); self.pages[key] = page
         paned.pack1(side, False, False); paned.pack2(self.stack, True, False); paned.set_position(230)
-        self.show_all(); self.show(TOOLS[start][0] if isinstance(start, int) else start)
+        scrollable_window(self); self.show_all(); self.show(TOOLS[start][0] if isinstance(start, int) else start)
 
     def show(self, k):
         self.stack.set_visible_child_name(k)

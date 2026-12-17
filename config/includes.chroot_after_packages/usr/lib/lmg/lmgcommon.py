@@ -287,3 +287,18 @@ def block_if_restricted(what="Control Panel"):
             d.run(); d.destroy(); sys.exit(0)
     except SystemExit: raise
     except Exception: pass
+
+
+def scrollable_window(win, min_w=360, min_h=300):
+    """Puts a window's content in a ScrolledWindow so the window can be made SMALL (half a screen, a quarter) and the content scrolls
+    instead of the window refusing to shrink / tile / maximize because its content wants 900x700. Mouse wheel and touchpad scrolling work too."""
+    try:
+        child = win.get_child()
+        if child is None or isinstance(child, Gtk.ScrolledWindow): return
+        win.remove(child)
+        sw = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.AUTOMATIC, vscrollbar_policy=Gtk.PolicyType.AUTOMATIC, shadow_type=Gtk.ShadowType.NONE)
+        sw.set_propagate_natural_width(False); sw.set_propagate_natural_height(False)
+        sw.set_min_content_width(min_w); sw.set_min_content_height(min_h)
+        sw.add(child); win.add(sw); sw.show()
+    except Exception:
+        pass

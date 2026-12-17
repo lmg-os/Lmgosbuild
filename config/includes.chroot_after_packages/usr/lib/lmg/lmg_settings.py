@@ -41,7 +41,7 @@ class Win(Gtk.Window):
             b.connect("clicked", lambda _b, k=key: self.show(k)); side.pack_start(b, False, False, 0); self.btns[key] = b
             page = (more.Page(self, section=key) if key in MORE else mod.Page(self, section=key)); page.show_all(); self.stack.add_named(page, key)
         paned.pack1(side, False, False); paned.pack2(self.stack, True, False); paned.set_position(210)
-        self.show_all(); self.show(start if start in self.btns else "about")
+        scrollable_window(self); self.show_all(); self.show(start if start in self.btns else "about")
         self.cam_watch()
         GLib.timeout_add_seconds(3, lambda: (self.cam_watch(), True)[1])
 

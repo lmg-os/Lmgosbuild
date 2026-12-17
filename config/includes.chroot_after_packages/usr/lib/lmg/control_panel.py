@@ -44,7 +44,7 @@ class Win(Gtk.Window):
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=240)
         paned.pack1(side, False, False); paned.pack2(self.stack, True, False)
         self.connect("size-allocate", self.on_size)
-        self.show_all(); self.show_page(start)
+        scrollable_window(self); self.show_all(); self.show_page(start)
         self._fade()
 
     def _fade(self):

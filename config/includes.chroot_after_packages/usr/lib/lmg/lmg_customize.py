@@ -48,7 +48,7 @@ class Win(Gtk.Window):
         self.btn_apply = Gtk.Button(label=L("Apply", "اعمال")); self.btn_apply.get_style_context().add_class("suggested-action"); self.btn_apply.connect("clicked", self.apply)
         bar.pack_end(self.btn_apply, False, False, 0); bar.pack_end(self.btn_rev, False, False, 0)
         root.pack_start(bar, False, False, 0)
-        self.show_all(); self.mark()
+        scrollable_window(self); self.show_all(); self.mark()
 
     # -- state --
     def set(self, k, v):

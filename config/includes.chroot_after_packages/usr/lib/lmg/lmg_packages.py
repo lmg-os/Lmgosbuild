@@ -76,7 +76,7 @@ class Win(Gtk.Window):
         ex = Gtk.Expander(label="Log"); self.log = Gtk.TextView(editable=False, monospace=True)
         ls = Gtk.ScrolledWindow(); ls.set_size_request(-1, 130); ls.add(self.log); ex.add(ls); root.pack_start(ex, False, False, 0)
         self.expander = ex
-        self.show_all(); self.reload()
+        scrollable_window(self); self.show_all(); self.reload()
 
     def on_mode(self, b, k):
         if b.get_active(): self.mode_id = k; self.later()

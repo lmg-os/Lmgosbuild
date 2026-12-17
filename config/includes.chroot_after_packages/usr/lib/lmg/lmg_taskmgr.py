@@ -52,7 +52,7 @@ class Win(Gtk.Window):
         self.nb.append_page(self.build_performance(), Gtk.Label(label=L("Performance", "کارایی")))
         self.nb.append_page(self.build_startup(), Gtk.Label(label=L("Startup", "برنامه‌های شروع")))
         self.nb.connect("switch-page", lambda nb, pg, i: GLib.idle_add(self.tick, True))
-        self.show_all(); self.tick(True); self.timer = GLib.timeout_add_seconds(1, self.tick)
+        scrollable_window(self); self.show_all(); self.tick(True); self.timer = GLib.timeout_add_seconds(1, self.tick)
         self.connect("destroy", lambda *_: (GLib.source_remove(self.timer), Gtk.main_quit()))
 
     # ---------------- processes ----------------
