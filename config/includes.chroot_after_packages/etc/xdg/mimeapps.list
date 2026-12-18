@@ -1,4 +1,9 @@
 [Default Applications]
+application/vnd.debian.binary-package=lmg-app-installer.desktop;
+application/x-deb=lmg-app-installer.desktop;
+application/vnd.appimage=lmg-app-installer.desktop;
+application/x-iso9660-appimage=lmg-app-installer.desktop;
+application/vnd.flatpak.ref=lmg-app-installer.desktop;
 application/vnd.openxmlformats-officedocument.wordprocessingml.document=minesword-office.desktop;
 application/msword=minesword-office.desktop;
 application/vnd.oasis.opendocument.text=minesword-office.desktop;

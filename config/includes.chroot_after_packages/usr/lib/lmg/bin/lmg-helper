@@ -608,6 +608,26 @@ def cmd_pkg_install():
         rc = net_retry(lambda: sh(cmd, env=_apt_env()).returncode)
     return rc
 
+def cmd_deb_install():
+    """Install a .deb the user picked (LMG App Installer). apt resolves and downloads what it needs; the file is copied first so apt can read it."""
+    if len(sys.argv) < 3: return 2
+    src = os.path.realpath(sys.argv[2])
+    if not (os.path.isfile(src) and src.lower().endswith(".deb")):
+        print("not a .deb file", file=sys.stderr); return 2
+    if sh(["dpkg-deb", "--info", src], capture_output=True).returncode != 0:
+        print("This file is not a valid .deb package.", file=sys.stderr); return 3
+    os.makedirs("/var/lib/lmg/inst", exist_ok=True)
+    dst = "/var/lib/lmg/inst/pkg.deb"
+    shutil.copyfile(src, dst); os.chmod(dst, 0o644)
+    _wait_apt()
+    cmd = ["apt-get", "-y", "-o", "DPkg::Lock::Timeout=120"] + APT_NET + ["-o", "Dpkg::Options::=--force-confold", "install", dst]
+    rc = net_retry(lambda: sh(cmd, env=_apt_env()).returncode)
+    if rc != 0:
+        sh(["dpkg", "--configure", "-a"], env=_apt_env()); rc = net_retry(lambda: sh(cmd, env=_apt_env()).returncode)
+    try: os.remove(dst)
+    except OSError: pass
+    return rc
+
 def removal_plan(names):
     """Packages apt would remove (simulation). Returns (set, error)."""
     r = subprocess.run(["apt-get", "-s", "remove"] + names, env=_apt_env(), capture_output=True, text=True)
@@ -1169,7 +1189,7 @@ CMDS = {
     "update-apply": cmd_update_apply, "driver-scan": cmd_driver_scan, "driver-download": cmd_driver_download,
     "driver-download-run": cmd_driver_download_run, "driver-apply": cmd_driver_apply, "printer-fix": cmd_printer_fix, "driver-install": cmd_driver_install, "driver-install-run": cmd_driver_install_run,
     "rollback-apply": cmd_rollback_apply, "wine32": cmd_wine32, "usb-repair": cmd_usb_repair, "usb-rescan": cmd_usb_rescan, "usb-trust": cmd_usb_trust, "usb-config": cmd_usb_config, "autologin": cmd_autologin, "fix-home": cmd_fix_home, "fastboot-on": cmd_fastboot_on, "fastboot-off": cmd_fastboot_off, "fastboot-default": cmd_fastboot_default,
-    "upgrade-check": cmd_upgrade_check, "upgrade-download": cmd_upgrade_download, "upgrade-apply": cmd_upgrade_apply, "locale-set": cmd_locale_set, "pkg-update": cmd_pkg_update, "pkg-install": cmd_pkg_install, "pkg-remove": cmd_pkg_remove, "pkg-plan": cmd_pkg_plan,
+    "upgrade-check": cmd_upgrade_check, "upgrade-download": cmd_upgrade_download, "upgrade-apply": cmd_upgrade_apply, "locale-set": cmd_locale_set, "pkg-update": cmd_pkg_update, "pkg-install": cmd_pkg_install, "deb-install": cmd_deb_install, "pkg-remove": cmd_pkg_remove, "pkg-plan": cmd_pkg_plan,
     "persist-create": cmd_persist_create, "persist-remove": cmd_persist_remove, "usb-write": cmd_usb_write, "boot-repair": cmd_boot_repair, "driver-set-install": cmd_driver_set_install, "repos-enable": cmd_repos_enable, "firewall": cmd_firewall, "service-set": cmd_service_set, "connector-fw": cmd_connector_fw,
     "recovery-refresh": cmd_recovery_refresh, "repair-reboot": cmd_repair_reboot, "boot-style": cmd_boot_style, "grub-style": cmd_grub_style,
     "game-boost": cmd_game_boost, "game-unboost": cmd_game_unboost, "gaming-on": cmd_gaming_on, "gaming-off": cmd_gaming_off, "gaming-state": cmd_gaming_state,

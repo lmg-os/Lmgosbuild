@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=LMG App Installer
+Name[fa]=نصب‌کننده‌ی برنامه LMG
+Comment=Install a program from a .deb, AppImage, .run, Flatpak or archive file
+Comment[fa]=نصب برنامه از روی فایل deb، AppImage، run، Flatpak یا آرشیو
+Exec=lmg-app-installer %f
+Icon=lmg-packages
+Terminal=false
+Categories=System;PackageManager;
+MimeType=application/vnd.debian.binary-package;application/x-deb;application/vnd.appimage;application/x-iso9660-appimage;application/vnd.flatpak.ref;application/vnd.flatpak;application/x-flatpak;application/x-flatpak-ref;application/x-makeself;
+StartupNotify=true
