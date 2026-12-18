@@ -263,11 +263,39 @@ def page_screenshot():
         note(L("PrtSc: as chosen above   |   Alt+PrtSc: the window in front   |   Shift+PrtSc or Win+Shift+S: pick an area (Esc cancels)",
                "PrtSc: طبق انتخاب بالا   |   Alt+PrtSc: پنجرهٔ جلو   |   Shift+PrtSc یا Win+Shift+S: انتخاب ناحیه (Esc لغو می‌کند)")))]
 
+def page_record():
+    import lmg_record
+    cur = lmg_record.settings()
+    def put(k, v):
+        d = load_settings(); d[k] = v; save_settings(d)
+    folder_btn = Gtk.Button(label=lmg_record.out_path.__globals__["videos_dir"]() if not cur["rec_dir"] else cur["rec_dir"])
+    def pick(b):
+        dlg = Gtk.FileChooserNative(title=L("Where to save recordings", "محل ذخیرهٔ ضبط‌ها"), action=Gtk.FileChooserAction.SELECT_FOLDER, transient_for=b.get_toplevel())
+        if dlg.run() == Gtk.ResponseType.ACCEPT:
+            f = dlg.get_filename(); put("rec_dir", f); b.set_label(f)
+    folder_btn.connect("clicked", pick)
+    start = Gtk.Button(label=L("Start recording", "شروع ضبط"))
+    def go(b):
+        w = b.get_toplevel(); w.hide()
+        def fire():
+            spawn(["lmg-record", "start"]); w.destroy(); return False
+        GLib.timeout_add(900, fire)
+    start.connect("clicked", go)
+    return [group(L("Screen recording", "ضبط صفحه"),
+        note(L("Press Start: this window closes and recording begins. Press Win+Shift+R again to stop; you will get a message when the video is saved.",
+               "دکمهٔ شروع را بزنید: این پنجره بسته می‌شود و ضبط آغاز می‌شود. برای توقف دوباره Win+Shift+R را بزنید؛ پس از ذخیرهٔ ویدیو پیام می‌گیرید.")),
+        row(L("Save recordings in", "ذخیرهٔ ضبط‌ها در"), folder_btn),
+        combo_row(L("Frames per second", "فریم بر ثانیه"), [(15, "15"), (24, "24"), (30, "30"), (60, "60")], cur["rec_fps"], lambda v: put("rec_fps", int(v))),
+        combo_row(L("Quality", "کیفیت"), [("low", L("Small file", "حجم کم")), ("normal", L("Normal", "معمولی")), ("high", L("Best", "بهترین"))], cur["rec_quality"], lambda v: put("rec_quality", v)),
+        combo_row(L("Sound", "صدا"), [("none", L("No sound", "بدون صدا")), ("mic", L("Microphone", "میکروفون")), ("system", L("Computer sound", "صدای سیستم")), ("both", L("Both", "هر دو"))], cur["rec_audio"], lambda v: put("rec_audio", v)),
+        sw_row(L("Show a message when it starts and is saved", "نمایش پیام هنگام شروع و ذخیره"), cur["rec_notify"], lambda v: put("rec_notify", v)),
+        row(L("Start now", "شروع همین حالا"), start))]
+
 def page_facelock():
     import face_ui
     return face_ui.page()
 
-PAGES = {"facelock": page_facelock, "screenshot": page_screenshot, "about": page_about, "display": page_display, "taskbar": page_taskbar, "desktop": page_desktop, "windows": page_windows, "power": page_power}
+PAGES = {"record": page_record, "facelock": page_facelock, "screenshot": page_screenshot, "about": page_about, "display": page_display, "taskbar": page_taskbar, "desktop": page_desktop, "windows": page_windows, "power": page_power}
 
 class Page(PageBase):
     def __init__(self, win=None, section="about"):
