@@ -1176,6 +1176,57 @@ def cmd_acct():
         print(str(e)); return 3
     print("usage"); return 2
 
+# ---- Minesword Services toolbox (fixed commands only, no user-supplied arguments)
+def cmd_svc_fstrim():
+    return sh(["fstrim", "-av"]).returncode
+
+def cmd_svc_dns_flush():
+    if shutil.which("resolvectl") and sh(["resolvectl", "flush-caches"]).returncode == 0: print("DNS cache cleared."); return 0
+    return sh(["systemctl", "restart", "NetworkManager"]).returncode
+
+def cmd_svc_net_restart():
+    return sh(["systemctl", "restart", "NetworkManager"]).returncode
+
+def cmd_svc_bt_restart():
+    return sh(["systemctl", "restart", "bluetooth"]).returncode
+
+def cmd_svc_time_sync():
+    sh(["timedatectl", "set-ntp", "true"])
+    sh(["systemctl", "restart", "systemd-timesyncd"])
+    time.sleep(3)
+    return sh(["timedatectl", "status"]).returncode
+
+def cmd_svc_fix_packages():
+    env = dict(os.environ, DEBIAN_FRONTEND="noninteractive")
+    for c in (["dpkg", "--configure", "-a"], ["apt-get", "-y", "-f", "install"] + APT_NET):
+        print("$", " ".join(c), flush=True)
+        if net_retry(lambda: sh(c, env=env).returncode) != 0: return 1
+    return 0
+
+def cmd_svc_failed_units():
+    return sh(["systemctl", "--failed", "--no-pager"]).returncode
+
+def cmd_svc_journal_errors():
+    return sh(["journalctl", "-p", "err", "-b", "--no-pager", "-n", "80"]).returncode
+
+def cmd_svc_wifi_passwords():
+    out = subprocess.run(["nmcli", "-t", "-f", "NAME,TYPE", "connection", "show"], capture_output=True, text=True).stdout
+    for ln in out.splitlines():
+        name, _, typ = ln.rpartition(":")
+        if "wireless" not in typ: continue
+        pw = subprocess.run(["nmcli", "-s", "-g", "802-11-wireless-security.psk", "connection", "show", name], capture_output=True, text=True).stdout.strip()
+        print("%s : %s" % (name, pw or "(open network / no password)"))
+    return 0
+
+def cmd_svc_icon_cache():
+    for c in (["fc-cache", "-f"], ["update-desktop-database"], ["gtk-update-icon-cache", "-f", "/usr/share/icons/LMG-Neon"]):
+        if shutil.which(c[0]): sh(c, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    print("Font, icon and application caches rebuilt."); return 0
+
+CMDS_SVC = {"svc-fstrim": cmd_svc_fstrim, "svc-dns-flush": cmd_svc_dns_flush, "svc-net-restart": cmd_svc_net_restart, "svc-bt-restart": cmd_svc_bt_restart,
+            "svc-time-sync": cmd_svc_time_sync, "svc-fix-packages": cmd_svc_fix_packages, "svc-failed-units": cmd_svc_failed_units,
+            "svc-journal-errors": cmd_svc_journal_errors, "svc-wifi-passwords": cmd_svc_wifi_passwords, "svc-icon-cache": cmd_svc_icon_cache}
+
 CMDS = {
     "acct": cmd_acct,
     "ntfs-repair": cmd_ntfs_repair,
@@ -1194,6 +1245,8 @@ CMDS = {
     "recovery-refresh": cmd_recovery_refresh, "repair-reboot": cmd_repair_reboot, "boot-style": cmd_boot_style, "grub-style": cmd_grub_style,
     "game-boost": cmd_game_boost, "game-unboost": cmd_game_unboost, "gaming-on": cmd_gaming_on, "gaming-off": cmd_gaming_off, "gaming-state": cmd_gaming_state,
 }
+
+CMDS.update(CMDS_SVC)
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] not in CMDS:

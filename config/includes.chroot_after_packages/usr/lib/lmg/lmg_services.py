@@ -256,6 +256,10 @@ import services_extra as _X
 for _n, _i, _c in (("svc_health", "utilities-system-monitor-symbolic", _X.HealthPage), ("svc_startup", "system-run-symbolic", _X.StartupPage), ("svc_logs", "text-x-generic-symbolic", _X.LogsPage),
                    ("svc_net", "network-wired-symbolic", _X.NetPage), ("svc_big", "drive-harddisk-symbolic", _X.BigFilesPage)):
     TOOLS.append((_n, _i, _c))
+import services_tools as _T
+_X.NAMES.update(_T.NAMES)
+for _n, _i, _c in _T.make_pages():
+    TOOLS.append((_n, _i, _c))
 
 
 class Win(Gtk.Window):
@@ -265,7 +269,7 @@ class Win(Gtk.Window):
         side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); side.get_style_context().add_class("lmg-side")
         title = Gtk.Label(label=t("svc_app")); title.get_style_context().add_class("lmg-title"); title.set_margin_top(16); title.set_margin_bottom(10)
         side.pack_start(title, False, False, 0)
-        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=150); self.btns = {}; self.pages = {}
+        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=150); self.btns = {}; self.pages = {}; self.stack.set_hhomogeneous(False)
         for key, icon, cls in TOOLS:
             b = Gtk.Button(); b.get_style_context().add_class("lmg-nav"); b.set_relief(Gtk.ReliefStyle.NONE)
             h = Gtk.Box(spacing=8); h.pack_start(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.BUTTON), False, False, 0)

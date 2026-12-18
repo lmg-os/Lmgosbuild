@@ -32,7 +32,7 @@ class Win(Gtk.Window):
         side.pack_start(title, False, False, 0)
         self.search = Gtk.SearchEntry(placeholder_text=L("Find a setting", "جستجوی تنظیمات")); self.search.set_margin_start(10); self.search.set_margin_end(10); self.search.set_margin_bottom(8)
         self.search.connect("search-changed", self.on_search); side.pack_start(self.search, False, False, 0)
-        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=150)
+        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=150); self.stack.set_hhomogeneous(False)
         self.btns = {}
         mod = importlib.import_module("settings"); more = importlib.import_module("settings_more"); self.words = {}
         for key, icon, label, words in CATS:

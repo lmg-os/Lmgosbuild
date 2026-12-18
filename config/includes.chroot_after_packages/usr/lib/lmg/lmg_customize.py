@@ -30,7 +30,7 @@ class Win(Gtk.Window):
         root.pack_start(heading("LMG Customize", L("Make the desktop yours - colours, windows, panel, tiling, mouse, boot and shutdown screens.",
                                                   "دسکتاپ را مال خودت کن - رنگ، پنجره، پنل، تایلینگ، موس و صفحهٔ روشن و خاموش شدن.")), False, False, 0)
         body = Gtk.Box(spacing=12); root.pack_start(body, True, True, 0)
-        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
+        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE); self.stack.set_hhomogeneous(False)
         side = Gtk.StackSidebar(); side.set_stack(self.stack); side.set_size_request(190, -1); body.pack_start(side, False, False, 0)
         body.pack_start(self.stack, True, True, 0)
         for key, title_, fn in (("presets", L("Looks", "ظاهرهای آماده"), self.pg_presets), ("colors", L("Colours", "رنگ‌ها"), self.pg_colors),

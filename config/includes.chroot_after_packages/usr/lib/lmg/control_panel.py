@@ -41,7 +41,7 @@ class Win(Gtk.Window):
         side.pack_start(Gtk.Box(), True, True, 0)
         tm = Gtk.Label(label=f"{t('team')}\n{t('version')} {VERSION}  ·  Build {BUILD}"); tm.get_style_context().add_class("lmg-team"); tm.set_justify(Gtk.Justification.CENTER)
         tm.set_margin_bottom(12); side.pack_start(tm, False, False, 0)
-        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=240)
+        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=240); self.stack.set_hhomogeneous(False)
         paned.pack1(side, False, False); paned.pack2(self.stack, True, False)
         self.connect("size-allocate", self.on_size)
         scrollable_window(self); self.show_all(); self.show_page(start)
