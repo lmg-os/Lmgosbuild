@@ -1,0 +1,20 @@
+"""LMG OS 2.1: download/upload speed on the taskbar (xfce4-genmon). Added for upgraded users only when the plugin is installed on this system."""
+import glob, os, subprocess
+
+def migrate(ctx):
+    if not glob.glob("/usr/lib/*/xfce4/panel/plugins/libgenmon.so"): return
+    def xq(*a): return subprocess.run(["xfconf-query", "-c", "xfce4-panel"] + list(a), capture_output=True, text=True, timeout=10)
+    try:
+        r = xq("-p", "/panels/panel-1/plugin-ids")
+        ids = [int(x) for x in r.stdout.split() if x.isdigit()]
+        if not ids or 16 in ids: return
+        for prop, typ, val in (("", "string", "genmon"), ("/command", "string", "/usr/lib/lmg/bin/lmg-netspeed"), ("/update-period", "uint", "1000"),
+                               ("/use-label", "bool", "false"), ("/font", "string", "Sans 7")):
+            xq("-p", "/plugins/plugin-16" + prop, "-n", "-t", typ, "-s", val)
+        ids.insert(ids.index(9) + 1 if 9 in ids else len(ids), 16)
+        args = ["-p", "/panels/panel-1/plugin-ids", "-n", "-a"]
+        for i in ids: args += ["-t", "int", "-s", str(i)]
+        xq("-p", "/panels/panel-1/plugin-ids", "-r"); xq(*args)
+        subprocess.Popen(["xfce4-panel", "-r"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception as e:
+        ctx.log.append("netspeed: " + str(e))

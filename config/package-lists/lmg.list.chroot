@@ -114,6 +114,7 @@ unzip
 gufw
 xfce4-xkb-plugin
 xfce4-clipman-plugin
+xfce4-genmon-plugin
 gstreamer1.0-plugins-good
 gstreamer1.0-plugins-bad
 gstreamer1.0-libav
