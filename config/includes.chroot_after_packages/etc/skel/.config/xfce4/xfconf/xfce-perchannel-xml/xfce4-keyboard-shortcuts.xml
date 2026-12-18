@@ -14,6 +14,8 @@
       <property name="&lt;Super&gt;&lt;Shift&gt;s" type="string" value="lmg-shot --region"/>
       <property name="&lt;Super&gt;l" type="string" value="lmg-lock"/>
       <property name="&lt;Super&gt;&lt;Shift&gt;r" type="string" value="lmg-record toggle"/>
+      <property name="&lt;Alt&gt;Tab" type="string" value="lmg-alttab"/>
+      <property name="&lt;Alt&gt;&lt;Shift&gt;Tab" type="string" value="lmg-alttab back"/>
       <property name="&lt;Super&gt;v" type="string" value="xfce4-popup-clipman"/>
       <property name="&lt;Super&gt;t" type="string" value="lmg-tile toggle"/>
       <property name="&lt;Super&gt;f" type="string" value="lmg-tile float"/>
@@ -35,6 +37,8 @@
     <property name="custom" type="empty">
       <property name="override" type="bool" value="true"/>
       <property name="&lt;Alt&gt;F3" type="string" value="void_key"/>
+      <property name="&lt;Alt&gt;Tab" type="string" value="void_key"/>
+      <property name="&lt;Alt&gt;&lt;Shift&gt;Tab" type="string" value="void_key"/>
     </property>
   </property>
 </channel>
