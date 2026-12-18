@@ -5,8 +5,8 @@ import subprocess
 DEFAULT = {"labels": False, "grouping": "never", "all_workspaces": False, "clock24": True, "clock_date": True, "clock_seconds": False,
            "launchers": True, "tray": True, "volume": True, "battery": True, "keyboard": True, "autohide": "never"}
 # plugin ids of the default panel (see skel xfce4-panel.xml); the order is the order on the panel
-ORDER = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 15, 14, 12]
-GROUP = {"launchers": {2, 3, 4, 5, 15}, "tray": {9}, "volume": {10}, "battery": {11}, "keyboard": {14}}
+ORDER = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 15, 12]
+GROUP = {"launchers": {2, 3, 4, 5}, "tray": {9}, "volume": {10}, "battery": {11}, "keyboard": set()}
 TASKLIST, CLOCK = 7, 12
 GROUPING = {"never": 0, "always": 1, "auto": 2}
 AUTOHIDE = {"never": 0, "smart": 1, "always": 2}

@@ -22,6 +22,5 @@ def build(settings, save):
             sw_row(L("Notification area (tray)", "ناحیهٔ اعلان (سینی)"), cfg["tray"], lambda v: changed("tray", v)),
             sw_row(L("Volume", "صدا"), cfg["volume"], lambda v: changed("volume", v)),
             sw_row(L("Battery and power", "باتری و برق"), cfg["battery"], lambda v: changed("battery", v)),
-            sw_row(L("Keyboard language", "زبان کیبورد"), cfg["keyboard"], lambda v: changed("keyboard", v)),
             note(L("Size, position, hiding and clock format are above; colours are in LMG Customize → Panel.", "اندازه، جایگاه، حالت و رنگ تسک‌بار در LMG Customize ← پنل است."))]
     return group(L("Taskbar", "تسک‌بار"), *rows)

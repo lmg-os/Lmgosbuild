@@ -6,7 +6,7 @@ class TB(unittest.TestCase):
         c = T.normalize(None); self.assertEqual(T.plugin_ids(c), T.ORDER)
     def test_hide(self):
         c = T.normalize({"launchers": False, "tray": False}); ids = T.plugin_ids(c)
-        for i in (2, 3, 4, 5, 15, 9): self.assertNotIn(i, ids)
+        for i in (2, 3, 4, 5, 9): self.assertNotIn(i, ids)
         self.assertIn(7, ids); self.assertIn(12, ids)
     def test_bad_values(self):
         c = T.normalize({"grouping": "x", "autohide": 9, "labels": "junk"}); self.assertEqual(c["grouping"], "never"); self.assertEqual(c["autohide"], "never")

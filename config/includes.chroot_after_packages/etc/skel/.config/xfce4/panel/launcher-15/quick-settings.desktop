@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Quick Settings
+Name[fa]=تنظیمات سریع
+Exec=lmg-quick-settings
+Icon=lmg-quick-settings
+Terminal=false
+StartupNotify=true

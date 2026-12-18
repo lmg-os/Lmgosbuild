@@ -23,7 +23,6 @@
         <value type="int" value="10"/>
         <value type="int" value="11"/>
         <value type="int" value="15"/>
-        <value type="int" value="14"/>
         <value type="int" value="12"/>
       </property>
     </property>
@@ -31,7 +30,7 @@
   <property name="plugins" type="empty">
     <property name="plugin-1" type="string" value="whiskermenu"/>
     <property name="plugin-15" type="string" value="launcher">
-      <property name="items" type="array"><value type="string" value="language.desktop"/></property>
+      <property name="items" type="array"><value type="string" value="quick-settings.desktop"/></property>
     </property>
     <property name="plugin-2" type="string" value="launcher">
       <property name="items" type="array"><value type="string" value="firefox.desktop"/></property>
@@ -68,12 +67,6 @@
       <property name="enable-keyboard-shortcuts" type="bool" value="true"/>
     </property>
     <property name="plugin-11" type="string" value="power-manager-plugin"/>
-    <property name="plugin-14" type="string" value="xkb">
-      <property name="display-type" type="uint" value="0"/>
-      <property name="display-name" type="uint" value="1"/>
-      <property name="display-scale" type="uint" value="55"/>
-      <property name="group-policy" type="uint" value="0"/>
-    </property>
     <property name="plugin-12" type="string" value="clock">
       <property name="digital-layout" type="uint" value="3"/>
       <property name="digital-time-format" type="string" value="%H:%M"/>

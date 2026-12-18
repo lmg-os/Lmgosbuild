@@ -159,6 +159,8 @@ class Service:
 
     # ---- protocol
     def notify(self, app, rid, icon, summary, body, actions, hints, timeout):
+        if os.path.exists(os.path.expanduser("~/.cache/lmg/dnd")) and not (hints.get("urgency") == 2):   # Do Not Disturb (Quick Settings): only critical messages are shown
+            self.next_id += 1; return self.next_id
         urgency = hints.get("urgency", 1)
         if timeout < 0: timeout = 0 if urgency == 2 else DEFAULT_MS
         if rid and rid in self.popups:

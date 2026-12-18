@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Quick Settings
+Name[fa]=تنظیمات سریع
+Comment=Wi-Fi, Bluetooth, volume, brightness, battery and Do Not Disturb
+Comment[fa]=وای‌فای، بلوتوث، صدا، روشنایی، باتری و مزاحم نشوید
+Exec=lmg-quick-settings
+Icon=lmg-quick-settings
+Terminal=false
+Categories=Settings;
+StartupNotify=true
