@@ -291,11 +291,30 @@ def page_record():
         sw_row(L("Show a message when it starts and is saved", "نمایش پیام هنگام شروع و ذخیره"), cur["rec_notify"], lambda v: put("rec_notify", v)),
         row(L("Start now", "شروع همین حالا"), start))]
 
+def page_touchpad():
+    import lmg_touchpad
+    cur = lmg_touchpad.settings()
+    def put(k, v):
+        d = load_settings(); d[k] = v; save_settings(d); spawn(["lmg-touchpad", "apply"])
+    rows = []
+    if not lmg_touchpad.touchpad_event_nodes():
+        rows.append(note(L("No touchpad was found on this computer. The options below apply when one is connected.", "تاچ‌پدی روی این کامپیوتر پیدا نشد. گزینه‌های زیر با وصل‌شدن تاچ‌پد اعمال می‌شود.")))
+    rows += [sw_row(L("Tap to click", "کلیک با ضربه"), cur["tp_tap"], lambda v: put("tp_tap", v)),
+        sw_row(L("Natural scrolling", "اسکرول طبیعی"), cur["tp_natural"], lambda v: put("tp_natural", v), L("Content follows your fingers, like a phone.", "محتوا مثل گوشی با انگشت حرکت می‌کند.")),
+        sw_row(L("Ignore the touchpad while typing", "نادیده‌گرفتن تاچ‌پد هنگام تایپ"), cur["tp_dwt"], lambda v: put("tp_dwt", v)),
+        combo_row(L("Right click", "کلیک راست"), [("two", L("Two-finger click", "کلیک دو انگشتی")), ("corner", L("Bottom-right corner", "گوشهٔ پایین-راست"))], cur["tp_rightclick"], lambda v: put("tp_rightclick", v)),
+        scale_row(L("Pointer speed", "سرعت اشاره‌گر"), -10, 10, 1, int(round(cur["tp_speed"] * 10)), lambda v: put("tp_speed", int(v) / 10.0))]
+    return [group(L("Touchpad", "تاچ‌پد"), *rows),
+        group(L("Gestures", "ژست‌ها"),
+        sw_row(L("Three-finger gestures", "ژست‌های سه‌انگشتی"), cur["tp_gestures"], lambda v: put("tp_gestures", v)),
+        note(L("3 fingers up: all desktops (add a new clean desktop, switch or close).   3 fingers left / right: window to the left / right half.   3 fingers down: maximize, or back to normal size.",
+               "۳ انگشت بالا: نمای همهٔ دسکتاپ‌ها (افزودن دسکتاپ تمیز، جابه‌جایی یا بستن).   ۳ انگشت چپ / راست: پنجره نیمهٔ چپ / راست صفحه.   ۳ انگشت پایین: بزرگ‌کردن یا بازگشت به اندازهٔ قبل.")))]
+
 def page_facelock():
     import face_ui
     return face_ui.page()
 
-PAGES = {"record": page_record, "facelock": page_facelock, "screenshot": page_screenshot, "about": page_about, "display": page_display, "taskbar": page_taskbar, "desktop": page_desktop, "windows": page_windows, "power": page_power}
+PAGES = {"touchpad": page_touchpad, "record": page_record, "facelock": page_facelock, "screenshot": page_screenshot, "about": page_about, "display": page_display, "taskbar": page_taskbar, "desktop": page_desktop, "windows": page_windows, "power": page_power}
 
 class Page(PageBase):
     def __init__(self, win=None, section="about"):

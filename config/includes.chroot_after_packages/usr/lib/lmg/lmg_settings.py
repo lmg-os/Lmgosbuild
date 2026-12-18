@@ -5,7 +5,7 @@ sys.path.insert(0, "/usr/lib/lmg"); sys.path.insert(0, "/usr/lib/lmg/modules")
 from lmgcommon import *
 
 from settings_more import L
-MORE = ("record", "facelock", "about", "display", "taskbar", "desktop", "windows", "power", "screenshot")
+MORE = ("touchpad", "record", "facelock", "about", "display", "taskbar", "desktop", "windows", "power", "screenshot")
 # key, icon, label, search words
 CATS = [("about", "computer-symbolic", L("System", "سیستم"), "about system version device name memory cpu"),
         ("display", "video-display-symbolic", L("Display", "نمایشگر"), "display screen resolution scale dpi font cursor size"),
@@ -16,6 +16,7 @@ CATS = [("about", "computer-symbolic", L("System", "سیستم"), "about system 
         ("sidebar", "view-sidebar-symbolic", t("sidebar"), "sidebar dock pin"),
         ("power", "battery-symbolic", L("Power and sleep", "برق و خواب"), "power sleep battery lid screen off button"),
         ("screenshot", "applets-screenshooter-symbolic", L("Screenshot", "اسکرین‌شات"), "screenshot print screen prtsc capture picture folder"),
+        ("touchpad", "input-touchpad-symbolic", L("Touchpad", "تاچ‌پد"), "touchpad gestures tap click scroll natural pointer speed swipe fingers mouse"),
         ("record", "media-record-symbolic", L("Screen recording", "ضبط صفحه"), "screen record recorder video capture screencast hotkey"),
         ("facelock", "camera-web-symbolic", L("Face Lock", "قفل چهره"), "face lock camera unlock face recognition login lock screen webcam"),
         ("startup", "system-run-symbolic", t("set_startup"), "startup fast boot login automatic sign in"),

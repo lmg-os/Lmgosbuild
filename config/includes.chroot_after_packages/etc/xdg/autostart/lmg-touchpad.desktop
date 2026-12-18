@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=LMG Touchpad
+Exec=sh -c "lmg-touchpad apply; exec lmg-touchpad daemon"
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

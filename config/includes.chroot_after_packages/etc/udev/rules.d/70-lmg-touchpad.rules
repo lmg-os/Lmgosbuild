@@ -1,0 +1,2 @@
+# Let the person at the screen read the touchpad (3-finger gestures in LMG Touchpad).
+SUBSYSTEM=="input", ENV{ID_INPUT_TOUCHPAD}=="1", TAG+="uaccess"

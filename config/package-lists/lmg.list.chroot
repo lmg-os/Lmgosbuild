@@ -266,3 +266,5 @@ python3-opencv
 qt5-gtk-platformtheme
 qt6-gtk-platformtheme
 dconf-cli
+libinput-tools
+xinput
