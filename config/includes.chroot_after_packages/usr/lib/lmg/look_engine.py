@@ -481,6 +481,9 @@ def apply(look, run=_run, restart=True):
     plan = xfconf_plan(look)
     # running programs keep the old pictures when the icon theme is rebuilt under the same name: switch away and back so every GTK program reloads
     run(["xfconf-query", "-c", "xsettings", "-p", "/Net/IconThemeName", "-n", "-t", "string", "-s", "hicolor"]); time.sleep(0.4)
+    # same for the window frames: xfwm4 reloads its theme only when the theme NAME changes, so a new colour under the same name (LMG-Custom) was never shown
+    if win_delta(look) != 0:
+        run(["xfconf-query", "-c", "xfwm4", "-p", "/general/theme", "-n", "-t", "string", "-s", "LMG-Neon"]); time.sleep(0.5)
     _xfconf(plan, run)
     if restart:
         run(["xfce4-panel", "-r"]); run(["sh", "-c", "lmg-session-apply >/dev/null 2>&1 &"])

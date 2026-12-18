@@ -67,6 +67,12 @@ class Sidebar(Gtk.Window):
         d = Gdk.Display.get_default(); mon = d.get_primary_monitor() or d.get_monitor(0)
         g = mon.get_geometry(); wa = mon.get_workarea()
         self.sx, self.sw = g.x, g.width; self.y0 = wa.y; self.hgt = max(300, wa.height)
+        # a floating taskbar (island / dock) is not full width: the sidebar then runs the whole height of the screen instead of stopping above the gap the taskbar leaves
+        try:
+            import json
+            if json.load(open(os.path.expanduser("~/.config/lmg/look/look.json"))).get("panel_style", "bar") in ("island", "dock"):
+                self.y0 = g.y; self.hgt = max(300, g.height)
+        except Exception: pass
         # never wider than a third of the screen, so a small screen can never push the panel outside
         self.W = min(self.cfg["width"], max(SL.MIN_W, self.sw // 3 if self.sw < 3 * SL.MAX_W else SL.MAX_W))
     def cur_w(self): return self.W

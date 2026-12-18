@@ -158,7 +158,30 @@ def page_taskbar():
         combo_row(L("Time format", "قالب زمان"), [("%R", L("24 hour (14:30)", "۲۴ ساعته (14:30)")), ("%I:%M %p", L("12 hour (2:30 PM)", "۱۲ ساعته (2:30 PM)")), ("%R:%S", L("24 hour with seconds", "۲۴ ساعته با ثانیه"))],
                   fmt, lambda v: clock and xset(ch, "/plugins/%s/digital-format" % clock, "string", v)),
         button_row(L("Date, time zone and network time", "تاریخ، منطقهٔ زمانی و زمان شبکه"), L("Open", "باز کردن"), ["xfce4-terminal", "-e", "bash -c 'timedatectl; echo; echo \"sudo timedatectl set-timezone Asia/Tehran\"; exec bash'"])),
+        pinned_group(),
         __import__("taskbar_ui").build(*_tb_settings())]
+
+def pinned_group():
+    import taskbar_pins as TP
+    rows = []
+    for n in TP.SLOTS:
+        b = Gtk.Button(label=L("Change…", "تغییر…"))
+        lab = Gtk.Label(label=TP.slot_name(n), xalign=0)
+        def pick(btn, n=n, lab=lab):
+            dlg = Gtk.AppChooserDialog(content_type="application/octet-stream", transient_for=btn.get_toplevel(), modal=True)
+            dlg.set_title(L("Choose an app for the taskbar", "یک برنامه برای نوار وظیفه انتخاب کنید"))
+            dlg.get_widget().set_show_all(True)
+            if dlg.run() == Gtk.ResponseType.OK:
+                info = dlg.get_app_info(); f = info.get_filename() if info else None
+                if f: TP.set_slot(n, f); lab.set_text(TP.slot_name(n))
+            dlg.destroy()
+        b.connect("clicked", pick)
+        rows.append(row_with(lab, b))
+    return group(L("Apps on the taskbar", "برنامه‌های نوار وظیفه"),
+        note(L("The four apps next to the start menu. You can also right-click one on the taskbar and choose Properties.", "چهار برنامه کنار منوی شروع. روی هر کدام در نوار وظیفه راست‌کلیک و Properties را هم می‌توانید بزنید.")), *rows)
+
+def row_with(label_widget, widget):
+    h = Gtk.Box(spacing=12); h.pack_start(label_widget, True, True, 0); h.pack_end(widget, False, False, 0); return h
 
 def set_fit(v):
     names = ["0"]
