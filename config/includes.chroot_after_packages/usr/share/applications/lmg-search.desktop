@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=LMG Search
+Name[fa]=جستجوی LMG
+Comment=Search apps, settings, services, files and folders
+Comment[fa]=جستجوی برنامه، تنظیمات، سرویس‌ها، فایل‌ها و پوشه‌ها
+Exec=lmg-search
+Icon=system-search
+Terminal=false
+Categories=Utility;
