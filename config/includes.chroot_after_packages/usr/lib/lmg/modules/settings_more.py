@@ -333,11 +333,32 @@ def page_touchpad():
         note(L("3 fingers up: all desktops (add a new clean desktop, switch or close).   3 fingers left / right: window to the left / right half.   3 fingers down: maximize, or back to normal size.",
                "۳ انگشت بالا: نمای همهٔ دسکتاپ‌ها (افزودن دسکتاپ تمیز، جابه‌جایی یا بستن).   ۳ انگشت چپ / راست: پنجره نیمهٔ چپ / راست صفحه.   ۳ انگشت پایین: بزرگ‌کردن یا بازگشت به اندازهٔ قبل.")))]
 
+def page_livewall():
+    cur = load_settings()
+    name = Gtk.Label(label=os.path.basename(cur.get("live_video") or "") or L("No video chosen", "ویدیویی انتخاب نشده"), xalign=0)
+    def put(k, v):
+        d = load_settings(); d[k] = v; save_settings(d)
+    def apply():
+        spawn(["lmg-livewall", "restart" if load_settings().get("live_on") else "stop"])
+    def pick(b):
+        dlg = Gtk.FileChooserNative(title=L("Choose a video", "انتخاب ویدیو"), action=Gtk.FileChooserAction.OPEN, transient_for=b.get_toplevel())
+        f = Gtk.FileFilter(); f.set_name("Video"); f.add_mime_type("video/*"); dlg.add_filter(f)
+        if dlg.run() == Gtk.ResponseType.ACCEPT:
+            put("live_video", dlg.get_filename()); name.set_text(os.path.basename(dlg.get_filename())); apply()
+    b = Gtk.Button(label=L("Choose video…", "انتخاب ویدیو…")); b.connect("clicked", pick)
+    def toggled(v):
+        put("live_on", bool(v)); apply()
+    return [group(L("Live wallpaper", "والپیپر زنده"),
+        note(L("Play a video of your own behind the icons. Nothing is included with LMG OS and nothing runs while this is off. The video pauses while a window is maximized or full screen, and plays without sound.",
+               "یک ویدیوی خودتان را پشت آیکون‌ها پخش کنید. چیزی همراه LMG OS نیست و تا وقتی خاموش است هیچ‌چیز اجرا نمی‌شود. وقتی پنجره‌ای تمام‌صفحه یا بزرگ‌شده است ویدیو متوقف می‌شود و بدون صدا پخش می‌شود.")),
+        row_with(name, b),
+        sw_row(L("Use the video as wallpaper", "استفاده از ویدیو به‌عنوان والپیپر"), bool(cur.get("live_on")), toggled))]
+
 def page_facelock():
     import face_ui
     return face_ui.page()
 
-PAGES = {"touchpad": page_touchpad, "record": page_record, "facelock": page_facelock, "screenshot": page_screenshot, "about": page_about, "display": page_display, "taskbar": page_taskbar, "desktop": page_desktop, "windows": page_windows, "power": page_power}
+PAGES = {"livewall": page_livewall, "touchpad": page_touchpad, "record": page_record, "facelock": page_facelock, "screenshot": page_screenshot, "about": page_about, "display": page_display, "taskbar": page_taskbar, "desktop": page_desktop, "windows": page_windows, "power": page_power}
 
 class Page(PageBase):
     def __init__(self, win=None, section="about"):
