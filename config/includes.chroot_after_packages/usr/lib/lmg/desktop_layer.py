@@ -37,6 +37,20 @@ except Exception:
     _T = lambda c: c
 NEON = _T((0.15, 0.72, 1.0))
 FILL = _T((0.55, 0.75, 1.0))
+_LOOK = os.path.expanduser("~/.config/lmg/look/look.json"); _LOOK_M = [0]
+def retint():
+    """Re-read the accent when the look changed (the theme is applied while this layer keeps running): folder frames follow at once."""
+    global NEON, FILL
+    try: m = os.stat(_LOOK).st_mtime
+    except OSError: return False
+    if m == _LOOK_M[0]: return False
+    first = _LOOK_M[0] == 0; _LOOK_M[0] = m
+    if first: return False
+    try:
+        _LE._TINT[0] = None
+        NEON = _T((0.15, 0.72, 1.0)); FILL = _T((0.55, 0.75, 1.0))
+    except Exception: return False
+    return True
 FA = (os.environ.get("LC_ALL") or os.environ.get("LANGUAGE") or os.environ.get("LANG") or "").startswith("fa")
 STR = {"tip_app": ("Program - double-click to open", "برنامه - برای باز کردن دوبار کلیک کنید"), "tip_items": ("{} items", "{} مورد"), "tip_mod": ("Modified", "تغییر"), "tip_folder": ("Group - click to open", "گروه - برای باز کردن کلیک کنید"), "open": ("Open", "باز کردن"), "open_sel": ("Open {} items", "باز کردن {} مورد"), "trash_sel": ("Move {} items to trash", "انتقال {} مورد به سطل زباله"), "rename": ("Rename", "تغییر نام"), "ungroup": ("Ungroup folder", "باز کردن پوشه (حذف گروه)"),
        "trash": ("Move to Trash", "انتقال به سطل زباله"), "out": ("Take out of folder", "بیرون آوردن از پوشه"),
@@ -199,6 +213,7 @@ class Layer(Gtk.Window):
         self.mon = Gio.File.new_for_path(DESK).monitor_directory(Gio.FileMonitorFlags.NONE, None)
         self.mon.connect("changed", lambda *a: GLib.timeout_add(300, self.refresh_once)); self._rf = False
         GLib.timeout_add_seconds(4, lambda: (self.refresh(), True)[1])
+        retint(); GLib.timeout_add_seconds(2, lambda: (self.area.queue_draw() if retint() else None, True)[1])
         self.connect("realize", lambda *a: self.shape()); self.connect("map-event", lambda *a: GLib.idle_add(self.shape) and False)
         self.show_all(); self.lower_window()
         self.connect("focus-in-event", lambda *a: (self.lower_window(), False)[1])

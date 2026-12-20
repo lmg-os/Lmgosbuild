@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=LMG App Installer
+Name[fa]=نصب‌کننده‌ی برنامه LMG
+Comment=Install a program from a .deb, AppImage, .run, Flatpak or archive file
+Comment[fa]=نصب برنامه از روی فایل deb، AppImage، run، Flatpak یا آرشیو
+Exec=lmg-app-installer %f
+Icon=lmg-packages
+Terminal=false
+Categories=System;PackageManager;
+StartupNotify=true

@@ -310,6 +310,8 @@ def build_xfwm_theme(look, src=SYS_THEME_XFWM, dst=None):
         elif f == "themerc":
             with open(sp, encoding="utf-8") as fh: txt = fh.read()
             with open(os.path.join(dst, f), "w", encoding="utf-8") as fh: fh.write(recolor_svg_text(txt, d))
+        elif f.endswith(".png"):
+            continue          # xfwm4 loads a .png before the .xpm of the same name: a blue .png left here hides the recoloured .xpm (the frame colour never changed)
         elif os.path.isfile(sp):
             shutil.copy(sp, os.path.join(dst, f))
     return n
