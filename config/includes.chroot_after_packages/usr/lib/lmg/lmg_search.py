@@ -43,7 +43,8 @@ def find_apps(q, limit=8):
     seen = set(); out = []
     ids = [i for grp in Gio.DesktopAppInfo.search(q) for i in grp]
     for i in ids:
-        a = Gio.DesktopAppInfo.new(i)
+        try: a = Gio.DesktopAppInfo.new(i)
+        except Exception: a = None                      # a menu entry that disappeared: skip it, do not lose the whole search
         if a and a.should_show() and i not in seen:
             seen.add(i); out.append(a)
         if len(out) >= limit: break
@@ -75,13 +76,13 @@ window.srch { background: #0c1424; border-radius: 14px; border: 1px solid rgba(2
 class Search(Gtk.Window):
     def __init__(self, text=""):
         super().__init__(type=Gtk.WindowType.TOPLEVEL, title="LMG Search"); self.get_style_context().add_class("srch")
-        self.set_decorated(False); self.set_skip_taskbar_hint(True); self.set_keep_above(True); self.set_default_size(640, 520)
+        self.set_decorated(False); self.set_skip_taskbar_hint(True); self.set_keep_above(True); self.set_size_request(640, 520); self.set_resizable(False)
         self.set_position(Gtk.WindowPosition.CENTER); self.set_type_hint(Gdk.WindowTypeHint.DIALOG)
         css = Gtk.CssProvider(); css.load_from_data(CSS); Gtk.StyleContext.add_provider_for_screen(self.get_screen(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
         v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); self.add(v)
         self.entry = Gtk.SearchEntry(placeholder_text=tr("Search apps, settings, files…", "جستجوی برنامه، تنظیمات، فایل…")); v.pack_start(self.entry, False, False, 0)
-        sc = Gtk.ScrolledWindow(); sc.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC); v.pack_start(sc, True, True, 0)
-        self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE, activate_on_single_click=True); sc.add(self.list)
+        sc = Gtk.ScrolledWindow(); sc.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC); sc.set_min_content_height(400); sc.set_propagate_natural_height(False); sc.set_kinetic_scrolling(True); v.pack_start(sc, True, True, 0)
+        self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE, activate_on_single_click=True); self.list.set_adjustment(sc.get_vadjustment()); sc.add(self.list)
         self.list.connect("row-activated", lambda _l, r: self.open_row(r))
         self.index = None; self.tid = 0
         self.entry.connect("search-changed", self.changed); self.entry.connect("key-press-event", self.on_key)
@@ -102,11 +103,19 @@ class Search(Gtk.Window):
         rows = [r for r in self.list.get_children() if r.get_selectable()]
         if not rows: return False
         cur = self.list.get_selected_row(); i = rows.index(cur) if cur in rows else -1
-        if e.keyval == Gdk.KEY_Down: self.list.select_row(rows[min(len(rows) - 1, i + 1)]); return True
-        if e.keyval == Gdk.KEY_Up: self.list.select_row(rows[max(0, i - 1)]); return True
+        if e.keyval == Gdk.KEY_Down: self.pick(rows[min(len(rows) - 1, i + 1)]); return True
+        if e.keyval == Gdk.KEY_Up: self.pick(rows[max(0, i - 1)]); return True
         if e.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
             self.open_row(cur or rows[0]); return True
         return False
+
+    def pick(self, row):
+        self.list.select_row(row)
+        adj = self.list.get_adjustment()
+        a = row.get_allocation()
+        if adj and a.height:
+            if a.y < adj.get_value(): adj.set_value(a.y - 4)
+            elif a.y + a.height > adj.get_value() + adj.get_page_size(): adj.set_value(a.y + a.height - adj.get_page_size() + 4)
 
     def add_header(self, text):
         r = Gtk.ListBoxRow(selectable=False, activatable=False); l = Gtk.Label(label=text, xalign=0); l.get_style_context().add_class("hd"); r.add(l); self.list.add(r)
@@ -131,7 +140,8 @@ class Search(Gtk.Window):
         if not q: return False
         if self.index is None: self.index = settings_index()
         shown = False
-        apps = find_apps(q)
+        try: apps = find_apps(q)
+        except Exception: apps = []
         if apps:
             self.add_header(tr("Apps", "برنامه‌ها"))
             for a in apps: self.add_item(a.get_display_name(), a.get_description() or "", a.get_icon(), ("app", a)); shown = True

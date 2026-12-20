@@ -77,9 +77,20 @@ def start():
     w, h = int(size[0]) // 2 * 2, int(size[1]) // 2 * 2
     path = out_path(s)
     cmd = build_cmd(s, path, "%dx%d" % (w, h), os.environ.get("DISPLAY", ":0") + ".0+0,0")
-    p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-    time.sleep(0.6)
-    if p.poll() is not None: notify("Recording could not start.", "critical"); return 1
+    logp = os.path.expanduser("~/.cache/lmg/record.log"); os.makedirs(os.path.dirname(logp), exist_ok=True)
+    lg = open(logp, "w"); lg.write(" ".join(cmd) + "\n"); lg.flush()
+    p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stderr=lg, stdout=lg, start_new_session=True)
+    time.sleep(1.2)
+    if p.poll() is not None:
+        # nothing recorded yet: try again without sound (a missing microphone / sound server is the usual reason), then say what ffmpeg complained about
+        if s["rec_audio"] != "none":
+            s2 = dict(s, rec_audio="none"); cmd = build_cmd(s2, path, "%dx%d" % (w, h), os.environ.get("DISPLAY", ":0") + ".0+0,0")
+            lg.write("\nretry without sound\n" + " ".join(cmd) + "\n"); lg.flush()
+            p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stderr=lg, stdout=lg, start_new_session=True); time.sleep(1.2)
+        if p.poll() is not None:
+            try: err = [l for l in open(logp).read().splitlines() if l.strip()][-1][:120]
+            except Exception: err = ""
+            notify("Recording could not start. " + err, "critical"); return 1
     with open(STATE, "w") as f: json.dump({"pid": p.pid, "path": path, "t": time.time(), "notify": s["rec_notify"]}, f)
     if s["rec_notify"]: notify("Recording started. Press Win+Shift+R again to stop.")
     return 0

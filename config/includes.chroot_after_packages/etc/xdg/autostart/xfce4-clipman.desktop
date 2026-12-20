@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Clipboard history
+Exec=xfce4-clipman
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-Delay=3
