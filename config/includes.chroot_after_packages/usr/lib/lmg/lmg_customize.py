@@ -32,22 +32,22 @@ class Win(Gtk.Window):
         self.nav = lmgui.NavList(lambda k: (self.stack.set_visible_child_name(k), self.nav.active(k)))
         side, _s = lmgui.sidebar("LMG Customize", L("Make it yours", "مال خودت کن"), self.nav, None, footer="LMG OS " + VERSION, icon_name="lmg-customize")
         side.set_size_request(250, -1); body.pack_start(side, False, False, 0); body.pack_start(self.stack, True, True, 0)
-        PAGES_ = (("presets", L("Looks", "ظاهرهای آماده"), self.pg_presets, "applications-graphics-symbolic", "pink", L("Ready-made looks you can apply in one click.", "ظاهرهای آماده با یک کلیک.")),
-                  ("colors", L("Colours", "رنگ‌ها"), self.pg_colors, "applications-graphics-symbolic", "blue", L("The accent colour of windows, folders and the desktop.", "رنگ اصلی پنجره‌ها، پوشه‌ها و دسکتاپ.")),
+        PAGES_ = (("presets", L("Looks", "ظاهرهای آماده"), self.pg_presets, "applications-graphics-symbolic", "purple", L("Ready-made looks you can apply in one click.", "ظاهرهای آماده با یک کلیک.")),
+                  ("colors", L("Colours", "رنگ‌ها"), self.pg_colors, "applications-graphics-symbolic", "purple", L("The accent colour of windows, folders and the desktop.", "رنگ اصلی پنجره‌ها، پوشه‌ها و دسکتاپ.")),
                   ("windows", L("Windows", "پنجره‌ها"), self.pg_windows, "window-new-symbolic", "purple", L("Frame, buttons, corners and shadows.", "قاب، دکمه‌ها، گوشه‌ها و سایه.")),
-                  ("panel", L("Panel & Start menu", "پنل و منوی استارت"), self.pg_panel, "view-continuous-symbolic", "indigo", L("The taskbar and the Start menu.", "نوار وظیفه و منوی استارت.")),
-                  ("icons", L("Icons & menu colours", "آیکن‌ها و رنگ منو"), self.pg_icons, "emblem-photos-symbolic", "amber", L("Icon style and menu colours.", "سبک آیکن‌ها و رنگ منوها.")),
-                  ("fonts", L("Fonts & desktop", "فونت و دسکتاپ"), self.pg_fonts, "font-x-generic-symbolic", "teal", L("Fonts and how the desktop looks.", "فونت‌ها و ظاهر دسکتاپ.")),
-                  ("sidebar", L("Sidebar", "سایدبار"), self.pg_sidebar, "view-sidebar-symbolic", "cyan", L("The side panel and its widgets.", "پنل کناری و ویجت‌ها.")),
-                  ("tiling", L("Tiling", "تایلینگ"), self.pg_tiling, "view-grid-symbolic", "green", L("Tile windows automatically.", "چیدن خودکار پنجره‌ها.")),
-                  ("mouse", L("Mouse", "موس"), self.pg_mouse, "input-mouse-symbolic", "orange", L("Pointer and cursor theme.", "اشاره‌گر و تم نشانگر.")),
-                  ("boot", L("Boot & shutdown", "بوت و خاموشی"), self.pg_boot, "system-shutdown-symbolic", "red", L("Boot menu, start-up and shutdown screens.", "منوی بوت و صفحهٔ روشن و خاموش شدن.")))
+                  ("panel", L("Panel & Start menu", "پنل و منوی استارت"), self.pg_panel, "view-continuous-symbolic", "purple", L("The taskbar and the Start menu.", "نوار وظیفه و منوی استارت.")),
+                  ("icons", L("Icons & menu colours", "آیکن‌ها و رنگ منو"), self.pg_icons, "emblem-photos-symbolic", "purple", L("Icon style and menu colours.", "سبک آیکن‌ها و رنگ منوها.")),
+                  ("fonts", L("Fonts & desktop", "فونت و دسکتاپ"), self.pg_fonts, "font-x-generic-symbolic", "purple", L("Fonts and how the desktop looks.", "فونت‌ها و ظاهر دسکتاپ.")),
+                  ("sidebar", L("Sidebar", "سایدبار"), self.pg_sidebar, "view-sidebar-symbolic", "purple", L("The side panel and its widgets.", "پنل کناری و ویجت‌ها.")),
+                  ("tiling", L("Tiling", "تایلینگ"), self.pg_tiling, "view-grid-symbolic", "purple", L("Tile windows automatically.", "چیدن خودکار پنجره‌ها.")),
+                  ("mouse", L("Mouse", "موس"), self.pg_mouse, "input-mouse-symbolic", "purple", L("Pointer and cursor theme.", "اشاره‌گر و تم نشانگر.")),
+                  ("boot", L("Boot & shutdown", "بوت و خاموشی"), self.pg_boot, "system-shutdown-symbolic", "purple", L("Boot menu, start-up and shutdown screens.", "منوی بوت و صفحهٔ روشن و خاموش شدن.")))
         for key, title_, fn, icon, col, sub in PAGES_:
             self.nav.item(key, icon, title_, col)
             sw = Gtk.ScrolledWindow(); inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
             for m in ("top", "bottom"): getattr(inner, "set_margin_" + m)(26)
             for m in ("start", "end"): getattr(inner, "set_margin_" + m)(28)
-            sw.add(inner); fn(inner); lmgui.decorate(inner, icon, col, title_, sub); self.stack.add_named(sw, key)
+            sw.add(inner); fn(inner); lmgui.decorate(inner, lmgui.gl(key, icon), col, title_, sub); self.stack.add_named(sw, key)
         bar = Gtk.Box(spacing=8)
         self.status = Gtk.Label(label="", xalign=0); self.status.get_style_context().add_class("lmg-sub"); bar.pack_start(self.status, True, True, 0)
         lock = Gtk.Label(label="🔒 " + L('The name "LMG OS" is part of the system and stays.', 'نام «LMG OS» بخشی از سیستم است و ثابت می‌ماند.')); lock.get_style_context().add_class("lmg-sub")

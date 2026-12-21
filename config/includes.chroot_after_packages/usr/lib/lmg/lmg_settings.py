@@ -25,9 +25,9 @@ CATS = [("about", "computer-symbolic", L("System", "سیستم"), "about system 
         ("tools", "preferences-system-symbolic", t("system_tools"), "tools sound network display default apps bottles")]
 
 # key -> (group, badge colour)
-STYLE = {"about": ("sys", "blue"), "display": ("sys", "cyan"), "power": ("sys", "amber"), "startup": ("sys", "green"),
-         "appearance": ("pers", "pink"), "taskbar": ("pers", "indigo"), "desktop": ("pers", "teal"), "windows": ("pers", "purple"), "sidebar": ("pers", "blue"), "livewall": ("pers", "orange"),
-         "touchpad": ("dev", "cyan"), "keyboard": ("dev", "indigo"), "screenshot": ("dev", "green"), "record": ("dev", "red"), "facelock": ("dev", "purple"),
+STYLE = {"about": ("sys", "blue"), "display": ("sys", "blue"), "power": ("sys", "blue"), "startup": ("sys", "blue"),
+         "appearance": ("pers", "purple"), "taskbar": ("pers", "purple"), "desktop": ("pers", "purple"), "windows": ("pers", "purple"), "sidebar": ("pers", "purple"), "livewall": ("pers", "purple"),
+         "touchpad": ("dev", "teal"), "keyboard": ("dev", "teal"), "screenshot": ("dev", "teal"), "record": ("dev", "teal"), "facelock": ("dev", "teal"),
          "tools": ("tools", "amber")}
 SUBS = {"about": L("Your computer and LMG OS at a glance.", "رایانه و LMG OS در یک نگاه."), "display": L("Resolution, scale, fonts and cursor size.", "وضوح، مقیاس، فونت و اندازهٔ نشانگر."),
         "power": L("Sleep, screen off and what the buttons do.", "خواب، خاموش شدن صفحه و کار دکمه‌ها."), "startup": L("What starts with the computer and how fast it boots.", "آنچه با روشن شدن رایانه شروع می‌شود و سرعت بوت."),
@@ -56,7 +56,7 @@ class Win(Gtk.Window):
                 if STYLE.get(key, ("sys",))[0] != g: continue
                 col = STYLE[key][1]; self.nav.item(key, icon, t(label), col, words)
                 page = (more.Page(self, section=key) if key in MORE else mod.Page(self, section=key))
-                lmgui.decorate(page.box, icon, col, t(label), SUBS.get(key)); page.show_all(); self.stack.add_named(page, key)
+                lmgui.decorate(page.box, lmgui.gl(key, icon), col, t(label), SUBS.get(key)); page.show_all(); self.stack.add_named(page, key)
         paned.pack1(side, False, False); paned.pack2(self.stack, True, False); paned.set_position(250)
         scrollable_window(self); self.show_all(); self.show(start if start in self.btns else "about")
         self.cam_watch()

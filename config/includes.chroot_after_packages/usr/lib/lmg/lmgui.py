@@ -8,13 +8,29 @@ from gi.repository import GdkPixbuf
 COLORS = ("blue", "cyan", "teal", "green", "amber", "orange", "pink", "purple", "red", "indigo")
 
 
+def glyph_image(name, size, scale=None):
+    """Our own line glyph ("@key") or a theme icon name -> Gtk.Image (sharp on high-DPI screens)."""
+    if name and name.startswith("@"):
+        import ui_glyphs
+        sc = scale or (Gdk.Screen.get_default().get_monitor_scale_factor(0) if Gdk.Screen.get_default() else 1) or 1
+        pb = ui_glyphs.pixbuf(name[1:], int(size * sc))
+        if pb is not None:
+            surf = Gdk.cairo_surface_create_from_pixbuf(pb, int(sc), None); img = Gtk.Image.new_from_surface(surf); return img
+        name = "applications-system-symbolic"
+    img = Gtk.Image.new_from_icon_name(name or "applications-system-symbolic", Gtk.IconSize.BUTTON); img.set_pixel_size(size); return img
+
+
+def gl(key, icon):
+    import ui_glyphs
+    return "@" + key if key in ui_glyphs.GLYPHS else icon
+
+
 def badge(icon, color="blue", size=16, big=False):
     """A rounded gradient tile with a white symbolic icon (like the app icons of a phone settings screen)."""
     box = Gtk.Box(); box.set_valign(Gtk.Align.CENTER); box.set_halign(Gtk.Align.CENTER)
     ctx = box.get_style_context(); ctx.add_class("lmg-ib"); ctx.add_class("ib-" + color)
     if big: ctx.add_class("ib-big")
-    img = Gtk.Image.new_from_icon_name(icon or "applications-system-symbolic", Gtk.IconSize.BUTTON)
-    img.set_pixel_size(size + (12 if big else 0)); box.pack_start(img, True, True, 0)
+    img = glyph_image(icon, size + (12 if big else 0)); box.pack_start(img, True, True, 0)
     return box
 
 
@@ -38,7 +54,7 @@ class NavList(Gtk.ScrolledWindow):
 
     def item(self, key, icon, label, color="blue", words=""):
         b = Gtk.Button(); b.set_relief(Gtk.ReliefStyle.NONE); b.get_style_context().add_class("lmg-nav")
-        h = Gtk.Box(spacing=11); h.pack_start(badge(icon, color), False, False, 0)
+        h = Gtk.Box(spacing=11); h.pack_start(badge(gl(key, icon), color), False, False, 0)
         lab = Gtk.Label(label=label, xalign=0); lab.set_ellipsize(3); h.pack_start(lab, True, True, 0); b.add(h)
         b.connect("clicked", lambda _b, k=key: self.on_select(k))
         self.box.pack_start(b, False, False, 0); self.items[key] = b; self.words[key] = (label + " " + words).lower()
@@ -103,7 +119,7 @@ def banner(icon, color, title, sub=None, chips=()):
     row.pack_start(col, True, True, 0)
     for c in chips: row.pack_end(c, False, False, 0)
     ov.add(row)
-    ghost = Gtk.Image.new_from_icon_name(icon or "applications-system-symbolic", Gtk.IconSize.DIALOG); ghost.set_pixel_size(92)
+    ghost = glyph_image(icon, 92); ghost.set_opacity(0.08)
     ghost.get_style_context().add_class("lmg-ghost"); ghost.set_halign(Gtk.Align.END); ghost.set_valign(Gtk.Align.CENTER); ghost.set_margin_end(18)
     ov.add_overlay(ghost); ov.set_overlay_pass_through(ghost, True)
     return ov
@@ -121,6 +137,14 @@ def decorate(box, icon, color, title=None, sub=None, chips=()):
     elif head is not None and getattr(head, "_lmg_banner", False):
         return
     if not t_: return
+    for kid in box.get_children():              # the first card often repeats the banner title: drop that repeated title
+        try:
+            first = kid.get_children()[0]
+            if isinstance(first, Gtk.Label) and first.get_text().strip().lower() == (t_ or "").strip().lower(): first.set_no_show_all(True); first.hide()
+            elif isinstance(first, Gtk.Box) and first.get_children() and isinstance(first.get_children()[0], Gtk.Label) and first.get_children()[0].get_text().strip().lower() == (t_ or "").strip().lower():
+                first.get_children()[0].set_no_show_all(True); first.get_children()[0].hide()
+        except Exception: pass
+        break
     bn = banner(icon, color, t_, s_, chips); bn._lmg_banner = True
     box.pack_start(bn, False, False, 0); box.reorder_child(bn, 0); bn.show_all()
 

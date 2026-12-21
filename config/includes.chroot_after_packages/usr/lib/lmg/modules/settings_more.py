@@ -45,11 +45,11 @@ def sw_row(label, active, cb, sub=None):
 
 def row(label, widget, sub=None):
     h = Gtk.Box(spacing=12)
-    left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+    left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2); left.set_valign(Gtk.Align.CENTER)
     left.pack_start(Gtk.Label(label=label, xalign=0, wrap=True), False, False, 0)
     if sub:
         s = Gtk.Label(label=sub, xalign=0, wrap=True); s.get_style_context().add_class("lmg-sub"); left.pack_start(s, False, False, 0)
-    h.pack_start(left, True, True, 0); h.pack_end(widget, False, False, 0); return h
+    widget.set_valign(Gtk.Align.CENTER); h.pack_start(left, True, True, 0); h.pack_end(widget, False, False, 0); h.set_margin_top(3); h.set_margin_bottom(3); return h
 
 def combo_row(label, options, current, cb, sub=None):
     c = Gtk.ComboBoxText()

@@ -316,3 +316,10 @@ button.lmg-nav.active { background-image: linear-gradient(to right, alpha(@lmg_n
 .lmg-actionbar { padding: 12px 18px; background-image: linear-gradient(to bottom, #0b1326, #080e1c); border-top: 1px solid alpha(@lmg_neon, 0.25); box-shadow: 0 -6px 18px alpha(#000000, 0.35); }
 .lmg-ghost { color: alpha(#ffffff, 0.2); }
 .lmg-banner .lmg-ghost { color: alpha(#ffffff, 0.07); }
+/* lists: one calm surface, thin row separators (no pill border around every row) */
+treeview.view { border: none; border-radius: 0; background-color: alpha(#000000, 0.22); }
+treeview.view:selected { background-image: linear-gradient(to right, alpha(@lmg_neon, 0.5), alpha(@lmg_neon, 0.25)); color: #ffffff; }
+scrolledwindow.frame, scrolledwindow { border-radius: 12px; }
+textview.view, textview.view text, textview.view > text { background-color: #060d1a; color: #cfe3ff; }
+scrolledwindow > textview.view { border-radius: 12px; }
+.view, .view:not(:selected), iconview { background-color: #08101f; }

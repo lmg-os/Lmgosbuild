@@ -266,9 +266,9 @@ for _n, _i, _c in _T.make_pages():
 
 GROUP_OF = {"svc_tools": 0, "svc_usb": 1, "svc_clean": 1, "svc_drivers": 1, "svc_boot": 1, "svc_services": 2, "svc_firewall": 2, "svc_backup": 1, "svc_health": 2,
             "svc_startup": 2, "svc_logs": 2, "svc_net": 3, "svc_big": 1}
-COLOR_OF = {"svc_tools": "blue", "svc_usb": "cyan", "svc_clean": "green", "svc_drivers": "pink", "svc_boot": "orange", "svc_services": "indigo", "svc_firewall": "red",
-            "svc_backup": "teal", "svc_health": "green", "svc_startup": "amber", "svc_logs": "purple", "svc_net": "cyan", "svc_big": "amber",
-            "svc_t_space": "green", "svc_t_net": "cyan", "svc_t_disk": "indigo", "svc_t_info": "blue", "svc_t_priv": "purple", "svc_t_files": "amber", "svc_t_fix": "orange"}
+COLOR_OF = {"svc_tools": "blue", "svc_usb": "teal", "svc_clean": "teal", "svc_drivers": "teal", "svc_boot": "teal", "svc_services": "purple", "svc_firewall": "purple",
+            "svc_backup": "teal", "svc_health": "purple", "svc_startup": "purple", "svc_logs": "purple", "svc_net": "cyan", "svc_big": "teal",
+            "svc_t_space": "amber", "svc_t_net": "amber", "svc_t_disk": "amber", "svc_t_info": "amber", "svc_t_priv": "amber", "svc_t_files": "amber", "svc_t_fix": "amber"}
 SVC_GROUPS = [(L("Start here", "شروع"), 0), (L("Maintenance", "نگهداری"), 1), (L("System", "سیستم"), 2), (L("Network", "شبکه"), 3), (L("Toolbox", "جعبه‌ابزار"), 4)]
 
 
@@ -285,7 +285,7 @@ class Win(Gtk.Window):
                 if GROUP_OF.get(key, 4) != gi: continue
                 name = _X.NAMES.get(key) or t(key); col = COLOR_OF.get(key, "blue")
                 self.nav.item(key, icon, name, col, name)
-                page = cls(self); lmgui.decorate(page.box, icon, col, name); page.show_all(); self.stack.add_named(page, key); self.pages[key] = page
+                page = cls(self); lmgui.decorate(page.box, lmgui.gl(key, icon), col, name); page.show_all(); self.stack.add_named(page, key); self.pages[key] = page
         side, self.search = lmgui.sidebar(t("svc_app"), L("System tools", "ابزارهای سیستم"), self.nav, lambda e: self.nav.filter(e.get_text()),
                                           footer="LMG OS %s  \u00b7  %d tools" % (VERSION, len(TOOLS) + _T.COUNT))
         self.search.set_placeholder_text(L("Find a tool", "جستجوی ابزار"))

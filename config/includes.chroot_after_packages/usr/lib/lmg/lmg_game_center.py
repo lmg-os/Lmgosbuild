@@ -162,7 +162,7 @@ class Settings(PageBase):
 
 PAGES = [("lib", "input-gaming-symbolic", L("My games", "بازی‌های من"), Library), ("cat", "view-grid-symbolic", L("Popular games", "بازی‌های محبوب"), Catalog), ("set", "preferences-system-symbolic", L("Settings", "تنظیمات"), Settings)]
 
-GC_COL = {"lib": "purple", "cat": "cyan", "set": "indigo"}
+GC_COL = {"lib": "purple", "cat": "purple", "set": "purple"}
 
 class Intro(Gtk.DrawingArea):
     """The LMG Game Center intro (gc_anim.draw) played full window when the app opens; click or press a key to skip."""
@@ -225,7 +225,7 @@ class Win(Gtk.Window):
             p = self.cls[k](self)
             try:
                 import lmgui; lab = [x[2] for x in PAGES if x[0] == k][0]; ic = [x[1] for x in PAGES if x[0] == k][0]
-                if k != "lib": lmgui.decorate(p.box, ic, GC_COL.get(k, "purple"), lab)
+                if k != "lib": lmgui.decorate(p.box, lmgui.gl(k, ic), GC_COL.get(k, "purple"), lab)
             except Exception: pass
             p.show_all(); self.stack.add_named(p, k); self.pages[k] = p
         self.stack.set_visible_child_name(k)

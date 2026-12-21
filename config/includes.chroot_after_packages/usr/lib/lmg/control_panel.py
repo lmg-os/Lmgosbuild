@@ -11,8 +11,8 @@ ICONS = {"welcome": "user-home-symbolic", "update": "software-update-available-s
          "hardware": "drive-harddisk-symbolic", "drivers": "application-x-firmware-symbolic", "accounts": "system-users-symbolic", "test": "emblem-ok-symbolic", "disk": "drive-multidisk-symbolic",
          "gaming": "input-gaming-symbolic", "backup": "document-save-symbolic", "repair": "emblem-system-symbolic"}
 
-COLORS_ = {"welcome": "blue", "update": "green", "upgrade": "purple", "backup": "teal", "repair": "orange", "ram": "cyan", "disk": "indigo",
-           "hardware": "amber", "drivers": "pink", "test": "green", "accounts": "red"}
+COLORS_ = {"welcome": "blue", "update": "blue", "upgrade": "blue", "backup": "teal", "repair": "teal", "ram": "teal", "disk": "teal",
+           "hardware": "amber", "drivers": "amber", "test": "amber", "accounts": "purple"}
 SUBS_ = {"welcome": L("Status of your system and quick actions.", "وضعیت سیستم و اقدام‌های سریع."), "update": L("Keep LMG OS and its apps up to date.", "LMG OS و برنامه‌هایش را به‌روز نگه دارید."),
          "upgrade": L("Move to a newer LMG OS release.", "رفتن به نسخهٔ جدیدتر LMG OS."), "backup": L("Back up your files and restore them.", "پشتیبان‌گیری و بازیابی فایل‌ها."),
          "repair": L("Fix boot, packages and common problems.", "تعمیر بوت، بسته‌ها و مشکلات رایج."), "ram": L("Memory use and cleaning.", "مصرف حافظه و پاک‌سازی."),
@@ -69,7 +69,7 @@ class Win(Gtk.Window):
             except Exception as e:
                 page = PageBase(self); page.box.pack_start(Gtk.Label(label=f"{m}: {e}"), False, False, 0)
             import lmgui
-            if m != 'welcome': lmgui.decorate(page.box, ICONS[m], COLORS_[m], t(m), SUBS_.get(m)); page.show_all(); self.pages[m] = page; self.stack.add_named(page, m)
+            if m != 'welcome': lmgui.decorate(page.box, lmgui.gl(m, ICONS[m]), COLORS_[m], t(m), SUBS_.get(m)); page.show_all(); self.pages[m] = page; self.stack.add_named(page, m)
         self.stack.set_visible_child_name(m); self.pages[m].on_show(); self.cur = m
         self.nav.active(m)
 
