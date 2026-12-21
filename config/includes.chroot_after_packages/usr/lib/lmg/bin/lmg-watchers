@@ -1,0 +1,35 @@
+#!/usr/bin/python3
+"""LMG OS session watchers in ONE process (instead of six Python processes of ~13 MB each): camera notice, device/driver notices,
+NTFS 'dirty drive' notices, event sounds, frozen-program detector and the Game Center game watcher. Each one keeps its own code and its own
+main loop; here they only run as threads. A thread that crashes is restarted after a pause; one that cannot even load is skipped."""
+import fcntl, importlib.machinery, importlib.util, os, sys, threading, time
+sys.path.insert(0, "/usr/lib/lmg"); sys.path.insert(0, "/usr/lib/lmg/modules")
+os.environ.setdefault("HOME", os.path.expanduser("~"))
+
+def load(path, name):
+    ld = importlib.machinery.SourceFileLoader(name, path)
+    spec = importlib.util.spec_from_loader(name, ld); mod = importlib.util.module_from_spec(spec); ld.exec_module(mod); return mod
+
+def keep(name, fn):
+    def run():
+        while True:
+            try: fn()
+            except Exception as e: print("lmg-watchers: %s stopped: %r" % (name, e), file=sys.stderr, flush=True)
+            time.sleep(30)
+    threading.Thread(target=run, name=name, daemon=True).start()
+
+def main():
+    lock = open(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "lmg-watchers.lock-%d" % os.getuid()), "w")
+    try: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError: return
+    B = "/usr/lib/lmg/bin/"
+    for name, path, fns in (("camera", B + "lmg-camera-watch", ("main",)), ("device", B + "lmg-device-notify", ("main",)), ("ntfs", B + "lmg-ntfs-notify", ("main",)),
+                            ("sound", B + "lmg-sound-daemon", ("usb", "errors", "notifications")), ("hang", B + "lmg-hangwatch", ("main",)),
+                            ("game", "/usr/lib/lmg/game_watch.py", ("main",))):
+        try: mod = load(path, "w_" + name)
+        except Exception as e: print("lmg-watchers: cannot load", name, repr(e), file=sys.stderr, flush=True); continue
+        for fn in fns: keep(name + "." + fn, getattr(mod, fn))
+        time.sleep(0.3)                                   # start them one after the other: no CPU spike at login
+    while True: time.sleep(3600)
+
+if __name__ == "__main__": main()

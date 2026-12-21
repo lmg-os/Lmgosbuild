@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=LMG Hang Watch
-Exec=/usr/lib/lmg/bin/lmg-hangwatch
-OnlyShowIn=XFCE;
+Exec=true
+Hidden=true
 NoDisplay=true
-X-GNOME-Autostart-Delay=5
+# merged into lmg-watchers.desktop (one process)

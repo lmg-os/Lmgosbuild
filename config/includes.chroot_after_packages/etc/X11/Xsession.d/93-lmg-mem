@@ -1,0 +1,3 @@
+# LMG: fewer malloc arenas = noticeably less resident memory for threaded Python/GTK programs (sidebar, desktop layer, watchers)
+export MALLOC_ARENA_MAX=2
+export MALLOC_TRIM_THRESHOLD_=131072

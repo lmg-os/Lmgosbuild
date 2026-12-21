@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=LMG Watchers
+Comment=Camera, device, drive, sound, frozen-program and game watchers in one light process
+Exec=nice -n 8 /usr/lib/lmg/bin/lmg-watchers
+OnlyShowIn=GNOME;XFCE;
+NoDisplay=true
+X-GNOME-Autostart-Delay=4
+StartupNotify=false

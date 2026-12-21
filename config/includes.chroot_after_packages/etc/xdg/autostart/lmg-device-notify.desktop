@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=LMG Device Notify
-Exec=/usr/bin/python3 /usr/lib/lmg/bin/lmg-device-notify
-X-GNOME-Autostart-Delay=15
+Exec=true
+Hidden=true
 NoDisplay=true
-Terminal=false
+# merged into lmg-watchers.desktop (one process)

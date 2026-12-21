@@ -1,8 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=LMG Sounds
-Exec=/usr/lib/lmg/bin/lmg-sound-daemon
-OnlyShowIn=XFCE;
+Exec=true
+Hidden=true
 NoDisplay=true
-X-GNOME-Autostart-Delay=3
-StartupNotify=false
+# merged into lmg-watchers.desktop (one process)
