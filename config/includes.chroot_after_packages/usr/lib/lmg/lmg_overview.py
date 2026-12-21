@@ -96,14 +96,31 @@ class Overview(Gtk.Window):
         add.connect("clicked", self.add_desktop); self.box.pack_start(add, False, False, 0)
         self.box.show_all()
 
+    def leave(self, then):
+        """Take the dim layer off the screen FIRST, then change desktop: switching with it still mapped left a ghost of the old windows on the new desktop."""
+        self.hide(); GLib.timeout_add(180, lambda: (then(), GLib.timeout_add(120, self.destroy), False)[2])
+
     def go(self, i):
-        sh("wmctrl", "-s", str(i)); self.destroy()
+        self.leave(lambda: sh("wmctrl", "-s", str(i)))
 
     def add_desktop(self, _b):
         n = len(desktops()); set_count(n + 1)
-        GLib.timeout_add(150, lambda: (sh("wmctrl", "-s", str(n)), self.destroy(), False)[2])
+        self.leave(lambda: sh("wmctrl", "-s", str(n)))
+
+def single_instance():
+    """The gesture can fire twice: a second start closes the first one instead of stacking another layer on it (it also works as a toggle)."""
+    import fcntl, signal
+    path = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "lmg-overview.pid")
+    try:
+        old = int(open(path).read())
+        if old != os.getpid() and "lmg_overview" in open("/proc/%d/cmdline" % old).read():
+            os.kill(old, signal.SIGTERM); return False
+    except Exception: pass
+    open(path, "w").write(str(os.getpid())); return True
 
 def main():
+    if not single_instance(): return
+    import signal; signal.signal(signal.SIGTERM, lambda *a: Gtk.main_quit())
     w = Overview(); w.connect("destroy", Gtk.main_quit); w.show_all(); w.present(); Gtk.main()
 
 if __name__ == "__main__": main()

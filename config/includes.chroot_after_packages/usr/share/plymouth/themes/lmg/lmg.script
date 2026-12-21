@@ -13,6 +13,10 @@ BI = 68;
 BL = 64;
 FW = 320;
 anim_s = Sprite();
+ring_s = Sprite();
+ring_s.SetZ(-1);
+ring_img = Image("burst.png");
+RING_END = Math.Sqrt(W * W + H * H) / 480;
 if (shutting) {
   for (i = 0; i < SD_FRAMES; i++) sd[i] = Image("sd-" + i + ".png");
   sd_s.SetX(W / 2 - 110);
@@ -35,6 +39,16 @@ fun refresh() {
     k = Math.Int(t / 2);
     if (k < BI) anim_s.SetImage(Image("bi-" + k + ".png"));
     else anim_s.SetImage(Image("bl-" + ((k - BI) % BL) + ".png"));
+    if (!shutting && k >= 34 && k < 70) {
+      p = (k - 34) / 36;
+      e = 1 - (1 - p) * (1 - p) * (1 - p);
+      sc = 0.67 + (RING_END - 0.67) * e;
+      ri = ring_img.Scale(Math.Int(512 * sc), Math.Int(512 * sc));
+      ring_s.SetImage(ri);
+      ring_s.SetX(W / 2 - ri.GetWidth() / 2);
+      ring_s.SetY(H / 2 - ri.GetHeight() / 2);
+      ring_s.SetOpacity(0.9 * (1 - p));
+    } else ring_s.SetOpacity(0);
   }
 }
 Plymouth.SetRefreshFunction(refresh);
