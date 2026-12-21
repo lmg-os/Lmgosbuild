@@ -192,7 +192,7 @@ def stream_cmd(cmd, on_line, on_done):
     threading.Thread(target=work, daemon=True).start()
 
 def heading(text, sub=None):
-    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2); box.get_style_context().add_class("lmg-head")
     l = Gtk.Label(label=text, xalign=0); l.get_style_context().add_class("lmg-h1"); box.pack_start(l, False, False, 0)
     if sub:
         s = Gtk.Label(label=sub, xalign=0, wrap=True); s.get_style_context().add_class("lmg-sub"); box.pack_start(s, False, False, 0)

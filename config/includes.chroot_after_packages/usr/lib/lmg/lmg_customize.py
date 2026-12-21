@@ -24,22 +24,30 @@ class Win(Gtk.Window):
     def __init__(self):
         super().__init__(title="LMG Customize"); self.set_default_size(980, 700); self.set_icon_name("lmg-customize")
         self.look = E.load_current(); self.saved = dict(self.look); self.boot0, self.grub0 = self.look["boot"], self.look["grub"]
-        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-        for m in ("start", "end", "top", "bottom"): getattr(root, "set_margin_" + m)(14)
+        import lmgui
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         self.add(root)
-        root.pack_start(heading("LMG Customize", L("Make the desktop yours - colours, windows, panel, tiling, mouse, boot and shutdown screens.",
-                                                  "دسکتاپ را مال خودت کن - رنگ، پنجره، پنل، تایلینگ، موس و صفحهٔ روشن و خاموش شدن.")), False, False, 0)
-        body = Gtk.Box(spacing=12); root.pack_start(body, True, True, 0)
-        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE); self.stack.set_hhomogeneous(False)
-        side = Gtk.StackSidebar(); side.set_stack(self.stack); side.set_size_request(190, -1); body.pack_start(side, False, False, 0)
-        body.pack_start(self.stack, True, True, 0)
-        for key, title_, fn in (("presets", L("Looks", "ظاهرهای آماده"), self.pg_presets), ("colors", L("Colours", "رنگ‌ها"), self.pg_colors),
-                                ("windows", L("Windows", "پنجره‌ها"), self.pg_windows), ("panel", L("Panel & Start menu", "پنل و منوی استارت"), self.pg_panel),
-                                ("icons", L("Icons & menu colours", "آیکن‌ها و رنگ منو"), self.pg_icons), ("fonts", L("Fonts & desktop", "فونت و دسکتاپ"), self.pg_fonts), ("sidebar", L("Sidebar", "سایدبار"), self.pg_sidebar), ("tiling", L("Tiling", "تایلینگ"), self.pg_tiling), ("mouse", L("Mouse", "موس"), self.pg_mouse),
-                                ("boot", L("Boot & shutdown", "بوت و خاموشی"), self.pg_boot)):
-            sw = Gtk.ScrolledWindow(); inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-            for m in ("start", "end", "top", "bottom"): getattr(inner, "set_margin_" + m)(6)
-            inner.set_size_request(640, -1); inner.set_halign(Gtk.Align.CENTER); sw.add(inner); fn(inner); self.stack.add_titled(sw, key, title_)
+        body = Gtk.Box(spacing=0); root.pack_start(body, True, True, 0)
+        self.stack = lmgui.content_area(Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)); self.stack.set_hhomogeneous(False)
+        self.nav = lmgui.NavList(lambda k: (self.stack.set_visible_child_name(k), self.nav.active(k)))
+        side, _s = lmgui.sidebar("LMG Customize", L("Make it yours", "مال خودت کن"), self.nav, None, footer="LMG OS " + VERSION, icon_name="lmg-customize")
+        side.set_size_request(250, -1); body.pack_start(side, False, False, 0); body.pack_start(self.stack, True, True, 0)
+        PAGES_ = (("presets", L("Looks", "ظاهرهای آماده"), self.pg_presets, "applications-graphics-symbolic", "pink", L("Ready-made looks you can apply in one click.", "ظاهرهای آماده با یک کلیک.")),
+                  ("colors", L("Colours", "رنگ‌ها"), self.pg_colors, "applications-graphics-symbolic", "blue", L("The accent colour of windows, folders and the desktop.", "رنگ اصلی پنجره‌ها، پوشه‌ها و دسکتاپ.")),
+                  ("windows", L("Windows", "پنجره‌ها"), self.pg_windows, "window-new-symbolic", "purple", L("Frame, buttons, corners and shadows.", "قاب، دکمه‌ها، گوشه‌ها و سایه.")),
+                  ("panel", L("Panel & Start menu", "پنل و منوی استارت"), self.pg_panel, "view-continuous-symbolic", "indigo", L("The taskbar and the Start menu.", "نوار وظیفه و منوی استارت.")),
+                  ("icons", L("Icons & menu colours", "آیکن‌ها و رنگ منو"), self.pg_icons, "emblem-photos-symbolic", "amber", L("Icon style and menu colours.", "سبک آیکن‌ها و رنگ منوها.")),
+                  ("fonts", L("Fonts & desktop", "فونت و دسکتاپ"), self.pg_fonts, "font-x-generic-symbolic", "teal", L("Fonts and how the desktop looks.", "فونت‌ها و ظاهر دسکتاپ.")),
+                  ("sidebar", L("Sidebar", "سایدبار"), self.pg_sidebar, "view-sidebar-symbolic", "cyan", L("The side panel and its widgets.", "پنل کناری و ویجت‌ها.")),
+                  ("tiling", L("Tiling", "تایلینگ"), self.pg_tiling, "view-grid-symbolic", "green", L("Tile windows automatically.", "چیدن خودکار پنجره‌ها.")),
+                  ("mouse", L("Mouse", "موس"), self.pg_mouse, "input-mouse-symbolic", "orange", L("Pointer and cursor theme.", "اشاره‌گر و تم نشانگر.")),
+                  ("boot", L("Boot & shutdown", "بوت و خاموشی"), self.pg_boot, "system-shutdown-symbolic", "red", L("Boot menu, start-up and shutdown screens.", "منوی بوت و صفحهٔ روشن و خاموش شدن.")))
+        for key, title_, fn, icon, col, sub in PAGES_:
+            self.nav.item(key, icon, title_, col)
+            sw = Gtk.ScrolledWindow(); inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+            for m in ("top", "bottom"): getattr(inner, "set_margin_" + m)(26)
+            for m in ("start", "end"): getattr(inner, "set_margin_" + m)(28)
+            sw.add(inner); fn(inner); lmgui.decorate(inner, icon, col, title_, sub); self.stack.add_named(sw, key)
         bar = Gtk.Box(spacing=8)
         self.status = Gtk.Label(label="", xalign=0); self.status.get_style_context().add_class("lmg-sub"); bar.pack_start(self.status, True, True, 0)
         lock = Gtk.Label(label="🔒 " + L('The name "LMG OS" is part of the system and stays.', 'نام «LMG OS» بخشی از سیستم است و ثابت می‌ماند.')); lock.get_style_context().add_class("lmg-sub")
@@ -47,8 +55,8 @@ class Win(Gtk.Window):
         self.btn_rev = Gtk.Button(label=L("Revert", "برگرداندن")); self.btn_rev.connect("clicked", self.revert)
         self.btn_apply = Gtk.Button(label=L("Apply", "اعمال")); self.btn_apply.get_style_context().add_class("suggested-action"); self.btn_apply.connect("clicked", self.apply)
         bar.pack_end(self.btn_apply, False, False, 0); bar.pack_end(self.btn_rev, False, False, 0)
-        root.pack_start(bar, False, False, 0)
-        scrollable_window(self); self.show_all(); self.mark()
+        bar.get_style_context().add_class("lmg-actionbar"); root.pack_start(bar, False, False, 0)
+        scrollable_window(self); self.show_all(); self.nav.active('presets'); self.mark()
 
     # -- state --
     def set(self, k, v):

@@ -11,10 +11,13 @@ CSS = b"""
 .gc-win, .gc-win viewport, .gc-win scrolledwindow { background-color: #080a1a; background-image: none; }
 .gc-win label { color: #e6e9ff; }
 .gc-win .lmg-side { background-image: linear-gradient(180deg, #120a35, #07142e); border-right: 1px solid rgba(120,90,255,0.55); }
-.gc-win button.lmg-nav { color: #cfd4ff; border-radius: 10px; padding: 9px 12px; margin: 3px 10px; background: transparent; border: 1px solid transparent; }
-.gc-win button.lmg-nav:hover { background: rgba(110,80,255,0.22); border-color: rgba(120,90,255,0.5); }
-.gc-win button.lmg-nav.active { background-image: linear-gradient(90deg, rgba(123,60,255,0.75), rgba(0,200,255,0.45)); border-color: #00c8ff; box-shadow: 0 0 12px rgba(0,200,255,0.55); color: #fff; }
-.gc-win button { background-image: linear-gradient(180deg, #1c1f4d, #12153a); color: #e6e9ff; border: 1px solid rgba(120,90,255,0.5); border-radius: 9px; }
+.gc-win button.lmg-nav { color: #cfd4ff; background: transparent; border: 1px solid transparent; background-image: none; }
+.gc-win button.lmg-nav:hover { background-color: rgba(110,80,255,0.22); border-color: rgba(120,90,255,0.5); }
+.gc-win button.lmg-nav.active { background-image: linear-gradient(90deg, rgba(123,60,255,0.7), rgba(0,200,255,0.25)); border-color: rgba(0,200,255,0.7); box-shadow: inset 3px 0 0 #00c8ff, 0 0 14px rgba(0,200,255,0.35); color: #fff; }
+.gc-win .lmg-brand { background-image: linear-gradient(135deg, rgba(123,60,255,0.45), rgba(0,200,255,0.08)); border-bottom: 1px solid rgba(120,90,255,0.55); }
+.gc-win .lmg-brand-sub { color: #7fe3ff; }
+.gc-win .lmg-banner { border-color: rgba(120,90,255,0.6); box-shadow: 0 0 18px rgba(80,60,255,0.35); }
+.gc-win button:not(.lmg-nav) { background-image: linear-gradient(180deg, #1c1f4d, #12153a); color: #e6e9ff; border: 1px solid rgba(120,90,255,0.5); border-radius: 9px; }
 .gc-win button:hover { border-color: #00c8ff; box-shadow: 0 0 10px rgba(0,200,255,0.45); }
 .gc-win entry, .gc-win combobox button { background: #10132e; color: #fff; border: 1px solid rgba(120,90,255,0.5); border-radius: 8px; }
 .gc-hero { background-image: linear-gradient(135deg, #2a0f6b, #0a3b7a 60%, #0a1f4d); border: 1px solid rgba(0,200,255,0.55); box-shadow: 0 0 18px rgba(80,60,255,0.45); border-radius: 16px; padding: 22px 28px; }
@@ -41,7 +44,7 @@ def hud_apply(s):
 class Library(PageBase):
     def __init__(self, win=None):
         super().__init__(win); self.d = G.load()
-        hero = Gtk.Box(spacing=18); hero.get_style_context().add_class("gc-hero")
+        hero = Gtk.Box(spacing=20); hero.get_style_context().add_class("gc-hero"); hero.set_border_width(10)
         hero.pack_start(Gtk.Image.new_from_icon_name("lmg-game-center", Gtk.IconSize.DIALOG), False, False, 0); (hero.get_children()[0]).set_pixel_size(96)
         ht = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, valign=Gtk.Align.CENTER); hero.pack_start(ht, True, True, 0)
         h = Gtk.Label(label="LMG GAME CENTER", xalign=0); h.get_style_context().add_class("gc-big"); ht.pack_start(h, False, False, 0)
@@ -57,7 +60,13 @@ class Library(PageBase):
 
     def render(self):
         for c in self.grid.get_children(): self.grid.remove(c)
-        if not self.d["games"]: self.grid.add(Gtk.Label(label=L("No games yet. Press “Find my games” or “Add a game…”.", "هنوز بازی‌ای نیست. «پیدا کردن بازی‌ها» یا «افزودن بازی…» را بزنید."), wrap=True))
+        if not self.d["games"]:
+            em = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8); em.get_style_context().add_class("lmg-card"); em.set_border_width(18)
+            ic = Gtk.Image.new_from_icon_name("input-gaming-symbolic", Gtk.IconSize.DIALOG); ic.set_pixel_size(56); ic.get_style_context().add_class("lmg-ghost"); em.pack_start(ic, False, False, 0)
+            tt = Gtk.Label(label=L("Your game library is empty", "کتابخانهٔ بازی خالی است")); tt.get_style_context().add_class("lmg-sec-t"); em.pack_start(tt, False, False, 0)
+            sb = Gtk.Label(label=L("Press “Find my games” to look for Steam, Linux and Windows games, or add one by hand.", "«پیدا کردن بازی‌ها» را بزنید تا بازی‌های Steam، لینوکس و ویندوز پیدا شوند، یا دستی اضافه کنید."), wrap=True, justify=Gtk.Justification.CENTER); sb.get_style_context().add_class("lmg-sub"); em.pack_start(sb, False, False, 0)
+            self.grid.set_max_children_per_line(1); self.grid.add(em)
+        else: self.grid.set_max_children_per_line(6)
         for g in sorted(self.d["games"], key=lambda x: x["name"].lower()):
             v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6); v.get_style_context().add_class("gc-tile")
             cv = Gtk.Box(); cv.set_size_request(-1, 120); cv.get_style_context().add_class("gc-cover"); cv.get_style_context().add_class("gc-c%d" % (sum(map(ord, g["name"])) % 8))
@@ -153,6 +162,8 @@ class Settings(PageBase):
 
 PAGES = [("lib", "input-gaming-symbolic", L("My games", "بازی‌های من"), Library), ("cat", "view-grid-symbolic", L("Popular games", "بازی‌های محبوب"), Catalog), ("set", "preferences-system-symbolic", L("Settings", "تنظیمات"), Settings)]
 
+GC_COL = {"lib": "purple", "cat": "cyan", "set": "indigo"}
+
 class Intro(Gtk.DrawingArea):
     """The LMG Game Center intro (gc_anim.draw) played full window when the app opens; click or press a key to skip."""
     def __init__(self, on_done):
@@ -185,16 +196,13 @@ class Win(Gtk.Window):
         super().__init__(title="LMG Game Center"); self.set_default_size(1100, 720); self.maximize(); self.set_icon_name("lmg-game-center"); self.get_style_context().add_class("gc-win")
         self.root = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=450); self.add(self.root)
         paned = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL); self.root.add_named(paned, "main")
-        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); side.get_style_context().add_class("lmg-side")
-        lg = Gtk.Image.new_from_icon_name("lmg-game-center", Gtk.IconSize.DIALOG); lg.set_pixel_size(72); lg.set_margin_top(14); side.pack_start(lg, False, False, 0)
-        tl = Gtk.Label(label="GAME CENTER"); tl.get_style_context().add_class("gc-title"); tl.set_margin_top(6); tl.set_margin_bottom(10); side.pack_start(tl, False, False, 0)
+        import lmgui
+        self.nav = lmgui.NavList(self.show); self.btns = self.nav.items
+        side, _s = lmgui.sidebar("GAME CENTER", L("Play, boost, enjoy", "بازی، بوست، لذت"), self.nav, None, footer="LMG OS " + VERSION, icon_name="lmg-game-center")
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=150); self.pages = {}; self.btns = {}; self.cls = {}   # pages are built when first opened (less memory)
         for key, icon, lab, cls in PAGES:
-            b = Gtk.Button(); b.get_style_context().add_class("lmg-nav"); b.set_relief(Gtk.ReliefStyle.NONE)
-            h = Gtk.Box(spacing=8); h.pack_start(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.BUTTON), False, False, 0); h.pack_start(Gtk.Label(label=lab, xalign=0), True, True, 0); b.add(h)
-            b.connect("clicked", lambda _b, k=key: self.show(k)); side.pack_start(b, False, False, 0); self.btns[key] = b
-            self.cls[key] = cls
-        paned.pack1(side, False, False); paned.pack2(self.stack, True, False); paned.set_position(220)
+            self.nav.item(key, icon, lab, GC_COL.get(key, "purple")); self.cls[key] = cls
+        paned.pack1(side, False, False); paned.pack2(self.stack, True, False); paned.set_position(250)
         self.intro = None
         if load_settings().get("gc_intro", True):
             self.intro = Intro(self.intro_done); self.root.add_named(self.intro, "intro")
@@ -214,9 +222,14 @@ class Win(Gtk.Window):
 
     def show(self, k):
         if k not in self.pages:
-            p = self.cls[k](self); p.show_all(); self.stack.add_named(p, k); self.pages[k] = p
+            p = self.cls[k](self)
+            try:
+                import lmgui; lab = [x[2] for x in PAGES if x[0] == k][0]; ic = [x[1] for x in PAGES if x[0] == k][0]
+                if k != "lib": lmgui.decorate(p.box, ic, GC_COL.get(k, "purple"), lab)
+            except Exception: pass
+            p.show_all(); self.stack.add_named(p, k); self.pages[k] = p
         self.stack.set_visible_child_name(k)
-        for n, b in self.btns.items(): (b.get_style_context().add_class if n == k else b.get_style_context().remove_class)("active")
+        self.nav.active(k)
         for n, p in self.pages.items():
             f = getattr(p, "on_show" if n == k else "on_hide", None)
             if f: f()

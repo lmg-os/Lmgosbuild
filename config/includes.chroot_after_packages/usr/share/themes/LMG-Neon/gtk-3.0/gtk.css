@@ -255,3 +255,64 @@ button.lmg-power { padding: 8px 4px; }
 
 /* narrow bars of the CPU-cores widget (the default progress bar is wide: 4 of them pushed the sidebar off the screen) */
 progressbar.lmg-core trough, progressbar.lmg-core progress { min-width: 6px; min-height: 8px; }
+
+/* ================= v2.1 LMG design kit (lmgui.py): branded sidebar, coloured badges, banners, pills ================= */
+.lmg-content { background-image: linear-gradient(160deg, rgba(25,60,130,0.13), rgba(6,10,20,0) 45%), linear-gradient(to bottom, #070c18, #060a14); }
+.lmg-side { background-image: linear-gradient(to bottom, #0c1630, #070c1b 55%, #060a14); border-right: 1px solid alpha(@lmg_neon, 0.22); box-shadow: 2px 0 18px alpha(#000000, 0.45); }
+.lmg-brand { padding: 16px 16px 14px 16px; margin-bottom: 8px; background-image: linear-gradient(135deg, alpha(@lmg_neon, 0.22), alpha(@lmg_cyan, 0.04) 70%); border-bottom: 1px solid alpha(@lmg_neon, 0.22); }
+.lmg-brand .lmg-title { font-size: 15px; font-weight: 800; letter-spacing: 0.2px; }
+.lmg-brand-sub { font-size: 11px; color: @lmg_cyan; font-weight: 600; }
+.lmg-group { font-size: 10px; font-weight: 800; letter-spacing: 1.4px; color: alpha(@lmg_dim, 0.8); margin: 14px 18px 4px 18px; }
+.lmg-sidefoot { font-size: 10px; color: alpha(@lmg_dim, 0.85); padding: 10px 18px 12px 18px; border-top: 1px solid alpha(#ffffff, 0.06); }
+.lmg-search { margin-top: 2px; }
+button.lmg-nav { padding: 6px 10px; margin: 1px 10px; border-radius: 12px; min-height: 0; color: #b4c4e4; }
+button.lmg-nav:hover { background-color: alpha(#ffffff, 0.07); color: #ffffff; box-shadow: none; }
+button.lmg-nav.active { background-image: linear-gradient(to right, alpha(@lmg_neon, 0.34), alpha(@lmg_neon, 0.08)); border-color: alpha(@lmg_neon, 0.35); color: #ffffff; font-weight: 700; box-shadow: inset 3px 0 0 @lmg_cyan, 0 4px 14px alpha(@lmg_neon, 0.18); }
+.lmg-ib { border-radius: 9px; padding: 6px; min-width: 18px; min-height: 18px; box-shadow: 0 2px 6px alpha(#000000, 0.45), inset 0 1px 0 alpha(#ffffff, 0.35); }
+.lmg-ib image { color: #ffffff; -gtk-icon-shadow: 0 1px 1px alpha(#000000, 0.35); }
+.lmg-ib.ib-big { border-radius: 15px; padding: 10px; min-width: 30px; min-height: 30px; box-shadow: 0 6px 18px alpha(#000000, 0.5), inset 0 1px 0 alpha(#ffffff, 0.4); }
+.ib-blue { background-image: linear-gradient(145deg, #3b97ff, #1a62e0); }
+.bn-blue { background-image: linear-gradient(115deg, rgba(59,151,255,0.26), rgba(26,98,224,0.07) 62%, rgba(8,13,26,0.0)); border-color: rgba(59,151,255,0.38); }
+.ib-cyan { background-image: linear-gradient(145deg, #22d3ee, #0891b2); }
+.bn-cyan { background-image: linear-gradient(115deg, rgba(34,211,238,0.26), rgba(8,145,178,0.07) 62%, rgba(8,13,26,0.0)); border-color: rgba(34,211,238,0.38); }
+.ib-teal { background-image: linear-gradient(145deg, #2dd4bf, #0f766e); }
+.bn-teal { background-image: linear-gradient(115deg, rgba(45,212,191,0.26), rgba(15,118,110,0.07) 62%, rgba(8,13,26,0.0)); border-color: rgba(45,212,191,0.38); }
+.ib-green { background-image: linear-gradient(145deg, #4ade80, #15803d); }
+.bn-green { background-image: linear-gradient(115deg, rgba(74,222,128,0.26), rgba(21,128,61,0.07) 62%, rgba(8,13,26,0.0)); border-color: rgba(74,222,128,0.38); }
+.ib-amber { background-image: linear-gradient(145deg, #fbbf24, #d97706); }
+.bn-amber { background-image: linear-gradient(115deg, rgba(251,191,36,0.26), rgba(217,119,6,0.07) 62%, rgba(8,13,26,0.0)); border-color: rgba(251,191,36,0.38); }
+.ib-orange { background-image: linear-gradient(145deg, #fb923c, #ea580c); }
+.bn-orange { background-image: linear-gradient(115deg, rgba(251,146,60,0.26), rgba(234,88,12,0.07) 62%, rgba(8,13,26,0.0)); border-color: rgba(251,146,60,0.38); }
+.ib-pink { background-image: linear-gradient(145deg, #f472b6, #be185d); }
+.bn-pink { background-image: linear-gradient(115deg, rgba(244,114,182,0.26), rgba(190,24,93,0.07) 62%, rgba(8,13,26,0.0)); border-color: rgba(244,114,182,0.38); }
+.ib-purple { background-image: linear-gradient(145deg, #a78bfa, #6d28d9); }
+.bn-purple { background-image: linear-gradient(115deg, rgba(167,139,250,0.26), rgba(109,40,217,0.07) 62%, rgba(8,13,26,0.0)); border-color: rgba(167,139,250,0.38); }
+.ib-red { background-image: linear-gradient(145deg, #fb7185, #be123c); }
+.bn-red { background-image: linear-gradient(115deg, rgba(251,113,133,0.26), rgba(190,18,60,0.07) 62%, rgba(8,13,26,0.0)); border-color: rgba(251,113,133,0.38); }
+.ib-indigo { background-image: linear-gradient(145deg, #818cf8, #4338ca); }
+.bn-indigo { background-image: linear-gradient(115deg, rgba(129,140,248,0.26), rgba(67,56,202,0.07) 62%, rgba(8,13,26,0.0)); border-color: rgba(129,140,248,0.38); }
+
+.lmg-banner { border: 1px solid alpha(@lmg_neon, 0.35); border-radius: 18px; padding: 18px 22px; box-shadow: 0 10px 30px alpha(#000000, 0.38), inset 0 1px 0 alpha(#ffffff, 0.08); }
+.lmg-banner .lmg-h1 { font-size: 24px; font-weight: 800; }
+.lmg-ghost { color: alpha(#ffffff, 0.07); -gtk-icon-style: symbolic; }
+.lmg-stattile { border: 1px solid alpha(#ffffff, 0.08); border-radius: 14px; padding: 12px 16px; }
+.lmg-sec { margin-top: 4px; padding-bottom: 6px; border-bottom: 1px solid alpha(#ffffff, 0.07); }
+.lmg-sec-t { font-size: 14px; font-weight: 700; color: #ffffff; }
+.lmg-pill { font-size: 11px; font-weight: 700; padding: 3px 11px; border-radius: 99px; background-color: alpha(@lmg_neon, 0.18); border: 1px solid alpha(@lmg_neon, 0.5); color: #cfe3ff; }
+.lmg-pill.pill-good { background-color: alpha(#3ee69a, 0.14); border-color: alpha(#3ee69a, 0.5); color: #6df0b4; }
+.lmg-pill.pill-warn { background-color: alpha(@lmg_amber, 0.14); border-color: alpha(@lmg_amber, 0.5); color: @lmg_amber; }
+.lmg-pill.pill-bad { background-color: alpha(#ff6b7a, 0.14); border-color: alpha(#ff6b7a, 0.5); color: #ff8f9b; }
+/* cards: a hairline of light on top, a calmer fill, readable rows */
+.lmg-card { background-image: linear-gradient(to bottom, alpha(#ffffff, 0.055), alpha(#ffffff, 0.02)); border: 1px solid alpha(#ffffff, 0.075); border-top-color: alpha(@lmg_cyan, 0.3); border-radius: 16px; padding: 18px 20px; }
+.lmg-card label.lmg-sub { font-size: 12px; }
+.lmg-card separator { margin: 6px 0; }
+.lmg-card switch { margin: 2px 0; }
+.lmg-card combobox button, .lmg-card entry { min-height: 30px; }
+.lmg-card button { min-height: 26px; }
+.lmg-card flowboxchild { border-radius: 12px; }
+.lmg-card flowboxchild:hover { background-color: alpha(@lmg_neon, 0.14); }
+.lmg-card flowboxchild button { background-color: transparent; border-color: transparent; box-shadow: none; }
+.lmg-search, entry.lmg-search { min-height: 0; padding: 5px 10px; border-radius: 10px; background-color: alpha(#ffffff, 0.06); }
+.lmg-actionbar { padding: 12px 18px; background-image: linear-gradient(to bottom, #0b1326, #080e1c); border-top: 1px solid alpha(@lmg_neon, 0.25); box-shadow: 0 -6px 18px alpha(#000000, 0.35); }
+.lmg-ghost { color: alpha(#ffffff, 0.2); }
+.lmg-banner .lmg-ghost { color: alpha(#ffffff, 0.07); }

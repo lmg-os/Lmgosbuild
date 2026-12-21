@@ -2,8 +2,9 @@
 """Minesword Services: the system tools of LMG OS in one app (USB maker, cleaning, drivers, repair,
 services, firewall, backup). Everything privileged goes through lmg-helper (pkexec)."""
 import json, os, re, subprocess, sys
-sys.path.insert(0, "/usr/lib/lmg")
+sys.path.insert(0, "/usr/lib/lmg"); sys.path.insert(0, "/usr/lib/lmg/modules")
 from lmgcommon import *
+from settings_more import L
 
 
 class ToolPage(PageBase):
@@ -235,14 +236,15 @@ class LinksPage(PageBase):
     def __init__(self, win):
         super().__init__(win)
         self.box.pack_start(heading(t("svc_tools"), t("svc_tools_sub")), False, False, 0)
-        grid = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=3, column_spacing=10, row_spacing=10)
+        grid = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=3, min_children_per_line=2, column_spacing=12, row_spacing=12, homogeneous=True)
         for key, icon, cmd in (("svc_l_packages", "lmg-packages", ["lmg-packages"]), ("svc_l_settings", "lmg-settings", ["lmg-settings"]),
-                               ("svc_l_panel", "lmg-control-panel", ["lmg-control-panel"]), ("svc_l_task", "utilities-system-monitor", ["lmg-control-panel", "taskmgr"]),
+                               ("svc_l_panel", "lmg-control-panel", ["lmg-control-panel"]), ("svc_l_task", "lmg-taskmgr", ["lmg-control-panel", "taskmgr"]),
                                ("svc_l_disk", "drive-harddisk", ["lmg-control-panel", "disk"]), ("svc_l_upgrade", "lmg-upgrade", ["lmg-control-panel", "upgrade"]),
                                ("svc_l_gaming", "applications-games", ["lmg-game-center"]), ("svc_l_terminal", "utilities-terminal", ["xfce4-terminal"])):
-            b = Gtk.Button(); b.set_relief(Gtk.ReliefStyle.NONE)
-            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-            v.pack_start(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.DIALOG), False, False, 0); v.pack_start(Gtk.Label(label=t(key)), False, False, 0)
+            b = Gtk.Button(); b.get_style_context().add_class("lmg-tile")
+            v = Gtk.Box(spacing=12)
+            im = Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.DIALOG); im.set_pixel_size(40); v.pack_start(im, False, False, 0)
+            lb = Gtk.Label(label=t(key), xalign=0, wrap=True); lb.get_style_context().add_class("lmg-sec-t"); v.pack_start(lb, True, True, 0)
             b.add(v); b.connect("clicked", lambda _b, c=cmd: spawn(c)); grid.add(b)
         self.box.pack_start(card(grid), False, False, 0)
 
@@ -262,29 +264,39 @@ for _n, _i, _c in _T.make_pages():
     TOOLS.append((_n, _i, _c))
 
 
+GROUP_OF = {"svc_tools": 0, "svc_usb": 1, "svc_clean": 1, "svc_drivers": 1, "svc_boot": 1, "svc_services": 2, "svc_firewall": 2, "svc_backup": 1, "svc_health": 2,
+            "svc_startup": 2, "svc_logs": 2, "svc_net": 3, "svc_big": 1}
+COLOR_OF = {"svc_tools": "blue", "svc_usb": "cyan", "svc_clean": "green", "svc_drivers": "pink", "svc_boot": "orange", "svc_services": "indigo", "svc_firewall": "red",
+            "svc_backup": "teal", "svc_health": "green", "svc_startup": "amber", "svc_logs": "purple", "svc_net": "cyan", "svc_big": "amber",
+            "svc_t_space": "green", "svc_t_net": "cyan", "svc_t_disk": "indigo", "svc_t_info": "blue", "svc_t_priv": "purple", "svc_t_files": "amber", "svc_t_fix": "orange"}
+SVC_GROUPS = [(L("Start here", "شروع"), 0), (L("Maintenance", "نگهداری"), 1), (L("System", "سیستم"), 2), (L("Network", "شبکه"), 3), (L("Toolbox", "جعبه‌ابزار"), 4)]
+
+
 class Win(Gtk.Window):
     def __init__(self, start=0):
-        super().__init__(title=t("svc_app")); self.set_default_size(960, 660); self.set_icon_name("minesword-services")
+        super().__init__(title=t("svc_app")); self.set_default_size(1040, 700); self.set_icon_name("minesword-services")
+        import lmgui
         paned = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL); self.add(paned)
-        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); side.get_style_context().add_class("lmg-side")
-        title = Gtk.Label(label=t("svc_app")); title.get_style_context().add_class("lmg-title"); title.set_margin_top(16); title.set_margin_bottom(10)
-        side.pack_start(title, False, False, 0)
-        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=150); self.btns = {}; self.pages = {}; self.stack.set_hhomogeneous(False)
-        for key, icon, cls in TOOLS:
-            b = Gtk.Button(); b.get_style_context().add_class("lmg-nav"); b.set_relief(Gtk.ReliefStyle.NONE)
-            h = Gtk.Box(spacing=8); h.pack_start(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.BUTTON), False, False, 0)
-            h.pack_start(Gtk.Label(label=_X.NAMES.get(key) or t(key), xalign=0), True, True, 0); b.add(h)
-            b.connect("clicked", lambda _b, k=key: self.show(k)); side.pack_start(b, False, False, 0); self.btns[key] = b
-            page = cls(self); page.show_all(); self.stack.add_named(page, key); self.pages[key] = page
-        paned.pack1(side, False, False); paned.pack2(self.stack, True, False); paned.set_position(230)
+        self.nav = lmgui.NavList(self.show); self.btns = self.nav.items
+        self.stack = lmgui.content_area(Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=150)); self.pages = {}; self.stack.set_hhomogeneous(False)
+        for gname, gi in SVC_GROUPS:
+            self.nav.group(gname)
+            for key, icon, cls in TOOLS:
+                if GROUP_OF.get(key, 4) != gi: continue
+                name = _X.NAMES.get(key) or t(key); col = COLOR_OF.get(key, "blue")
+                self.nav.item(key, icon, name, col, name)
+                page = cls(self); lmgui.decorate(page.box, icon, col, name); page.show_all(); self.stack.add_named(page, key); self.pages[key] = page
+        side, self.search = lmgui.sidebar(t("svc_app"), L("System tools", "ابزارهای سیستم"), self.nav, lambda e: self.nav.filter(e.get_text()),
+                                          footer="LMG OS %s  \u00b7  %d tools" % (VERSION, len(TOOLS) + _T.COUNT))
+        self.search.set_placeholder_text(L("Find a tool", "جستجوی ابزار"))
+        paned.pack1(side, False, False); paned.pack2(self.stack, True, False); paned.set_position(262)
         scrollable_window(self); self.show_all(); self.show(TOOLS[start][0] if isinstance(start, int) else start)
 
     def show(self, k):
         self.stack.set_visible_child_name(k)
         try: self.pages[k].on_show()
         except Exception: pass
-        for n, b in self.btns.items():
-            (b.get_style_context().add_class if n == k else b.get_style_context().remove_class)("active")
+        self.nav.active(k)
 
 
 def main():

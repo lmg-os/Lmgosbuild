@@ -24,26 +24,40 @@ CATS = [("about", "computer-symbolic", L("System", "سیستم"), "about system 
         ("keyboard", "input-keyboard-symbolic", t("keyboard"), "keyboard layout language persian"),
         ("tools", "preferences-system-symbolic", t("system_tools"), "tools sound network display default apps bottles")]
 
+# key -> (group, badge colour)
+STYLE = {"about": ("sys", "blue"), "display": ("sys", "cyan"), "power": ("sys", "amber"), "startup": ("sys", "green"),
+         "appearance": ("pers", "pink"), "taskbar": ("pers", "indigo"), "desktop": ("pers", "teal"), "windows": ("pers", "purple"), "sidebar": ("pers", "blue"), "livewall": ("pers", "orange"),
+         "touchpad": ("dev", "cyan"), "keyboard": ("dev", "indigo"), "screenshot": ("dev", "green"), "record": ("dev", "red"), "facelock": ("dev", "purple"),
+         "tools": ("tools", "amber")}
+SUBS = {"about": L("Your computer and LMG OS at a glance.", "رایانه و LMG OS در یک نگاه."), "display": L("Resolution, scale, fonts and cursor size.", "وضوح، مقیاس، فونت و اندازهٔ نشانگر."),
+        "power": L("Sleep, screen off and what the buttons do.", "خواب، خاموش شدن صفحه و کار دکمه‌ها."), "startup": L("What starts with the computer and how fast it boots.", "آنچه با روشن شدن رایانه شروع می‌شود و سرعت بوت."),
+        "appearance": L("Wallpaper, language, sounds and animations.", "والپیپر، زبان، صداها و انیمیشن‌ها."), "taskbar": L("Position, size, clock and pinned apps.", "جای نوار، اندازه، ساعت و برنامه‌های سنجاق‌شده."),
+        "desktop": L("Icons, folders and how the desktop is laid out.", "آیکن‌ها، پوشه‌ها و چیدمان دسکتاپ."), "windows": L("Snapping, buttons, focus and workspaces.", "چسباندن پنجره، دکمه‌ها، فوکوس و دسکتاپ‌ها."),
+        "sidebar": L("The side panel and its widgets.", "پنل کناری و ویجت‌هایش."), "livewall": L("Use a video as your desktop background.", "یک ویدیو را پس‌زمینهٔ دسکتاپ کنید."),
+        "touchpad": L("Tap, scroll, pointer speed and three-finger gestures.", "ضربه، اسکرول، سرعت اشاره‌گر و ژست‌های سه‌انگشتی."), "keyboard": L("Layouts and the language switch.", "چیدمان کیبورد و تغییر زبان."),
+        "screenshot": L("Where screenshots go and which keys take them.", "مسیر ذخیرهٔ اسکرین‌شات و کلیدهای میانبر."), "record": L("Record the screen with sound; hotkey Win+Shift+R.", "ضبط صفحه با صدا؛ میانبر Win+Shift+R."),
+        "facelock": L("Unlock the computer with your face.", "باز کردن قفل رایانه با چهره."), "tools": L("Sound, network, display and default apps.", "صدا، شبکه، نمایش و برنامه‌های پیش‌فرض.")}
+GROUPS = [("sys", L("System", "سیستم")), ("pers", L("Personalisation", "شخصی‌سازی")), ("dev", L("Devices and input", "دستگاه‌ها و ورودی")), ("tools", L("Tools", "ابزارها"))]
+
 class Win(Gtk.Window):
     def __init__(self, start="appearance"):
-        super().__init__(title=t("settings")); self.set_default_size(980, 680); self.set_icon_name("lmg-settings")
+        super().__init__(title=t("settings")); self.set_default_size(1020, 700); self.set_icon_name("lmg-settings")
+        import lmgui
         paned = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL); self.add(paned)
-        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); side.get_style_context().add_class("lmg-side")
-        title = Gtk.Label(label=t("settings")); title.get_style_context().add_class("lmg-title"); title.set_margin_top(16); title.set_margin_bottom(10)
-        side.pack_start(title, False, False, 0)
-        self.search = Gtk.SearchEntry(placeholder_text=L("Find a setting", "جستجوی تنظیمات")); self.search.set_margin_start(10); self.search.set_margin_end(10); self.search.set_margin_bottom(8)
-        self.search.connect("search-changed", self.on_search); side.pack_start(self.search, False, False, 0)
-        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=150); self.stack.set_hhomogeneous(False)
-        self.btns = {}
-        mod = importlib.import_module("settings"); more = importlib.import_module("settings_more"); self.words = {}
-        for key, icon, label, words in CATS:
-            self.words[key] = (label + " " + words).lower()
-            b = Gtk.Button(); b.get_style_context().add_class("lmg-nav"); b.set_relief(Gtk.ReliefStyle.NONE)
-            h = Gtk.Box(spacing=8); h.pack_start(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.BUTTON), False, False, 0)
-            h.pack_start(Gtk.Label(label=t(label), xalign=0), True, True, 0); b.add(h)
-            b.connect("clicked", lambda _b, k=key: self.show(k)); side.pack_start(b, False, False, 0); self.btns[key] = b
-            page = (more.Page(self, section=key) if key in MORE else mod.Page(self, section=key)); page.show_all(); self.stack.add_named(page, key)
-        paned.pack1(side, False, False); paned.pack2(self.stack, True, False); paned.set_position(210)
+        self.nav = lmgui.NavList(self.show)
+        side, self.search = lmgui.sidebar(t("settings"), "LMG OS " + VERSION, self.nav, self.on_search, footer="Build " + BUILD + "  \u00b7  Minesword Team")
+        self.search.set_placeholder_text(L("Find a setting", "جستجوی تنظیمات"))
+        self.stack = lmgui.content_area(Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=150)); self.stack.set_hhomogeneous(False)
+        self.btns = self.nav.items
+        mod = importlib.import_module("settings"); more = importlib.import_module("settings_more")
+        for g, gname in GROUPS:
+            self.nav.group(gname)
+            for key, icon, label, words in CATS:
+                if STYLE.get(key, ("sys",))[0] != g: continue
+                col = STYLE[key][1]; self.nav.item(key, icon, t(label), col, words)
+                page = (more.Page(self, section=key) if key in MORE else mod.Page(self, section=key))
+                lmgui.decorate(page.box, icon, col, t(label), SUBS.get(key)); page.show_all(); self.stack.add_named(page, key)
+        paned.pack1(side, False, False); paned.pack2(self.stack, True, False); paned.set_position(250)
         scrollable_window(self); self.show_all(); self.show(start if start in self.btns else "about")
         self.cam_watch()
         GLib.timeout_add_seconds(3, lambda: (self.cam_watch(), True)[1])
@@ -53,26 +67,16 @@ class Win(Gtk.Window):
         try:
             import face_lock; has = bool(face_lock.cameras())
         except Exception: has = False
-        b = self.btns["facelock"]
         if has != getattr(self, "_cam", None):
-            self._cam = has; b.set_visible(has and self._matches("facelock"))
+            self._cam = has; self.nav.set_hidden("facelock", not has)
             if not has and self.stack.get_visible_child_name() == "facelock": self.show("about")
 
-    def _matches(self, k):
-        q = self.search.get_text().strip().lower()
-        return (not q) or all(w in self.words[k] for w in q.split())
-
     def on_search(self, e):
-        q = e.get_text().strip().lower(); first = None
-        for k, b in self.btns.items():
-            hit = ((not q) or all(w in self.words[k] for w in q.split())) and (k != "facelock" or getattr(self, "_cam", False)); b.set_visible(hit)
-            if hit and first is None: first = k
-        if q and first: self.show(first)
+        first = self.nav.filter(e.get_text())
+        if e.get_text().strip() and first: self.show(first)
 
     def show(self, k):
-        self.stack.set_visible_child_name(k)
-        for n, b in self.btns.items():
-            (b.get_style_context().add_class if n == k else b.get_style_context().remove_class)("active")
+        self.stack.set_visible_child_name(k); self.nav.active(k)
 
 def main():
     s = load_settings(); init_i18n(s); load_css()
