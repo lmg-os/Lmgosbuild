@@ -211,6 +211,12 @@ def main():
     Gio.bus_own_name(Gio.BusType.SESSION, NAME, Gio.BusNameOwnerFlags.ALLOW_REPLACEMENT | Gio.BusNameOwnerFlags.REPLACE, acquired, None, lost)
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     import lowmem; lowmem.start()
+    idle = [0]
+    def rest():   # nothing on screen for a while: leave. D-Bus starts us again for the next notification (~24 MB back meanwhile)
+        idle[0] = 0 if (svc.popups or svc.queue) else idle[0] + 10
+        if idle[0] >= int(os.environ.get("LMG_NOTIFY_IDLE", "60")): Gtk.main_quit(); return False
+        return True
+    GLib.timeout_add_seconds(10, rest)
     Gtk.main()
 
 if __name__ == "__main__": main()
