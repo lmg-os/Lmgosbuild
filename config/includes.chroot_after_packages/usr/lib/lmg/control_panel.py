@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """LMG OS Control Panel: 15% module list on the left, 85% content on the right."""
 import importlib, os, sys
-sys.path.insert(0, "/usr/lib/lmg"); sys.path.insert(0, "/usr/lib/lmg/modules")
+_D = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, _D); sys.path.insert(0, _D + "/modules"); sys.path.insert(0, "/usr/lib/lmg"); sys.path.insert(0, "/usr/lib/lmg/modules")
 from lmgcommon import *
 from gi.repository import GdkPixbuf
 from settings_more import L

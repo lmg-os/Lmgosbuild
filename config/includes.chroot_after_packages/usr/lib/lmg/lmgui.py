@@ -15,7 +15,10 @@ def glyph_image(name, size, scale=None):
         sc = scale or (Gdk.Screen.get_default().get_monitor_scale_factor(0) if Gdk.Screen.get_default() else 1) or 1
         pb = ui_glyphs.pixbuf(name[1:], int(size * sc))
         if pb is not None:
-            surf = Gdk.cairo_surface_create_from_pixbuf(pb, int(sc), None); img = Gtk.Image.new_from_surface(surf); return img
+            try:
+                surf = Gdk.cairo_surface_create_from_pixbuf(pb, int(sc), None); return Gtk.Image.new_from_surface(surf)
+            except Exception:                                     # no pycairo bridge: plain pixbuf, scaled to the wanted size
+                return Gtk.Image.new_from_pixbuf(pb.scale_simple(size, size, GdkPixbuf.InterpType.BILINEAR) if sc != 1 else pb)
         name = "applications-system-symbolic"
     img = Gtk.Image.new_from_icon_name(name or "applications-system-symbolic", Gtk.IconSize.BUTTON); img.set_pixel_size(size); return img
 

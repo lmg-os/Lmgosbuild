@@ -2,7 +2,7 @@
 """LMG Customize: change how the whole desktop looks. Colours, windows, panel, start menu, tiling, mouse, boot and shutdown screens.
 The name "LMG OS" is part of the system and cannot be changed here (GRUB entry, boot screen, About)."""
 import os, subprocess, sys
-sys.path.insert(0, "/usr/lib/lmg"); sys.path.insert(0, "/usr/lib/lmg/modules")
+_D = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, _D); sys.path.insert(0, _D + "/modules"); sys.path.insert(0, "/usr/lib/lmg"); sys.path.insert(0, "/usr/lib/lmg/modules")
 from lmgcommon import *
 from settings_more import L, row, sw_row, combo_row, scale_row, group, note
 import look_engine as E

@@ -61,12 +61,12 @@ button:active, button:checked {
 }
 button:disabled { opacity: 0.45; }
 button.suggested-action {
-  background-image: linear-gradient(to bottom, #3b97ff, #1a62e0);
+  background-image: linear-gradient(to bottom, #3b97ff, #1b63e1);
   border-color: alpha(#ffffff, 0.18); color: #fff; font-weight: 600;
   box-shadow: 0 6px 18px alpha(@lmg_neon, 0.35);
 }
 button.suggested-action:hover { background-image: linear-gradient(to bottom, #55a6ff, #2a70ee); box-shadow: 0 8px 22px alpha(@lmg_neon, 0.5); }
-button.suggested-action:active { background-image: linear-gradient(to bottom, #1a62e0, #1757c9); box-shadow: none; }
+button.suggested-action:active { background-image: linear-gradient(to bottom, #1b63e1, #1757c9); box-shadow: none; }
 button.destructive-action { background-image: linear-gradient(to bottom, #e04657, #a02032); border-color: alpha(#ffffff, 0.16); color: #fff; }
 button.flat, headerbar button { background-color: transparent; border-color: transparent; box-shadow: none; }
 button.flat:hover { background-color: alpha(#ffffff, 0.08); border-color: transparent; }
@@ -89,7 +89,7 @@ menuitem, modelbutton { border-radius: 8px; padding: 6px 10px; transition: backg
 menuitem:hover, modelbutton:hover { background-color: alpha(@lmg_neon, 0.22); }
 
 scale trough, progressbar trough { background-color: alpha(#ffffff, 0.08); border: none; border-radius: 99px; min-height: 6px; }
-scale highlight, progressbar progress { background-image: linear-gradient(to right, #1a62e0, #19d3ff); border: none; border-radius: 99px; box-shadow: none; }
+scale highlight, progressbar progress { background-image: linear-gradient(to right, #1b63e1, #19d3ff); border: none; border-radius: 99px; box-shadow: none; }
 scale slider { background-color: #ffffff; border: none; border-radius: 50%; min-width: 18px; min-height: 18px; box-shadow: 0 2px 8px alpha(#000000, 0.5); transition: box-shadow 160ms ease; }
 scale slider:hover { box-shadow: 0 0 0 6px alpha(@lmg_neon, 0.3), 0 2px 8px alpha(#000000, 0.5); }
 switch { background-color: alpha(#ffffff, 0.12); border: 1px solid alpha(#ffffff, 0.08); border-radius: 99px; transition: background-color 220ms ease; }
@@ -204,7 +204,7 @@ window#XfceNotifyWindow, #XfceNotifyWindow { background-color: #070d1c; border: 
 levelbar trough { background: transparent; border: none; padding: 0; min-height: 8px; }
 levelbar block { min-height: 8px; border: none; border-radius: 99px; }
 levelbar block.empty { background-color: alpha(#ffffff, 0.09); }
-levelbar block.filled { background-image: linear-gradient(to right, #1a62e0, #19d3ff); }
+levelbar block.filled { background-image: linear-gradient(to right, #1b63e1, #19d3ff); }
 levelbar block.filled.high { background-image: linear-gradient(to right, #e0a13a, #ffb86b); }
 levelbar block.filled.full { background-image: linear-gradient(to right, #d63a4a, #ff6b7a); }
 list, listbox { background-color: transparent; }
@@ -271,7 +271,7 @@ button.lmg-nav.active { background-image: linear-gradient(to right, alpha(@lmg_n
 .lmg-ib { border-radius: 9px; padding: 6px; min-width: 18px; min-height: 18px; box-shadow: 0 2px 6px alpha(#000000, 0.45), inset 0 1px 0 alpha(#ffffff, 0.35); }
 .lmg-ib image { color: #ffffff; -gtk-icon-shadow: 0 1px 1px alpha(#000000, 0.35); }
 .lmg-ib.ib-big { border-radius: 15px; padding: 10px; min-width: 30px; min-height: 30px; box-shadow: 0 6px 18px alpha(#000000, 0.5), inset 0 1px 0 alpha(#ffffff, 0.4); }
-.ib-blue { background-image: linear-gradient(145deg, #3b97ff, #1a62e0); }
+.ib-blue { background-image: linear-gradient(145deg, #3b97ff, #1b63e1); }
 .bn-blue { background-image: linear-gradient(115deg, rgba(59,151,255,0.26), rgba(26,98,224,0.07) 62%, rgba(8,13,26,0.0)); border-color: rgba(59,151,255,0.38); }
 .ib-cyan { background-image: linear-gradient(145deg, #22d3ee, #0891b2); }
 .bn-cyan { background-image: linear-gradient(115deg, rgba(34,211,238,0.26), rgba(8,145,178,0.07) 62%, rgba(8,13,26,0.0)); border-color: rgba(34,211,238,0.38); }

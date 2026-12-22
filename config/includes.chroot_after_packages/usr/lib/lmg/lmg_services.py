@@ -2,7 +2,7 @@
 """Minesword Services: the system tools of LMG OS in one app (USB maker, cleaning, drivers, repair,
 services, firewall, backup). Everything privileged goes through lmg-helper (pkexec)."""
 import json, os, re, subprocess, sys
-sys.path.insert(0, "/usr/lib/lmg"); sys.path.insert(0, "/usr/lib/lmg/modules")
+_D = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, _D); sys.path.insert(0, _D + "/modules"); sys.path.insert(0, "/usr/lib/lmg"); sys.path.insert(0, "/usr/lib/lmg/modules")
 from lmgcommon import *
 from settings_more import L
 
