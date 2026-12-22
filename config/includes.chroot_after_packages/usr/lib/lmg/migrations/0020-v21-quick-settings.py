@@ -17,7 +17,7 @@ def migrate(ctx):
     try:
         xq("-p", "/plugins/plugin-15/items", "-n", "-a", "-t", "string", "-s", "quick-settings.desktop")
         r = xq("-p", "/panels/panel-1/plugin-ids")
-        ids = [int(x) for x in r.stdout.split() if x.isdigit()]
+        ids = [int(x) for x in r.stdout.splitlines() if x.strip().isdigit()]
         if 14 in ids:
             ids.remove(14)
             args = ["-p", "/panels/panel-1/plugin-ids", "-n", "-a"]

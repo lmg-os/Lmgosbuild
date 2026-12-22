@@ -19,7 +19,7 @@ def migrate(ctx):
     def xq(*a): return subprocess.run(["xfconf-query", "-c", "xfce4-panel"] + list(a), capture_output=True, text=True, timeout=10)
     try:
         r = xq("-p", "/panels/panel-1/plugin-ids")
-        ids = [int(x) for x in r.stdout.split() if x.isdigit()]
+        ids = [int(x) for x in r.stdout.splitlines() if x.strip().isdigit()]
         if not ids or 16 in ids: return
         for prop, typ, val in (("", "string", "genmon"), ("/command", "string", "/usr/lib/lmg/bin/lmg-netspeed"), ("/update-period", "uint", "1000"),
                                ("/use-label", "bool", "false"), ("/font", "string", "Sans 7")):
