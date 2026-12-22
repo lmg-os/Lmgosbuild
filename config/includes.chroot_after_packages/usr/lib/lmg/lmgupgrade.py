@@ -443,7 +443,7 @@ def sync_tree(src, dst, skip=frozenset(), progress=None, total=None):
                 if os.path.lexists(tdir):
                     os.remove(tdir)
                 os.makedirs(tdir, exist_ok=True)
-                os.chmod(tdir, stat.S_IMODE(sdir_st.st_mode)); os.chown(tdir, sdir_st.st_uid, sdir_st.st_gid)
+                os.chown(tdir, sdir_st.st_uid, sdir_st.st_gid); os.chmod(tdir, stat.S_IMODE(sdir_st.st_mode))
             except OSError as e:
                 log("dir %s: %s" % (tdir, e)); stats["errors"] += 1
                 continue
@@ -478,6 +478,8 @@ def sync_tree(src, dst, skip=frozenset(), progress=None, total=None):
                 if not stat.S_ISREG(sst.st_mode):
                     continue          # device nodes, sockets: /dev is not touched
                 if tst is not None and _same_file(sp, tp, sst, tst):
+                    if sst.st_mode & 0o6000 and stat.S_IMODE(tst.st_mode) != stat.S_IMODE(sst.st_mode):
+                        os.chmod(tp, stat.S_IMODE(sst.st_mode))
                     stats["same"] += 1; continue
                 key = (sst.st_dev, sst.st_ino)
                 if sst.st_nlink > 1 and key in inodes and os.path.exists(inodes[key]):
@@ -486,7 +488,7 @@ def sync_tree(src, dst, skip=frozenset(), progress=None, total=None):
                     os.link(inodes[key], tmp); os.replace(tmp, tp); stats["copied"] += 1; continue
                 tmp = tp + ".lmgnew"
                 shutil.copyfile(sp, tmp)
-                os.chmod(tmp, stat.S_IMODE(sst.st_mode)); os.chown(tmp, sst.st_uid, sst.st_gid)
+                os.chown(tmp, sst.st_uid, sst.st_gid); os.chmod(tmp, stat.S_IMODE(sst.st_mode))   # chmod last: chown clears setuid
                 os.utime(tmp, ns=(sst.st_atime_ns, sst.st_mtime_ns)); _copy_xattrs(sp, tmp)
                 if tst is not None and stat.S_ISDIR(tst.st_mode) and not stat.S_ISLNK(tst.st_mode):
                     shutil.rmtree(tp)
@@ -627,6 +629,7 @@ def boot_files(root="/", progress=None, report=None, strict=False):
 
 def finish_packages(root="/"):
     _run(["ldconfig"], root)
+    _run(["/usr/bin/python3", "/usr/lib/lmg/sysrepair.py", "--force"], root)     # new system groups/users, permissions
     _run(["dpkg", "--configure", "-a", "--force-confold"], root, timeout=600)
     for c in (["update-desktop-database"], ["update-mime-database", "/usr/share/mime"], ["fc-cache", "-s"],
               ["gtk-update-icon-cache", "-f", "-t", "/usr/share/icons/hicolor"], ["glib-compile-schemas", "/usr/share/glib-2.0/schemas"]):

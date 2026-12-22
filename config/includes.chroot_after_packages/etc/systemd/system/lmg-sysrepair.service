@@ -1,0 +1,13 @@
+[Unit]
+Description=LMG OS: restore system accounts and permissions after an upgrade
+ConditionKernelCommandLine=!boot=live
+After=local-fs.target
+Before=display-manager.service lightdm.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/lib/lmg/sysrepair.py
+TimeoutStartSec=600
+
+[Install]
+WantedBy=multi-user.target

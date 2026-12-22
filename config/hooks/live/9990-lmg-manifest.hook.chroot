@@ -1,0 +1,5 @@
+#!/bin/sh
+# last step: record system accounts and non-root:root file permissions, for repair after an in-place upgrade
+set -e
+/usr/bin/python3 /usr/lib/lmg/sysrepair.py --collect
+systemctl enable lmg-sysrepair.service

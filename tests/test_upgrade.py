@@ -45,6 +45,26 @@ class Versions(unittest.TestCase):
         self.assertFalse(r["available"]); self.assertIn("no net", r["error"])
 
 
+class SysRepair(unittest.TestCase):
+    def test_setuid_survives_sync(self):
+        T = tempfile.mkdtemp(); new, old = T + "/new", T + "/old"
+        os.chmod(put(new, "usr/bin/sudo", "NEW"), 0o4755); put(old, "usr/bin/sudo", "OLD")
+        G.sync_tree(new, old)
+        self.assertEqual(os.stat(old + "/usr/bin/sudo").st_mode & 0o7777, 0o4755)
+
+    def test_accounts_and_modes(self):
+        import sysrepair as R, pwd, grp
+        T = tempfile.mkdtemp(); me, mg = pwd.getpwuid(os.getuid()).pw_name, grp.getgrgid(os.getgid()).gr_name
+        p = put(T, "usr/bin/tool"); os.chmod(p, 0o755)
+        put(T, R.MANIFEST, __import__("json").dumps({"groups": [{"name": "lmg-none-grp", "members": []}],
+            "users": [], "files": [["/usr/bin/tool", 0o4755, me, mg]]}))
+        cmds = []
+        r = R.repair(T, run=lambda c: cmds.append(c) or 0)
+        self.assertIn(["groupadd", "--system", "lmg-none-grp"], cmds)
+        self.assertEqual(r["fixed"], 1); self.assertEqual(os.stat(p).st_mode & 0o7777, 0o4755)
+        self.assertIsNone(R.repair(T, run=lambda c: 0))     # once per image
+
+
 class Sync(unittest.TestCase):
     def setUp(self):
         self.T = tempfile.mkdtemp(); self.old, self.new = self.T + "/old", self.T + "/new"
