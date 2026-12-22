@@ -323,3 +323,6 @@ scrolledwindow.frame, scrolledwindow { border-radius: 12px; }
 textview.view, textview.view text, textview.view > text { background-color: #060d1a; color: #cfe3ff; }
 scrolledwindow > textview.view { border-radius: 12px; }
 .view, .view:not(:selected), iconview { background-color: #08101f; }
+
+/* external taskbar plugins (speed meter) are windows of their own: paint them like the panel, not black */
+.xfce4-panel.background:not(#XfcePanelWindow) { background-color: #091021; background-image: linear-gradient(to bottom, #27436E 0px, #132E59 2px, #10274C 5px, #0E1E3C 9px, #0B152B 14px, #091021 20px, #091122 26px, #09172D 31px, #0B1D36 34px, #0C2241 37px, #0E2749 39px); }

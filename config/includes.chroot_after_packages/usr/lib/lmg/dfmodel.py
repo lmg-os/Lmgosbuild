@@ -60,6 +60,12 @@ class Model:
                 self.seeded.append(e)
                 if self.folder_of(e) is None:
                     fid, en, fa = d
+                    if fid not in self.folders:      # the user keeps these apps in a folder of their own: new ones join it
+                        p = next(k for k, v in DEFAULTS.items() if v[0] == fid)
+                        count = {k: sum(i.startswith(p) for i in f["items"]) for k, f in self.folders.items()}
+                        own = max(count, key=count.get, default=None)
+                        if own and count[own] >= 2:
+                            self.folders[own]["items"].append(e); continue
                     self.folders.setdefault(fid, {"name": en, "name_fa": fa, "items": []})["items"].append(e)
         for fid in ORDER:  # a default folder that has become empty is not shown
             if fid in self.folders and not self.folders[fid]["items"]: del self.folders[fid]

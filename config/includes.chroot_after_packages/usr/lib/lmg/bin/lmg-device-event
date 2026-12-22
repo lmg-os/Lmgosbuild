@@ -8,10 +8,15 @@ import device_drivers as D
 
 def main():
     if "boot=live" in open("/proc/cmdline").read(): return 0
-    os.makedirs("/run/lmg", exist_ok=True); lock = open("/run/lmg/device-event.lock", "w")
-    try: fcntl.flock(lock, fcntl.LOCK_EX)                # a second event waits for the first
-    except OSError: pass
+    os.makedirs("/run/lmg", exist_ok=True)
+    pending = open("/run/lmg/device-event.pending", "w")
+    try: fcntl.flock(pending, fcntl.LOCK_EX | fcntl.LOCK_NB)   # one run waits its turn at most: it looks at ALL devices,
+    except OSError: return 0                                    # so further events have nothing to add (boot = dozens of them)
+    lock = open("/run/lmg/device-event.lock", "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
     time.sleep(6 if (len(sys.argv) > 1 and sys.argv[1] == "add") else 0)          # the kernel, cups and ipp-usb finish their own work first
+    fcntl.flock(pending, fcntl.LOCK_UN)                  # from here on a new device needs a new run
+    os.nice(10)
     try: D.handle_printer()
     except Exception as e: sys.stderr.write("printer: %r\n" % (e,))
     try: D.handle_devices()
