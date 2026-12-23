@@ -10,5 +10,6 @@
     <property name="easy_click" type="string" value="Alt"/>
     <property name="snap_to_border" type="bool" value="true"/>
     <property name="tile_on_move" type="bool" value="true"/>
+    <property name="wrap_windows" type="bool" value="false"/>
   </property>
 </channel>

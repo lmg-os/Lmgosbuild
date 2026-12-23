@@ -1,2 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00d0ff"/><stop offset="1" stop-color="#1e5bff"/></linearGradient></defs>
-<g fill="none" stroke="url(#g)" stroke-width="3.4" stroke-linecap="round"><circle cx="32" cy="32" r="22"/><ellipse cx="32" cy="32" rx="9" ry="22"/><path d="M10 32h44M14 20h36M14 44h36"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<defs><linearGradient id="g" x1="0" y1="0" x2="0.350" y2="1"><stop offset="0" stop-color="#35c4f0"/><stop offset="1" stop-color="#215bb5"/></linearGradient></defs>
+<rect x="3" y="3" width="58" height="58" rx="15" fill="url(#g)"/>
+<rect x="3.750" y="3.750" width="56.500" height="56.500" rx="14.300" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.500"/>
+<circle cx="32" cy="32" r="19" fill="none" stroke="#fff" stroke-width="3.800"/><path d="M13 32h38M32 13c-13 11-13 27 0 38M32 13c13 11 13 27 0 38" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

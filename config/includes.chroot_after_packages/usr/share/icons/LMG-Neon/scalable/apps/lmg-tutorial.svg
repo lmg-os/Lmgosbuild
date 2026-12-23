@@ -1,13 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5df0ff"/><stop offset=".5" stop-color="#18b6ff"/><stop offset="1" stop-color="#2a5bff"/></linearGradient>
-<linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17386e"/><stop offset=".55" stop-color="#0b1a3a"/><stop offset="1" stop-color="#050812"/></linearGradient>
-<linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-<radialGradient id="a" cx=".5" cy="1" r=".7"><stop offset="0" stop-color="#18b6ff" stop-opacity=".45"/><stop offset="1" stop-color="#18b6ff" stop-opacity="0"/></radialGradient>
-<filter id="f" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.6" result="x"/><feMerge><feMergeNode in="x"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-<rect x="3" y="3" width="58" height="58" rx="15" fill="url(#b)"/>
-<rect x="3" y="3" width="58" height="58" rx="15" fill="url(#a)"/>
-<path d="M3 18A15 15 0 0 1 18 3h28a15 15 0 0 1 15 15v9C44 35 20 35 3 27z" fill="url(#s)"/>
-<rect x="3" y="3" width="58" height="58" rx="15" fill="none" stroke="url(#g)" stroke-width="2.2"/>
-<rect x="5.6" y="5.6" width="52.8" height="52.8" rx="12.6" fill="none" stroke="#fff" stroke-opacity=".10"/>
-<g fill="none" stroke="url(#g)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#f)"><circle cx="32" cy="34" r="16"/><path d="M28 27l11 7-11 7z" fill="url(#g)"/><path d="M50 12v8M46 16h8" stroke-width="2.4"/></g>
+<defs><linearGradient id="g" x1="0" y1="0" x2="0.350" y2="1"><stop offset="0" stop-color="#2cc9c3"/><stop offset="1" stop-color="#14607f"/></linearGradient></defs>
+<rect x="3" y="3" width="58" height="58" rx="15" fill="url(#g)"/>
+<rect x="3.750" y="3.750" width="56.500" height="56.500" rx="14.300" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.500"/>
+<path d="M32 14l23 10-23 10L9 24Z" fill="#fff" fill-opacity="1"/><path d="M19 32v10c7 7 19 7 26 0V32l-13 6Z" fill="#fff" fill-opacity="0.8"/><path d="M52 26v14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="52" cy="43" r="3.2" fill="#fff" fill-opacity="1"/>
 </svg>

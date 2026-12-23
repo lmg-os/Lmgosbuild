@@ -1,14 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5df0ff"/><stop offset=".5" stop-color="#18b6ff"/><stop offset="1" stop-color="#2a5bff"/></linearGradient>
-<linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17386e"/><stop offset=".55" stop-color="#0b1a3a"/><stop offset="1" stop-color="#050812"/></linearGradient>
-<linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-<radialGradient id="a" cx=".5" cy="1" r=".7"><stop offset="0" stop-color="#18b6ff" stop-opacity=".45"/><stop offset="1" stop-color="#18b6ff" stop-opacity="0"/></radialGradient>
-<filter id="f" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.6" result="x"/><feMerge><feMergeNode in="x"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-<rect x="3" y="3" width="58" height="58" rx="15" fill="url(#b)"/>
-<rect x="3" y="3" width="58" height="58" rx="15" fill="url(#a)"/>
-<path d="M3 18A15 15 0 0 1 18 3h28a15 15 0 0 1 15 15v9C44 35 20 35 3 27z" fill="url(#s)"/>
-<rect x="3" y="3" width="58" height="58" rx="15" fill="none" stroke="url(#g)" stroke-width="2.2"/>
-<rect x="5.6" y="5.6" width="52.8" height="52.8" rx="12.6" fill="none" stroke="#fff" stroke-opacity=".10"/>
-<g filter="url(#f)" stroke="url(#g)" stroke-width="3.2" stroke-linecap="round" fill="none"><path d="M16 22h32M16 32h32M16 42h32"/></g>
-<g fill="#ffffff" stroke="url(#g)" stroke-width="2.2"><circle cx="24" cy="22" r="5"/><circle cx="40" cy="32" r="5"/><circle cx="28" cy="42" r="5"/></g>
+<defs><linearGradient id="g" x1="0" y1="0" x2="0.350" y2="1"><stop offset="0" stop-color="#ff5fb0"/><stop offset="1" stop-color="#8b2fd6"/></linearGradient></defs>
+<rect x="3" y="3" width="58" height="58" rx="15" fill="url(#g)"/>
+<rect x="3.750" y="3.750" width="56.500" height="56.500" rx="14.300" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.500"/>
+<path d="M32 12C20 12 12 21 12 31.5S20 52 31 52c4 0 6-2.400 4.800-5.500-1.400-3.600 .6-6.500 4.500-6.500H45c5 0 7-3.500 7-8C52 21 43 12 32 12Z" fill="#fff" fill-opacity="1"/><circle cx="22" cy="28" r="3.6" fill="#e046bd" fill-opacity="1"/><circle cx="29" cy="20.5" r="3.6" fill="#c73ec4" fill-opacity="1"/><circle cx="39" cy="21" r="3.6" fill="#a937cd" fill-opacity="1"/><circle cx="43" cy="30" r="3.6" fill="#c040c8" fill-opacity="1"/>
 </svg>

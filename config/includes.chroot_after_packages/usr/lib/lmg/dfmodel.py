@@ -67,6 +67,11 @@ class Model:
                         if own and count[own] >= 2:
                             self.folders[own]["items"].append(e); continue
                     self.folders.setdefault(fid, {"name": en, "name_fa": fa, "items": []})["items"].append(e)
+        stray = self.folders.get("lmg-apps")       # App Installer got a folder of its own next to the user's LMG folder: put it with the others
+        if stray and stray["items"] == ["LMG-App-Installer.desktop"]:
+            own = max((k for k in self.folders if k != "lmg-apps"), key=lambda k: sum(i.startswith("LMG-") for i in self.folders[k]["items"]), default=None)
+            if own and sum(i.startswith("LMG-") for i in self.folders[own]["items"]) >= 2:
+                self.folders[own]["items"] += stray["items"]; del self.folders["lmg-apps"]
         for fid in ORDER:  # a default folder that has become empty is not shown
             if fid in self.folders and not self.folders[fid]["items"]: del self.folders[fid]
         live = set(self.keys(entries))

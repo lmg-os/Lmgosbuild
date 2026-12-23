@@ -69,7 +69,8 @@ class Win(Gtk.Window):
             except Exception as e:
                 page = PageBase(self); page.box.pack_start(Gtk.Label(label=f"{m}: {e}"), False, False, 0)
             import lmgui
-            if m != 'welcome': lmgui.decorate(page.box, lmgui.gl(m, ICONS[m]), COLORS_[m], t(m), SUBS_.get(m)); page.show_all(); self.pages[m] = page; self.stack.add_named(page, m)
+            if m != 'welcome': lmgui.decorate(page.box, lmgui.gl(m, ICONS[m]), COLORS_[m], t(m), SUBS_.get(m))     # the first page has its own header
+            page.show_all(); self.pages[m] = page; self.stack.add_named(page, m)
         self.stack.set_visible_child_name(m); self.pages[m].on_show(); self.cur = m
         self.nav.active(m)
 
